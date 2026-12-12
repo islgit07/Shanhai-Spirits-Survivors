@@ -1,30 +1,20 @@
 {
   "project": "山海幻灵",
   "version": "0.001",
-  "result": "PASS",
+  "result": "FAIL",
   "checks": [
-    {
-      "name": "BlockField partial 拆分清单与磁盘一致（新增 partial 必须同步本清单）",
-      "ok": true,
-      "detail": "BlockField.Generation.cs,BlockField.Query.cs,BlockField.Reachability.cs,BlockField.Touch.cs,BlockField.cs"
-    },
     {
       "name": "GameRoot partial 拆分清单与磁盘一致（冒烟在 GameRoot.Smoke.cs）",
       "ok": true,
       "detail": "GameRoot.Smoke.cs,GameRoot.cs"
     },
     {
-      "name": "SpiritFollow partial 拆分清单与磁盘一致（让路/寻路/身体规则为独立 partial）",
-      "ok": true,
-      "detail": "SpiritFollow.Body.cs,SpiritFollow.Seek.cs,SpiritFollow.Yield.cs,SpiritFollow.cs"
-    },
-    {
-      "name": "冒烟注入与断言已抽到 GameRoot.Smoke.cs（GameRoot.cs 只留自举 + 相机 + 场景装配）",
+      "name": "SpiritFollow 已合并为单文件（v0.001 平面化：让路 / 身体规则并回主文件，无 partial 残留）",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "BlockField 拆分后接口实现不丢（IStandableGrid / IBlockGeometry 在主文件）",
+      "name": "冒烟注入与断言已抽到 GameRoot.Smoke.cs（GameRoot.cs 只留自举 + 相机 + 场景装配）",
       "ok": true,
       "detail": ""
     },
@@ -134,9 +124,9 @@
       "detail": ""
     },
     {
-      "name": "C# 脚本数量 = 46",
+      "name": "C# 脚本数量 = 32",
       "ok": true,
-      "detail": "46 个"
+      "detail": "32 个"
     },
     {
       "name": "零 GDScript",
@@ -149,407 +139,122 @@
       "detail": ""
     },
     {
-      "name": "手感常量保留：移动速度",
+      "name": "输入映射（5 action：左右上下 WASD + interact=E；v0.001 跳跃键换成 move_up）",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "手感常量保留：跳跃初速",
+      "name": "手柄映射：左右 = 十字键 13/14 + 左摇杆 axis0 ±1",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "手感常量保留：变高跳截断",
+      "name": "手柄映射：下/上 = 十字键 12/11 + 左摇杆 axis1 ±1（v0.001 新增上）",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "手感常量保留：下落加重",
+      "name": "手柄映射：每个 action 的事件数（四向各 3 个：键盘 + 十字键 + 摇杆；交互 1 个）",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "手感常量保留：顶点滞空",
+      "name": "手柄映射：事件类型为 Godot 4 joypad button / motion（4 键 + 4 轴）",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "手感常量保留：下落限速",
+      "name": "平面世界：GameDefs 常量段齐全（世界半宽/障碍池/半径/间距/净空圈/边距/身体半径/落点环/夹边界）",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "手感常量保留：土狼时间",
+      "name": "平面世界：PlaneField 障碍对象池（_Ready 预实例化满额，Build 只重摆位置；游玩中零 Instantiate / QueueFree）",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "手感常量保留：跳跃缓冲",
+      "name": "平面世界：障碍生成约束（篝火净空圈内不放 + 障碍之间留空隙 + 不贴世界边）",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "手感常量保留：下穿窗口",
+      "name": "平面世界：边界不做碰撞体，三类移动体各自夹回世界内（ClampToWorld）",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "移动内核保留（PlatformMover + MoveAndSlide + 下穿）",
+      "name": "平面世界：地面 / 格线程序化零 PNG（_Draw 一次性画格线 + 纯色底）",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "移动内核：上攀总开关走 MoveTuning（白箱可单独开）",
+      "name": "平面世界：昼夜 = 世界整体叠色调（夜压暗偏冷 / 昼暖色），不再用侧视背景图",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "自动上攀：几何台沿探测（Ledge 结构 + ComputeClimb 纯几何方法）",
+      "name": "平面世界：Main.tscn 挂 PlaneField、不再挂 BlockField / Backdrop；世界按 Y 排深度",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "自动上攀：翻越吸附写入移动内核（TryClimb + 移动后判定）",
+      "name": "平面世界：主角八方向移动（GetVector 四向 + Floating + 加减速 + 夹边界；无重力 / 跳跃 / 落地）",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "自动上攀：攀爬参数常量（ClimbReachUp / ClimbEdgeBand / ClimbStep）",
+      "name": "平面世界：主角输入用缓存 StringName（不在物理帧里新建字符串）",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "基础键鼠映射（5 action × 1 键，键盘保留；v0.0008 新增 interact=E）",
+      "name": "平面世界：主角场景 = 脚底圆碰撞 + 贴图原点在脚底（Y 排深度的基准）",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "手柄映射：move_left = 十字键左(13) + 左摇杆左(axis0,-1)",
+      "name": "平面世界：相机两轴跟随并夹在世界内",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "手柄映射：move_right = 十字键右(14) + 左摇杆右(axis0,+1)",
+      "name": "平面世界：开局按种子铺障碍 + 主角出生在篝火下方（篝火在世界原点）",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "手柄映射：move_down = 十字键下(12) + 左摇杆下(axis1,+1)",
+      "name": "平面世界：刷怪落点 = 玩家周围圆环（随机角度 + 避开障碍 + 不出世界），不再固定在地面线上",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "手柄映射：jump = A 键(0)",
+      "name": "平面世界：主冒烟断言锚点（障碍/种子稳定/右移/上移/斜走/障碍阻挡/世界边界/种子徽章）",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "手柄映射：每个 action 的事件数（左/右/下 3 个，跳跃 2 个）",
+      "name": "怪物系统：GameDefs 常量段齐全（血量/无敌/追速/卡住绕行/身体半径/接触伤害/池容量/上限/死亡定格）",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "手柄映射：事件类型为 Godot 4 joypad button / motion",
+      "name": "怪物系统：平面追击怪场景（CharacterBody2D + 脚底圆 + shambler 贴图 + Touch 感应区 mask=LayerActor）",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "地形系统：配置卡片类 [GlobalClass] : Resource 且 28 个行为参数可编辑",
+      "name": "怪物系统：感应圈半径大于双方脚底圆半径和（0.35+0.3=0.65，否则物理阻挡先于感应永不触发）",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "地形系统：策略接口 IMapGenerator 定义 Generate(field, seed, config)",
+      "name": "怪物系统：怪加入 EnemyGroup + 平面二维直追 + 被障碍挡住沿切线绕行（无跳跃 / 无移动内核）",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "地形系统：默认生成器实现接口并转交 Build(seed, config)",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "地形系统：默认配置卡片存在且被 Godot 挂上 MapGenConfig 脚本",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "地形系统：配置卡片显式写入全部 28 个数值（所见即所得）",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "地形系统：卡片默认净空率 0.8 / 路径 2~3 / 粘液权重 0.01 与 GameDefs 一致",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "地形系统：BlockField 读 config 而非写死 GameDefs 行为参数",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "地形系统：保留旧 Build(seed) 入口（探针/既有调用零改动）",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "地形系统：两个调用方走 IMapGenerator.Generate 且从卡片加载配置",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "地形系统：网格维度/坐标基准不接 config（仍在字段初始化用 GameDefs）",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "主角生命与接触伤害已接入（MONSTER-001：血量/无敌/死亡信号，旧「无 TakeDamage」约束随玩法解除）",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "GND-001 地面层全覆盖硬约束",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "种子化地形（Rng.DeriveSeed64）",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "单向平台独立碰撞层（DROP-001 下穿）",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "方块随机分布（run 长度/空档/类型权重，MAP-003）",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "自动上攀：地形导出可攀台沿（BlockField.GetLedges）",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "自动上攀：主角接入台沿（Master.SetLedges）",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "MAP-005 上下净空常量（2 行 / 2 列 / 80% 达标 / 20% 破例）",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "MAP-005 生成期拒绝贴太近的装饰块（骨架豁免）",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "MAP-005 末尾统计合规率 + 冒烟断言 >= 80%",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "MAP-005 骨架层间距 3 行（中间空 2 格）",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "MAP-005 不达标时修剪装饰块（骨架 / 地面受保护）",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "MAP-006 尽量少出现单个方块（BlockRunMin=2 + PruneIsolatedSingles + 断言）",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "MAP-007 地面到顶层完整路径验证与兜底（EnsureFullPathToTop + ComputeTrueReachability）",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "MAP-008 生成 2~3 条独立骨架路径（列带隔离 + 多路径断言）",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "开发用地图种子徽章（UiSkin + 游戏 / 白箱挂载 + 换种子刷新）",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "MAP-009 粘液块常量（1% / 组名 / 上限 3 / 减速 / 黏跳 / 黏回）",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "MAP-009 粘液块预制场景（零 PNG / 实体碰撞层 / 运行时纯色）",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "MAP-009 生成端：极低权重 + 硬上限 + 每图保底 1 块 + 最终统计",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "MAP-009 实例化端：粘液碰撞体打组并计数（分组数 == 类型数）",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "MAP-009 移动内核：脚下组识别 + 减速 + 极小起跳 + 黏回重力",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "MAP-009 冒烟：粘液块传送 + 数量/减速/黏跳/黏回四条断言",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "MAP-009 黏跳模型单一来源（移动内核供冒烟 / 探针共用）",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "MAP-009 多种子探针校验粘液数量与分组 + 黏跳纯逻辑",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "MAP-009 白箱图例列出粘液块与出现概率",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "MAP-005 多种子探针存在",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "BUGFIX-FRAGILE 感应区跨过方块顶面（几何行为断言，非锁死数值）",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "BUGFIX-FRAGILE 生成 / 接线 / 碎块三项计数可观测",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "BUGFIX-FRAGILE 物理回调内不做同步 RemoveChild（延迟释放统一收口）",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "BUGFIX-FRAGILE 冒烟用真实自由落下验证踩碎（传送 + 断言 + 报告字段）",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "BUGFIX-FRAGILE 多种子探针校验感应区接线完整",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "BUGFIX-FRAGILE 感应区只保留预制体单份实现（动态 AddTouchArea 死代码已删）",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "FRAGILE-BLINK 时长 1.5 秒 + 3 次白闪（GameDefs 常量）",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "FRAGILE-BLINK 视觉节点绑定 Sprite 的 Tween，闪烁结束回调才判碎",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "FRAGILE-BLINK 只闪颜色、绝不缩放（无 scale / parallel 补间）",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "FRAGILE-BLINK 闪烁期间方块仍是实体、可站立（不动碰撞 / 不计数 / 不摘 _alive）",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "FRAGILE-BLINK 起止计数可观测 + 冒烟验证闪时可站 / 闪完才碎",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "FRAGILE-BLINK 白箱图例同步为闪时可站 / 1.5 秒后才碎",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "BOUNCE-JELLY 三段式参数集中在 GameDefs（压缩 / 回弹 / 余震 / 冲击环）",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "BOUNCE-JELLY 三段式：压扁 → 过冲回弹 → Elastic 余震 + 高亮回落",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "BOUNCE-JELLY 只动 Visual 子节点，碰撞 / 弹射 / 地图几何零改动",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "BOUNCE-JELLY 冲击环是程序化 Line2D，零 PNG / 零新资源 / 播完自释放",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "BOUNCE-JELLY 冒烟：真实落下触发动画 + 玩家被弹起（含跳过兜底）",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "BOUNCE-JELLY 白箱图例同步为蹦蹦床三段动画",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "BOUNCE-JELLY 感应区跨过方块顶面（否则站在顶面永远触发不了弹跳）",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "BOUNCE-JELLY 弹射不再被贴地清零：内核一次性空中标记 + 两个玩家统一走内核",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "怪物系统：GameDefs 常量段齐全（血量/无敌/追速/跳速/接触伤害/池容量/上限/死亡定格）",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "怪物系统：地面追击怪场景（CharacterBody2D + 胶囊 + shambler 贴图 + Touch 感应区 mask=LayerActor）",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "怪物系统：感应圈半径大于双方胶囊半径和（0.4+0.3=0.7，否则物理阻挡先于感应永不触发）",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "怪物系统：怪物实现 IBounceable + 加入 EnemyGroup + 复用移动内核（粘液/弹跳/转角自动生效）",
+      "name": "怪物系统：怪与怪 / 怪与随从互不碰撞（mask 只有障碍，为大量刷怪留余量）",
       "ok": true,
       "detail": ""
     },
@@ -579,7 +284,7 @@
       "detail": ""
     },
     {
-      "name": "怪物系统：--monster-smoke 独立冒烟（池/生成/落地/追踪/复用/接触/无敌/上限/回收/死亡/接口）",
+      "name": "怪物系统：--monster-smoke 独立冒烟（池/生成/横竖双向追踪/复用/接触/无敌/上限/死亡/血量/魂魄/近战/迎击）",
       "ok": true,
       "detail": ""
     },
@@ -644,7 +349,7 @@
       "detail": ""
     },
     {
-      "name": "昼夜波次：背景昼夜切换（夜 = bg_eclipse + NightBackdropTint，昼 = bg_dusk）",
+      "name": "昼夜波次：昼夜切换 = 平面世界整体叠色调（夜 NightBackdropTint / 昼 PlaneDayTint）",
       "ok": true,
       "detail": ""
     },
@@ -664,27 +369,12 @@
       "detail": ""
     },
     {
-      "name": "Build 可重复调用时清空净空标记 _reserved",
-      "ok": true,
-      "detail": ""
-    },
-    {
       "name": "世界根保留相机跟随",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "白箱保留（与游戏共用移动内核）",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "白箱零 PNG：Whitebox.tscn 无贴图引用",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "白箱零 PNG：共用方块 / 掉落预制体无贴图引用",
+      "name": "平面世界零 PNG：PlaneField.cs 不引用任何贴图（地面 / 格线 / 障碍全程序化）",
       "ok": true,
       "detail": ""
     },
@@ -774,6 +464,96 @@
       "detail": ""
     },
     {
+      "name": "平台内核已拆除：PlatformMover",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "平台内核已拆除：BlockField",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "平台内核已拆除：IStandableGrid",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "平台内核已拆除：IBlockGeometry",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "平台内核已拆除：IBounceable",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "平台内核已拆除：MoveTuning",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "平台内核已拆除：SpiritPathfinder",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "平台内核已拆除：SpiritNavProfile",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "平台内核已拆除：LayerY(",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "平台内核已拆除：GroundY",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "平台内核已拆除：FallKillY",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "平台内核已拆除：LayerOneWay",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "平台内核已拆除：LayerSpiritTop",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "平台内核已拆除：IsOnFloor",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "平台内核已拆除：Whitebox",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "平台内核已拆除：MapSeedProbe",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "平台内核已拆除：白箱场景 / 方块场景 / 地图探针 / 地形配置卡片文件不存在",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "平台内核已拆除：工程里没有重力 / 跳跃输入（jump action、Gravity 常量）",
+      "ok": true,
+      "detail": ""
+    },
+    {
       "name": "随从系统：SpiritDef 是 [GlobalClass] : Resource 数据卡",
       "ok": true,
       "detail": ""
@@ -839,47 +619,27 @@
       "detail": ""
     },
     {
-      "name": "随从跟随：BFS 防卡死寻路（可站立网格 + 能力档案参数化，不写死跳跃跨度）",
+      "name": "随从跟随：随从是 CharacterBody2D + CollisionShape2D（保留真实碰撞体形状，非纯贴图）",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "方块效果对所有角色生效：弹跳块识别玩家/随从/怪物组，随从实现 IBounceable",
+      "name": "随从跟随：角色碰撞分层（地形 1 / 角色 4 / 幻灵 8）——主角被障碍与怪挡、不被随从挡",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "方块效果对所有角色生效：随从踩粘液同样减速且不能起跳",
+      "name": "随从跟随：幻灵不参与物理碰撞（mask = 0，穿障碍穿怪），不再有头顶踩踏平台",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "随从跟随：卡死触发条件与兜底（远离 6 格持续 2.5s → BFS；5s 回不去 → 瞬移）",
+      "name": "随从跟随：随从不寻路不跳跃（平面不需要）——无重力 / 无落地判定 / 无寻路器",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "随从跟随：随从是 CharacterBody2D + CollisionShape2D（有真实碰撞体，非纯贴图）",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "随从跟随：角色碰撞分层（Actor / Spirit / SpiritTop），主角只对头顶平台产生踩踏碰撞",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "随从跟随：头顶踩踏平台是单向碰撞（上方可踩、侧面不挡），且够厚防高速穿过",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "随从跟随：随从之间也有碰撞体（mask 含 LayerSpirit）+ 固定五格落点间距 + 软分离",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "随从跟随：静止不连跳（槽位纵向夹紧 + 跨层阈值 + 自救跳冷却 + 让路跳需主角在动）",
+      "name": "随从跟随：环绕落点（黄金角 + 半径按序号外扩）+ 圆分离保证互不重叠",
       "ok": true,
       "detail": ""
     },
@@ -889,12 +649,17 @@
       "detail": ""
     },
     {
-      "name": "随从跟随：横板补充（跨层起跳 / 卡住自救 / 单向平台下穿 / 掉队瞬移）",
+      "name": "随从跟随：二维让路（主角前进通道内 → 让到侧后方；贴太近 → 径向退开）",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "随从跟随：与主角让路 + AABB 硬分离（绝不叠在一起），被踩时停止移动",
+      "name": "随从跟随：战斗位移愿望以字段注入被动叠加（让路优先），战斗逻辑不进跟随文件",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "随从跟随：掉队召回（超过 SpiritFollowTeleportDist 直接回落点）+ 夹回世界内",
       "ok": true,
       "detail": ""
     },
@@ -904,12 +669,7 @@
       "detail": ""
     },
     {
-      "name": "随从跟随：让路 v2——前进方向通道让路 + 落点镜像身后 + 提前分离 + 让路跳",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "随从跟随：--follow-smoke 十三项断言（数量/收敛/不重叠/追赶/让路/踩头/静止不跳/随从互不重叠/BFS/卡死找回/召回/层/碰撞体）",
+      "name": "随从跟随：--follow-smoke 十条断言（数量/收敛/不重叠/追赶/让路/随从互不重叠/穿障碍/召回/层/碰撞体）",
       "ok": true,
       "detail": ""
     },
@@ -1080,7 +840,7 @@
     },
     {
       "name": "overview 全景文档反映 0.0003 回退后基线（非旧战斗版）",
-      "ok": true,
+      "ok": false,
       "detail": ""
     },
     {

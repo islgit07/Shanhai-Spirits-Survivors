@@ -4,7 +4,7 @@ using Godot;
 namespace ShanhaiSpiritsSurvivors;
 
 /// <summary>
-/// @trace PLANE-001 俯视平面世界（v0.001，替代横板方块地图 BlockField）。
+/// @trace PLANE-001 俯视平面世界（v0.001，替代旧的横板随机方块地图）。
 /// 以篝火为原点的有界正方形地面，按种子散布圆形障碍（白箱色块，零 PNG）。
 /// 玩法口径（用户确认）：八方向自由移动，无重力 / 无跳跃 / 无平台层。
 /// 对象池口径：障碍实例在 _Ready 一次建满，Build(seed) 只重摆位置与显隐，游玩中零 Instantiate。
@@ -94,7 +94,7 @@ public partial class PlaneField : Node2D
     }
 
     /// <summary>昼夜切换：整体叠色调（地面 / 格线 / 障碍一起变，替代旧的侧视背景图）。</summary>
-    public void SetNight(bool night) => Modulate = night ? GameDefs.NightBackdropTint : GameDefs.BackdropTint;
+    public void SetNight(bool night) => Modulate = night ? GameDefs.NightBackdropTint : GameDefs.PlaneDayTint;
 
     /// <summary>某点周围 radius 范围内没有障碍（刷怪 / 传送前核对用，不走物理查询）。</summary>
     public bool IsFree(Vector2 pos, float radius)

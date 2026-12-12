@@ -50,7 +50,7 @@ public partial class StartPage : Control
 
         // 仅 --smoke 生效：开始页自动进游戏，让 GameRoot 接管无头冒烟并自行退出。
         // 延迟一帧：_Ready 期间场景树正在 add/remove children，直接切场景会让新场景的
-        // BlockField.Build 撞上 "Parent node is busy adding/removing children"。
+        // 建图撞上 "Parent node is busy adding/removing children"。
         if (IsSmokeRequested())
         {
             CallDeferred(new StringName(nameof(OnStart)));

@@ -12,7 +12,7 @@ namespace ShanhaiSpiritsSurvivors;
 /// @trace MONSTER-001 v0.0007：接入怪物对象池（MonsterField）、玩家血量 HUD 与死亡处理
 /// （血量归零 → 定格 DeathRestartDelay 秒 → 回开始页）；刷怪节奏在 NightDirector（NIGHT-001）。
 /// --smoke 无头验证：地图生成 / 会走 / 会被障碍挡 / 世界边界；怪物链路走 --monster-smoke。
-/// 旧的横板平台内核（PlatformMover / BlockField / 白箱）已随平面化整体移除，见 tag v0.001。
+/// 旧的横板平台内核（重力跳跃移动 / 方块地图 / 白箱调参）已随平面化整体移除，见 tag v0.001。
 /// </summary>
 public partial class GameRoot : Node2D
 {

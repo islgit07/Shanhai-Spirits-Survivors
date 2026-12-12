@@ -15,17 +15,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
 VERSION = "0.001"
-# BlockField / GameRoot 已按职责拆成 partial 文件（P1 重构）。断言按「清单内全部文件拼接」检查，
+# GameRoot 已按职责拆成 partial 文件（P1 重构）。断言按「清单内全部文件拼接」检查，
 # 且校验清单与磁盘一致——新增 partial 必须同步清单，否则自检直接红（防止拆分文件绕过回归网）。
-EXPECTED_CS = 46
-BLOCKFIELD_PARTS = ["gameplay/BlockField.cs", "gameplay/BlockField.Generation.cs",
-                    "gameplay/BlockField.Query.cs", "gameplay/BlockField.Reachability.cs",
-                    "gameplay/BlockField.Touch.cs"]
+# v0.001 平面化：BlockField 的五个 partial 已随平台内核删除，SpiritFollow 的三个 partial 已并回主文件。
+EXPECTED_CS = 32
 GAMEROOT_PARTS = ["core/GameRoot.cs", "core/GameRoot.Smoke.cs"]
-SPIRITFOLLOW_PARTS = ["gameplay/SpiritFollow.cs",
-                    "gameplay/SpiritFollow.Body.cs",
-                    "gameplay/SpiritFollow.Seek.cs",
-                    "gameplay/SpiritFollow.Yield.cs"]
 checks = []
 
 
@@ -50,26 +44,15 @@ def glob_names(subdir, pattern):
 
 
 # 拆分一致性：磁盘上的 partial 文件集合必须与清单完全一致
-check("BlockField partial 拆分清单与磁盘一致（新增 partial 必须同步本清单）",
-      glob_names("gameplay", "BlockField*.cs") == sorted(p.split("/")[-1] for p in BLOCKFIELD_PARTS),
-      ",".join(glob_names("gameplay", "BlockField*.cs")))
 check("GameRoot partial 拆分清单与磁盘一致（冒烟在 GameRoot.Smoke.cs）",
       glob_names("core", "GameRoot*.cs") == sorted(p.split("/")[-1] for p in GAMEROOT_PARTS),
       ",".join(glob_names("core", "GameRoot*.cs")))
-check("SpiritFollow partial 拆分清单与磁盘一致（让路/寻路/身体规则为独立 partial）",
-      sorted(p.name for p in (ROOT / "scripts" / "csharp" / "gameplay").glob("SpiritFollow*.cs")
-             if p.name != "SpiritFollowGroup.cs")
-      == sorted(p.split("/")[-1] for p in SPIRITFOLLOW_PARTS),
-      ",".join(sorted(p.split("/")[-1] for p in SPIRITFOLLOW_PARTS)))
+check("SpiritFollow 已合并为单文件（v0.001 平面化：让路 / 身体规则并回主文件，无 partial 残留）",
+      [q.name for q in (ROOT / "scripts" / "csharp" / "gameplay").glob("SpiritFollow.*.cs")] == [])
 check("冒烟注入与断言已抽到 GameRoot.Smoke.cs（GameRoot.cs 只留自举 + 相机 + 场景装配）",
       "SMOKE_JSON_BEGIN" in cs("core/GameRoot.Smoke.cs")
       and "SMOKE_JSON_BEGIN" not in cs("core/GameRoot.cs")
       and "public partial class GameRoot" in cs("core/GameRoot.Smoke.cs"))
-check("BlockField 拆分后接口实现不丢（IStandableGrid / IBlockGeometry 在主文件）",
-      "interface IStandableGrid" in cs("gameplay/BlockField.cs")
-      and "public bool IsStandableCell" in cs("gameplay/BlockField.cs")
-      and "public bool WorldToCell" in cs("gameplay/BlockField.cs"))
-field = cs_parts(BLOCKFIELD_PARTS)
 root_cs = cs_parts(GAMEROOT_PARTS)
 
 
@@ -145,339 +128,127 @@ missing_uid = [str(p.relative_to(ROOT)) for p in cs_files
                if not p.with_suffix(p.suffix + ".uid").exists()]
 check("全部 .cs 配对 .uid", not missing_uid, ",".join(missing_uid))
 
-# ---------------------------------------------------------------- 4. 保留项：移动手感
-defs = cs("core/GameDefs.cs")
-for key, label in [
-    ("MasterMoveSpeed", "移动速度"),
-    ("MasterJumpSpeed", "跳跃初速"),
-    ("MasterJumpCutMul", "变高跳截断"),
-    ("MasterFallGravityMul", "下落加重"),
-    ("MasterApexGravityMul", "顶点滞空"),
-    ("MasterMaxFallSpeed", "下落限速"),
-    ("MasterCoyoteTime", "土狼时间"),
-    ("MasterJumpBuffer", "跳跃缓冲"),
-    ("MasterDropThroughTime", "下穿窗口"),
-]:
-    check(f"手感常量保留：{label}", re.search(rf"public const float {key} =", defs) is not None)
-mover = cs("gameplay/PlatformMover.cs")
-check("移动内核保留（PlatformMover + MoveAndSlide + 下穿）",
-      "class PlatformMover" in mover and "MoveAndSlide" in mover and "DropThrough" in mover)
-check("移动内核：上攀总开关走 MoveTuning（白箱可单独开）",
-      "AutoClimbEnabled" in mover and "T.AutoClimbEnabled" in mover)
-check("自动上攀：几何台沿探测（Ledge 结构 + ComputeClimb 纯几何方法）",
-      "struct Ledge" in mover and "ComputeClimb" in mover)
-check("自动上攀：翻越吸附写入移动内核（TryClimb + 移动后判定）",
-      "TryClimb" in mover and "onFloorNow" in mover)
-check("自动上攀：攀爬参数常量（ClimbReachUp / ClimbEdgeBand / ClimbStep）",
-      "MasterClimbReachUp" in defs and "MasterClimbEdgeBand" in defs and "MasterClimbStep" in defs)
-check("基础键鼠映射（5 action × 1 键，键盘保留；v0.0008 新增 interact=E）",
-      all(a + "={" in pg for a in ("move_left", "move_right", "move_down", "jump", "interact"))
-      and pg.count('"physical_keycode"') == 5)
-# 手柄：键盘与手柄共用同一 action，游戏代码零改动（input-handling §5 推荐做法）。
-# 校验具体枚举值与方向，避免只有字符串「InputEventJoypad」出现的假阳性。
+# ---------------------------------------------------------------- 4. 输入映射（v0.001 平面：四向移动 + 交互键）
+# project.godot 由 4.8 保存成多行（"key": 值），这里统一去掉冒号后的空白再比对。
+pg_n = pg.replace(": ", ":")
+check("输入映射（5 action：左右上下 WASD + interact=E；v0.001 跳跃键换成 move_up）",
+      all(x in pg_n for x in ("move_left={", "move_right={", "move_down={", "move_up={", "interact={"))
+      and "jump={" not in pg_n
+      and all(x in pg_n for x in ('"physical_keycode":65', '"physical_keycode":68', '"physical_keycode":83',
+                                  '"physical_keycode":87', '"physical_keycode":69'))
+      and '"physical_keycode":32' not in pg_n            # 空格（旧跳跃键）已解绑
+      and pg_n.count('"physical_keycode"') == 5)
+
+
 def _action_events(action):
-    start = pg.find(action + "={")
-    end = pg.find("\n}\n", start)
-    # Godot 4.8 保存时会把事件展开成多行（"button_index": 13 带空格），4.7 是单行紧凑写法；
-    # 去掉冒号后的空白，两种序列化格式同一口径校验
-    return pg[start:end].replace(": ", ":") if start >= 0 and end > start else ""
-
-_left_ev = _action_events("move_left")
-_right_ev = _action_events("move_right")
-_down_ev = _action_events("move_down")
-_jump_ev = _action_events("jump")
-check("手柄映射：move_left = 十字键左(13) + 左摇杆左(axis0,-1)",
-      '"button_index":13' in _left_ev and '"axis":0' in _left_ev and '"axis_value":-1.0' in _left_ev)
-check("手柄映射：move_right = 十字键右(14) + 左摇杆右(axis0,+1)",
-      '"button_index":14' in _right_ev and '"axis":0' in _right_ev and '"axis_value":1.0' in _right_ev)
-check("手柄映射：move_down = 十字键下(12) + 左摇杆下(axis1,+1)",
-      '"button_index":12' in _down_ev and '"axis":1' in _down_ev and '"axis_value":1.0' in _down_ev)
-check("手柄映射：jump = A 键(0)",
-      '"button_index":0' in _jump_ev)
-check("手柄映射：每个 action 的事件数（左/右/下 3 个，跳跃 2 个）",
-      _left_ev.count("Object(InputEvent") == 3
-      and _right_ev.count("Object(InputEvent") == 3
-      and _down_ev.count("Object(InputEvent") == 3
-      and _jump_ev.count("Object(InputEvent") == 2)
-check("手柄映射：事件类型为 Godot 4 joypad button / motion",
-      pg.count("Object(InputEventJoypadButton") == 4
-      and pg.count("Object(InputEventJoypadMotion") == 3)
-
-# ---------------------------------------------------------------- 地形类型系统（MAP-TYPE）
-cfg_cs = cs("gameplay/MapGenConfig.cs")
-igen_cs = cs("gameplay/IMapGenerator.cs")
-defgen_cs = cs("gameplay/DefaultMapGenerator.cs")
-check("地形系统：配置卡片类 [GlobalClass] : Resource 且 28 个行为参数可编辑",
-      "[GlobalClass]" in cfg_cs and "partial class MapGenConfig : Resource" in cfg_cs
-      and cfg_cs.count("[Export] public") >= 28)
-check("地形系统：策略接口 IMapGenerator 定义 Generate(field, seed, config)",
-      "interface IMapGenerator" in igen_cs and "void Generate" in igen_cs)
-check("地形系统：默认生成器实现接口并转交 Build(seed, config)",
-      "class DefaultMapGenerator : IMapGenerator" in defgen_cs
-      and "field.Build(seed, config)" in defgen_cs)
-check("地形系统：默认配置卡片存在且被 Godot 挂上 MapGenConfig 脚本",
-      (ROOT / "resources" / "maps" / "default.tres").exists()
-      and 'script_class="MapGenConfig"' in read(ROOT / "resources" / "maps" / "default.tres")
-      and "MapGenConfig.cs" in read(ROOT / "resources" / "maps" / "default.tres"))
-# 卡片必须显式承载数值（不是 Godot 省略默认值的空壳），且关键项 == GameDefs 口径
-_card = read(ROOT / "resources" / "maps" / "default.tres")
-check("地形系统：配置卡片显式写入全部 28 个数值（所见即所得）",
-      sum(1 for line in _card.splitlines() if "=" in line and not line.startswith("[") and "script" not in line) >= 28)
-check("地形系统：卡片默认净空率 0.8 / 路径 2~3 / 粘液权重 0.01 与 GameDefs 一致",
-      "BlockVerticalClearRatio = 0.8" in _card and "BackbonePathMin = 2" in _card
-      and "BackbonePathMax = 3" in _card and "BlockWeightSlime = 0.01" in _card)
-check("地形系统：BlockField 读 config 而非写死 GameDefs 行为参数",
-      "MapGenConfig _cfg" in field and "Build(int seedValue, MapGenConfig config)" in field
-      and field.count("_cfg.") >= 28)
-check("地形系统：保留旧 Build(seed) 入口（探针/既有调用零改动）",
-      "Build(int seedValue) => Build(seedValue" in field or "void Build(int seedValue)" in field)
-check("地形系统：两个调用方走 IMapGenerator.Generate 且从卡片加载配置",
-      "new DefaultMapGenerator()" in root_cs
-      and "new DefaultMapGenerator()" in cs("tools/WhiteboxRoot.cs")
-      and "GD.Load<MapGenConfig>(MapGenConfig.DefaultConfigPath)" in root_cs)
-check("地形系统：网格维度/坐标基准不接 config（仍在字段初始化用 GameDefs）",
-      "new BlockType[GameDefs.BlockRows, GameDefs.BlockCols]" in field
-      and "-GameDefs.WorldHalfWidth" in field)
-check("主角生命与接触伤害已接入（MONSTER-001：血量/无敌/死亡信号，旧「无 TakeDamage」约束随玩法解除）",
-      "TakeDamage" in cs("gameplay/Master.cs")
-      and "MasterMaxHp" in defs and "MasterInvulnTime" in defs)
-
-# ---------------------------------------------------------------- 5. 保留项：地图生成
-check("GND-001 地面层全覆盖硬约束", "BlockType.Normal, false" in field
-      and "IsGroundContinuous" in field)
-check("种子化地形（Rng.DeriveSeed64）", "DeriveSeed64" in field)
-oneway_tscn = read(ROOT / "scenes" / "blocks" / "block_oneway.tscn")
-check("单向平台独立碰撞层（DROP-001 下穿）",
-      "collision_layer = 2" in oneway_tscn and "one_way_collision = true" in oneway_tscn)
-check("方块随机分布（run 长度/空档/类型权重，MAP-003）",
-      "BlockRunMax" in field and "BlockGapMax" in field and "PickType" in field)
-check("自动上攀：地形导出可攀台沿（BlockField.GetLedges）", "GetLedges" in field)
-check("自动上攀：主角接入台沿（Master.SetLedges）", "SetLedges" in cs("gameplay/Master.cs"))
-check("MAP-005 上下净空常量（2 行 / 2 列 / 80% 达标 / 20% 破例）",
-      all(k in defs for k in ("BlockVerticalClearRows", "BlockVerticalClearCols",
-                              "BlockVerticalClearRatio", "BlockVerticalClearBreakChance"))
-      and "BlockVerticalClearRatio = 0.80f" in defs)
-check("MAP-005 生成期拒绝贴太近的装饰块（骨架豁免）",
-      "HasNearVerticalNeighbor" in field
-      and "BlockVerticalClearBreakChance" in field and "!purePlatform" in field)
-check("MAP-005 末尾统计合规率 + 冒烟断言 >= 80%",
-      "MeasureVerticalClearance" in field
-      and "vertical_clear_80pct" in root_cs)
-check("MAP-005 骨架层间距 3 行（中间空 2 格）", "LayerStepRows = 3" in defs)
-check("MAP-005 不达标时修剪装饰块（骨架 / 地面受保护）",
-      "EnforceVerticalClearance" in field and "_backboneCell" in field)
-check("MAP-006 尽量少出现单个方块（BlockRunMin=2 + PruneIsolatedSingles + 断言）",
-      "BlockRunMin = 2" in defs and "PruneIsolatedSingles" in field
-      and "few_single_blocks" in root_cs)
-check("MAP-007 地面到顶层完整路径验证与兜底（EnsureFullPathToTop + ComputeTrueReachability）",
-      "EnsureFullPathToTop" in field and "ComputeTrueReachability" in field
-      and "path_to_top_ok" in root_cs)
-check("MAP-008 生成 2~3 条独立骨架路径（列带隔离 + 多路径断言）",
-      "BackbonePathMin = 2" in defs and "BackbonePathMax = 3" in defs
-      and "_paths" in field and "bandLeft" in field
-      and "multi_path_ok" in root_cs)
-check("开发用地图种子徽章（UiSkin + 游戏 / 白箱挂载 + 换种子刷新）",
-      "MakeSeedBadge" in cs("ui/UiSkin.cs")
-      and "MakeSeedBadge" in root_cs
-      and "RefreshSeed" in cs("tools/WhiteboxRoot.cs")
-      and "seed_ui_ok" in root_cs)
-# ---------------------------------------------------------------- 5b. MAP-009 粘液块
-probe_cs = read(ROOT / "tools" / "MapSeedProbe.cs")
-slime_tscn = read(ROOT / "scenes" / "blocks" / "block_slime.tscn")
-check("MAP-009 粘液块常量（1% / 组名 / 上限 3 / 减速 / 黏跳 / 黏回）",
-      all(k in defs for k in ("BlockWeightSlime", "SlimeBlockGroup", "BlockSlimeMaxCount",
-                              "SlimeSpeedMul", "SlimeAccelMul", "SlimeHopSpeed",
-                              "SlimeHopGravity", "SlimeSnapGravity", "SlimeSnapTime",
-                              "SlimeHopApexMax"))
-      and "BlockWeightSlime = 0.01f" in defs
-      and "BlockSlimeMaxCount = 3" in defs)
-check("MAP-009 粘液块预制场景（零 PNG / 实体碰撞层 / 运行时纯色）",
-      (ROOT / "scenes" / "blocks" / "block_slime.tscn").exists()
-      and ".png" not in slime_tscn
-      and "collision_layer = 1" in slime_tscn
-      and "modulate = Color(0.36, 0.78, 0.42, 1)" in slime_tscn)
-check("MAP-009 生成端：极低权重 + 硬上限 + 每图保底 1 块 + 最终统计",
-      "BlockType.Slime" in field and "BlockWeightSlime" in field
-      and "BlockSlimeMaxCount" in field and "EnsureSlimePresence" in field
-      and "CountSlimeBlocks" in field)
-check("MAP-009 实例化端：粘液碰撞体打组并计数（分组数 == 类型数）",
-      "AddToGroup(SlimeGroup)" in field and "SlimeGroupedCount++" in field
-      and "SlimeGroupedCount == field.SlimeCount" in probe_cs)
-check("MAP-009 移动内核：脚下组识别 + 减速 + 极小起跳 + 黏回重力",
-      "ComputeSlimeVertical" in mover and "ComputeSlimeTargetSpeed" in mover
-      and "SlimeSnapGravity" in mover and "_slimeSnap" in mover
-      and "IsInGroup(SlimeGroup)" in mover)
-check("MAP-009 冒烟：粘液块传送 + 数量/减速/黏跳/黏回四条断言",
-      "GetFirstSlime" in field and "SmokeTeleportToSlime" in root_cs
-      and all(k in root_cs for k in ("slime_blocks_ok", "slime_slow_ok",
-                                     "slime_no_jump_ok", "slime_snap_ok")))
-check("MAP-009 黏跳模型单一来源（移动内核供冒烟 / 探针共用）",
-      "SimulateSlimeHop" in mover and "SimulateSlimeHop" in root_cs
-      and "SimulateSlimeHop" in probe_cs)
-check("MAP-009 多种子探针校验粘液数量与分组 + 黏跳纯逻辑",
-      "field.SlimeCount" in probe_cs and "field.SlimeGroupedCount" in probe_cs
-      and "[SLIME_PROBE]" in probe_cs)
-check("MAP-009 白箱图例列出粘液块与出现概率",
-      "BlockField.Tint(BlockType.Slime)" in cs("tools/WhiteboxRoot.cs")
-      and "粘液 1%" in cs("tools/WhiteboxRoot.cs"))
-check("MAP-005 多种子探针存在", (ROOT / "tools" / "MapSeedProbe.cs").exists())
-
-# ---------------------------------------------------------------- 5c. BUGFIX-FRAGILE 脆弱木板
-fragile_tscn = read(ROOT / "scenes" / "blocks" / "block_fragile.tscn")
-
-def fragile_touch_crosses_top(tscn):
-    # 方块 1×1、中心 (0,0) → 顶面 y = -0.5。感应区必须「跨过」-0.5：
-    # 完全埋在方块内部时，站在顶面的玩家碰撞体全在上方，BodyEntered 永不触发（踩不碎）。
-    # 这里算几何而不是锁死具体数值，后续调整感应区尺寸只要仍跨顶面就保持 PASS。
-    try:
-        seg = tscn.split('id="touch_rect"')[1]
-        sy = float(seg.split("size = Vector2(1, ")[1].split(")")[0])
-        py = float(seg.split("position = Vector2(0, ")[1].split(")")[0])
-    except (IndexError, ValueError):
-        return False
-    return (py - sy * 0.5) < -0.5 < (py + sy * 0.5)
-
-check("BUGFIX-FRAGILE 感应区跨过方块顶面（几何行为断言，非锁死数值）",
-      bool(fragile_tscn) and fragile_touch_crosses_top(fragile_tscn)
-      and "[gd_scene load_steps=3 format=3" in fragile_tscn
-      and ".png" not in fragile_tscn and "collision_mask = 1" in fragile_tscn)
-check("BUGFIX-FRAGILE 生成 / 接线 / 碎块三项计数可观测",
-      all(k in field for k in ("FragileCount", "FragileTouchWiredCount", "FragileBrokenCount"))
-      and "FragileTouchWiredCount++" in field and "FragileBrokenCount++" in field)
-def fragile_method_body(src, name, next_name):
-    a = src.find(f"private void {name}")
-    b = src.find(f"private void {next_name}", a)
-    # 截掉后一个方法的 XML 注释，避免注释里的字样误判为方法体
-    return src[a:b].split("/// <summary>")[0] if a >= 0 and b > a else ""
+    start = pg_n.find(action + "={")
+    end = pg_n.find("\n}\n", start)
+    return pg_n[start:end] if start >= 0 and end > start else ""
 
 
-_start_body = fragile_method_body(field, "StartFragileBlink", "FinishFragileBreak")
-_finish_body = fragile_method_body(field, "FinishFragileBreak", "BlinkThenFree")
-check("BUGFIX-FRAGILE 物理回调内不做同步 RemoveChild（延迟释放统一收口）",
-      bool(_start_body)
-      and all(op not in _start_body for op in ("RemoveChild", "QueueFree", "DeferredRemove"))
-      and "DeferredRemove(n)" in field and "DeferredRemove(body)" in field
-      and "{ RemoveChild(n); n.QueueFree(); }" not in field)
-check("BUGFIX-FRAGILE 冒烟用真实自由落下验证踩碎（传送 + 断言 + 报告字段）",
-      "GetFirstFragile" in field and "SmokeTeleportToFragile" in root_cs
-      and "fragile_break_ok" in root_cs and "fragile_broken" in root_cs
-      and "_fragileBrokenBefore" in root_cs)
-check("BUGFIX-FRAGILE 多种子探针校验感应区接线完整",
-      "field.FragileTouchWiredCount == field.FragileCount" in probe_cs)
-check("BUGFIX-FRAGILE 感应区只保留预制体单份实现（动态 AddTouchArea 死代码已删）",
-      "AddTouchArea" not in field and 'GetNodeOrNull<Area2D>("Touch")' in field)
+_ev = {name: _action_events(name) for name in ("move_left", "move_right", "move_down", "move_up")}
+check("手柄映射：左右 = 十字键 13/14 + 左摇杆 axis0 ±1",
+      '"button_index":13' in _ev["move_left"] and '"axis":0' in _ev["move_left"] and '"axis_value":-1.0' in _ev["move_left"]
+      and '"button_index":14' in _ev["move_right"] and '"axis":0' in _ev["move_right"] and '"axis_value":1.0' in _ev["move_right"])
+check("手柄映射：下/上 = 十字键 12/11 + 左摇杆 axis1 ±1（v0.001 新增上）",
+      '"button_index":12' in _ev["move_down"] and '"axis":1' in _ev["move_down"] and '"axis_value":1.0' in _ev["move_down"]
+      and '"button_index":11' in _ev["move_up"] and '"axis":1' in _ev["move_up"] and '"axis_value":-1.0' in _ev["move_up"])
+check("手柄映射：每个 action 的事件数（四向各 3 个：键盘 + 十字键 + 摇杆；交互 1 个）",
+      all(_ev[n].count("Object(InputEvent") == 3 for n in _ev)
+      and _action_events("interact").count("Object(InputEvent") == 1)
+check("手柄映射：事件类型为 Godot 4 joypad button / motion（4 键 + 4 轴）",
+      pg_n.count("Object(InputEventJoypadButton") == 4
+      and pg_n.count("Object(InputEventJoypadMotion") == 4)
 
-# ---------------------------------------------------------------- 5d. FRAGILE-BLINK 闪时可站 / 闪完才碎
-_gamedefs = cs("core/GameDefs.cs")
-_blink_body = field
-_blink_root = root_cs
-check("FRAGILE-BLINK 时长 1.5 秒 + 3 次白闪（GameDefs 常量）",
-      "FragileBlinkDuration = 1.5f" in _gamedefs
-      and "FragileBlinkCycles = 3" in _gamedefs)
-check("FRAGILE-BLINK 视觉节点绑定 Sprite 的 Tween，闪烁结束回调才判碎",
-      "BlinkThenFree(r, c, _nodes[r, c], _visuals[r, c])" in _start_body
-      and "visual.CreateTween()" in _blink_body
-      and "Colors.White" in _blink_body and "警示红" not in _blink_body
-      and '"modulate", flashTint' in _blink_body
-      and '"modulate", baseTint' in _blink_body
-      and "FinishFragileBreak(r, c, body)" in _blink_body)
-_blink_method = fragile_method_body(field, "BlinkThenFree", "Jelly")
-check("FRAGILE-BLINK 只闪颜色、绝不缩放（无 scale / parallel 补间）",
-      bool(_blink_method)
-      and '"scale"' not in _blink_method
-      and "Parallel" not in _blink_method
-      and _blink_method.count('"modulate"') == 2)
-check("FRAGILE-BLINK 闪烁期间方块仍是实体、可站立（不动碰撞 / 不计数 / 不摘 _alive）",
-      bool(_start_body) and bool(_finish_body)
-      and all(op not in _start_body for op in (
-          "CollisionLayer", "CollisionMask", "Monitoring",
-          "_alive[r, c] = false", "BlockCount--", "FragileBrokenCount++"))
-      and "_blinking[r, c] = true" in _start_body
-      and "if (!_alive[r, c] || _blinking[r, c]) return;" in _start_body
-      and all(op in _finish_body for op in (
-          "_alive[r, c] = false", "BlockCount--", "FragileBrokenCount++",
-          "FragileBlinkFinishedCount++", "DeferredRemove(body)")))
-check("FRAGILE-BLINK 起止计数可观测 + 冒烟验证闪时可站 / 闪完才碎",
-      all(k in field for k in ("FragileBlinkStartedCount", "FragileBlinkFinishedCount"))
-      and "FragileBlinkStartedCount++" in field and "FragileBlinkFinishedCount++" in field
-      and "fragile_blink_ok" in _blink_root
-      and "fragile_blink_finished_ok" in _blink_root
-      and "fragile_standable_during_blink" in _blink_root
-      and "_fragileStoodDuringBlink" in _blink_root
-      and "_fragileBlocksBefore" in _blink_root
-      and "fragile_blink_duration" in _blink_root)
-check("FRAGILE-BLINK 白箱图例同步为闪时可站 / 1.5 秒后才碎",
-      "白闪 3 次 / 1.5 秒后才碎（闪时可站立）" in cs("tools/WhiteboxRoot.cs"))
+# ---------------------------------------------------------------- PLANE-001 俯视平面世界（v0.001 大改）
+defs = cs("core/GameDefs.cs")   # 数值唯一来源
+plane_cs = cs("gameplay/PlaneField.cs")
+master_cs = cs("gameplay/Master.cs")
+main_tscn = read(ROOT / "scenes" / "Main.tscn")
+player_tscn = read(ROOT / "scenes" / "Player.tscn")
+check("平面世界：GameDefs 常量段齐全（世界半宽/障碍池/半径/间距/净空圈/边距/身体半径/落点环/夹边界）",
+      all(k in defs for k in ("WorldHalfSize", "PlaneObstacleCount", "PlaneObstacleRadiusMin",
+                              "PlaneObstacleRadiusMax", "PlaneObstacleSpacing", "PlaneClearRadius",
+                              "PlaneEdgeMargin", "PlaneSpotAttempts", "MasterBodyRadius",
+                              "MonsterBodyRadius", "SpiritRingRadius", "SpiritRingStep", "ClampToWorld"))
+      and "WorldHalfSize = 28.0" in defs and "PlaneObstacleCount = 60" in defs
+      and "PlaneClearRadius = 5.0" in defs)
+check("平面世界：PlaneField 障碍对象池（_Ready 预实例化满额，Build 只重摆位置；游玩中零 Instantiate / QueueFree）",
+      "for (int i = 0; i < GameDefs.PlaneObstacleCount; i++)" in plane_cs
+      and "public void Build(int seed)" in plane_cs
+      and "Rng.Stream(seed, PlaneSeedDomain)" in plane_cs
+      and "Instantiate(" not in plane_cs and "QueueFree(" not in plane_cs
+      and plane_cs.count("new StaticBody2D") == 1)
+check("平面世界：障碍生成约束（篝火净空圈内不放 + 障碍之间留空隙 + 不贴世界边）",
+      "GameDefs.PlaneClearRadius + radius" in plane_cs
+      and "GameDefs.PlaneObstacleSpacing" in plane_cs and "GameDefs.PlaneEdgeMargin" in plane_cs)
+check("平面世界：边界不做碰撞体，三类移动体各自夹回世界内（ClampToWorld）",
+      "public static Vector2 ClampToWorld" in defs
+      and all("GameDefs.ClampToWorld(" in c for c in (master_cs, cs("gameplay/Monster.cs"),
+                                                       cs("gameplay/SpiritFollow.cs")))
+      and 'type="StaticBody2D"' not in main_tscn)
+check("平面世界：地面 / 格线程序化零 PNG（_Draw 一次性画格线 + 纯色底）",
+      "GridLines" in plane_cs and "public override void _Draw()" in plane_cs
+      and "PlaneGroundTint" in plane_cs and "PlaneGridTint" in plane_cs and ".png" not in plane_cs)
+check("平面世界：昼夜 = 世界整体叠色调（夜压暗偏冷 / 昼暖色），不再用侧视背景图",
+      "NightBackdropTint" in plane_cs and "PlaneDayTint" in plane_cs and "public void SetNight" in plane_cs
+      and "SetWorldNight(true)" in root_cs and "SetWorldNight(false)" in root_cs
+      and "bg_eclipse" not in root_cs and "bg_dusk" not in root_cs)
+check("平面世界：Main.tscn 挂 PlaneField、不再挂 BlockField / Backdrop；世界按 Y 排深度",
+      'name="PlaneField" type="Node2D"' in main_tscn and "PlaneField.cs" in main_tscn
+      and "BlockField" not in main_tscn and "Backdrop" not in main_tscn
+      and main_tscn.count("y_sort_enabled = true") >= 6 and "y_sort_enabled = true" in player_tscn)
+check("平面世界：主角八方向移动（GetVector 四向 + Floating + 加减速 + 夹边界；无重力 / 跳跃 / 落地）",
+      "Input.GetVector(ActLeft, ActRight, ActUp, ActDown)" in master_cs
+      and "MotionModeEnum.Floating" in master_cs
+      and "Velocity.MoveToward(input * GameDefs.MasterMoveSpeed" in master_cs
+      and "GameDefs.MasterGroundAccel" in master_cs and "GameDefs.MasterGroundDecel" in master_cs
+      and all(x in defs for x in ("MasterMoveSpeed = 8.0", "MasterGroundAccel = 90.0", "MasterGroundDecel = 110.0"))
+      and not any(x in master_cs for x in ("Gravity", "IsOnFloor", "jump", "DustScene")))
+check("平面世界：主角输入用缓存 StringName（不在物理帧里新建字符串）",
+      all(f'StringName Act{x} = new("' in master_cs for x in ("Left", "Right", "Up", "Down")))
+check("平面世界：主角场景 = 脚底圆碰撞 + 贴图原点在脚底（Y 排深度的基准）",
+      "CircleShape2D" in player_tscn and "CapsuleShape2D" not in player_tscn
+      and "radius = 0.35" in player_tscn and "offset = Vector2(0, -256)" in player_tscn)
+check("平面世界：相机两轴跟随并夹在世界内",
+      "Mathf.Clamp(Player.GlobalPosition.X" in root_cs and "Mathf.Clamp(Player.GlobalPosition.Y" in root_cs
+      and "Lerp" in root_cs)
+check("平面世界：开局按种子铺障碍 + 主角出生在篝火下方（篝火在世界原点）",
+      "_plane.Build(seed)" in root_cs and "GameDefs.PlayerSpawnPos" in root_cs
+      and "CampfirePos = Vector2.Zero" in defs and "GetNode<PlaneField>(\"PlaneField\")" in root_cs)
+check("平面世界：刷怪落点 = 玩家周围圆环（随机角度 + 避开障碍 + 不出世界），不再固定在地面线上",
+      "public Vector2 RingSpot" in cs("gameplay/MonsterField.cs") and "_plane.IsFree(" in cs("gameplay/MonsterField.cs")
+      and "RingSpot(" in cs("gameplay/NightDirector.cs")
+      and "Vector2.FromAngle(angle)" in cs("gameplay/MonsterField.cs"))
+check("平面世界：主冒烟断言锚点（障碍/种子稳定/右移/上移/斜走/障碍阻挡/世界边界/种子徽章）",
+      all(k in root_cs for k in ("plane_obstacles_ok", "plane_seed_stable", "player_moved_right", "player_moved_up",
+                                 "player_diagonal_ok", "obstacle_blocks_ok", "world_clamp_ok", "seed_ui_ok")))
 
-# ---------------------------------------------------------------- 5e. BOUNCE-JELLY 蹦蹦床动画
-_jelly_body = fragile_method_body(field, "Jelly", "SpawnBounceRing")
-_ring_body = fragile_method_body(field, "SpawnBounceRing", "OpenTreasure")
-check("BOUNCE-JELLY 三段式参数集中在 GameDefs（压缩 / 回弹 / 余震 / 冲击环）",
-      all(k in _gamedefs for k in (
-          "BounceSquashTime", "BounceReleaseTime", "BounceSettleTime",
-          "BounceSquashX", "BounceSquashY", "BounceStretchX", "BounceStretchY",
-          "BounceDipY", "BounceLiftY", "BounceRingStart", "BounceRingEnd", "BounceRingTime")))
-check("BOUNCE-JELLY 三段式：压扁 → 过冲回弹 → Elastic 余震 + 高亮回落",
-      bool(_jelly_body)
-      and all(k in _jelly_body for k in (
-          "BounceSquashTime", "BounceReleaseTime", "BounceSettleTime",
-          "Tween.TransitionType.Back", "Tween.TransitionType.Elastic",
-          '"position:y"', '"modulate"', "flashTint", "SpawnBounceRing(r, c)", "BounceJellyStartedCount++"))
-      and "if (visual == null || _jellyBusy[r, c]) return;" in _jelly_body)
-check("BOUNCE-JELLY 只动 Visual 子节点，碰撞 / 弹射 / 地图几何零改动",
-      bool(_jelly_body)
-      and "visual.CreateTween()" in _jelly_body
-      and all(op not in _jelly_body for op in (
-          "CollisionLayer", "CollisionMask", "GlobalPosition", "Velocity", "RemoveChild", "QueueFree")))
-check("BOUNCE-JELLY 冲击环是程序化 Line2D，零 PNG / 零新资源 / 播完自释放",
-      bool(_ring_body)
-      and "new Line2D" in _ring_body
-      and "ring.Points = points" in _ring_body
-      and '"modulate:a"' in _ring_body
-      and "SetParallel(true)" in _ring_body
-      and "Chain().TweenCallback" in _ring_body
-      and "ring.QueueFree" in _ring_body
-      and ".png" not in _ring_body)
-check("BOUNCE-JELLY 冒烟：真实落下触发动画 + 玩家被弹起（含跳过兜底）",
-      "GetFirstBounce" in field and "SmokeTeleportToBounce" in _blink_root
-      and "bounce_jelly_ok" in _blink_root
-      and "bounce_jelly_seen" in _blink_root
-      and "bounce_launch_rise" in _blink_root)
-check("BOUNCE-JELLY 白箱图例同步为蹦蹦床三段动画",
-      "蹦蹦床压扁→回弹→余震 + 冲击环" in cs("tools/WhiteboxRoot.cs"))
-_bounce_tscn = read(ROOT / "scenes" / "blocks" / "block_bounce.tscn")
-check("BOUNCE-JELLY 感应区跨过方块顶面（否则站在顶面永远触发不了弹跳）",
-      fragile_touch_crosses_top(_bounce_tscn)
-      and "collision_mask = 1" in _bounce_tscn and ".png" not in _bounce_tscn)
-_mover_cs = cs("gameplay/PlatformMover.cs")
-check("BOUNCE-JELLY 弹射不再被贴地清零：内核一次性空中标记 + 两个玩家统一走内核",
-      "ApplyExternalLaunch" in _mover_cs
-      and "_externalLaunch" in _mover_cs
-      and "Grounded = body.IsOnFloor() && !launched" in _mover_cs
-      and all("MoverDriver.StepBody(this, _mover, delta, BounceRequested)" in p
-              for p in (cs("gameplay/Master.cs"), cs("tools/WhiteboxPlayer.cs"))))
-
-# ---------------------------------------------------------------- 10. MONSTER-001 怪物系统（v0.0007）
+# ---------------------------------------------------------------- 10. MONSTER-001 怪物系统（v0.0007，v0.001 平面版）
 monster_cs = cs("gameplay/Monster.cs")
 mfield_cs = cs("gameplay/MonsterField.cs")
 monster_tscn = read(ROOT / "scenes" / "monsters" / "monster_shambler.tscn")
-check("怪物系统：GameDefs 常量段齐全（血量/无敌/追速/跳速/接触伤害/池容量/上限/死亡定格）",
+check("怪物系统：GameDefs 常量段齐全（血量/无敌/追速/卡住绕行/身体半径/接触伤害/池容量/上限/死亡定格）",
       all(k in defs for k in ("MasterMaxHp", "MasterInvulnTime", "MonsterContactDamage",
-                              "MonsterMoveSpeed", "MonsterJumpSpeed", "MonsterStuckTime",
-                              "MonsterStuckJumpCooldown", "MonsterChaseUpThreshold",
+                              "MonsterMoveSpeed", "MonsterStuckTime", "MonsterSteerTime",
+                              "MonsterBodyRadius",
                               "MonsterSpawnMinDist", "MonsterSpawnMaxDist", "MonsterPoolSize",
                               "MonsterMaxActive", "MonsterSize", "DeathRestartDelay"))
       and "MasterMaxHp = 5" in defs and "MonsterPoolSize = 12" in defs)
-check("怪物系统：地面追击怪场景（CharacterBody2D + 胶囊 + shambler 贴图 + Touch 感应区 mask=LayerActor）",
+check("怪物系统：平面追击怪场景（CharacterBody2D + 脚底圆 + shambler 贴图 + Touch 感应区 mask=LayerActor）",
       (ROOT / "scenes" / "monsters" / "monster_shambler.tscn").exists()
       and "Monster.cs" in monster_tscn and "enemy_shambler.png" in monster_tscn
       and 'name="Touch" type="Area2D"' in monster_tscn and "collision_mask = 4" in monster_tscn
-      and "CapsuleShape2D" in monster_tscn)
-check("怪物系统：感应圈半径大于双方胶囊半径和（0.4+0.3=0.7，否则物理阻挡先于感应永不触发）",
+      and "CircleShape2D" in monster_tscn and "CapsuleShape2D" not in monster_tscn)
+check("怪物系统：感应圈半径大于双方脚底圆半径和（0.35+0.3=0.65，否则物理阻挡先于感应永不触发）",
       "radius = 0.8" in monster_tscn)
-check("怪物系统：怪物实现 IBounceable + 加入 EnemyGroup + 复用移动内核（粘液/弹跳/转角自动生效）",
-      "IBounceable" in monster_cs and "AddToGroup(GameDefs.EnemyGroup)" in monster_cs
-      and "PlatformMover" in monster_cs and "ApplyExternalLaunch" in monster_cs)
+check("怪物系统：怪加入 EnemyGroup + 平面二维直追 + 被障碍挡住沿切线绕行（无跳跃 / 无移动内核）",
+      "AddToGroup(GameDefs.EnemyGroup)" in monster_cs
+      and "MotionModeEnum.Floating" in monster_cs and "_steerTime" in monster_cs
+      and "GameDefs.MonsterSteerTime" in monster_cs and "GameDefs.MonsterStuckTime" in monster_cs
+      and "PlatformMover" not in monster_cs and "IBounceable" not in monster_cs)
+check("怪物系统：怪与怪 / 怪与随从互不碰撞（mask 只有障碍，为大量刷怪留余量）",
+      "CollisionMask = GameDefs.LayerSolid;" in monster_cs and "collision_mask = 1" in monster_tscn)
 check("怪物系统：接触伤害走 Area2D 信号维护布尔（逐帧零重叠查询）",
       "BodyEntered" in monster_cs and "BodyExited" in monster_cs
       and "_touchingPlayer" in monster_cs and "GetOverlappingBodies" not in monster_cs)
@@ -486,8 +257,8 @@ check("怪物系统：MonsterField 对象池（预实例化 + 上限拒绝 + 回
       and "-10000" in mfield_cs and "ReleaseAll" in mfield_cs and "PushWarning" in mfield_cs
       and "调试刷怪跳过" in mfield_cs)   # 调试刷怪上限一只（用户指定，不堆积）
 check("怪物系统：Main.tscn 挂 MonsterField + HUD 调试刷怪按钮",
-      "MonsterField.cs" in read(ROOT / "scenes" / "Main.tscn")
-      and 'name="MonsterField"' in read(ROOT / "scenes" / "Main.tscn")
+      "MonsterField.cs" in main_tscn
+      and 'name="MonsterField"' in main_tscn
       and "调试：刷一只怪" in read(ROOT / "scenes" / "ui" / "CompanionHud.tscn")
       and "SpawnNearPlayer" in cs("ui/CompanionHud.cs"))
 check("怪物系统：死亡回开始页（Died 信号 + 定格延迟 + 存活防护 + 冒烟锚点）",
@@ -496,16 +267,19 @@ check("怪物系统：死亡回开始页（Died 信号 + 定格延迟 + 存活�
       and "IsInstanceValid" in root_cs)
 check("怪物系统：HP HUD（♥/♡ 文本 + HealthChanged 重绘）",
       "BuildHpHud" in root_cs and "HealthChanged" in root_cs and "生命" in root_cs)
-check("怪物系统：--monster-smoke 独立冒烟（池/生成/落地/追踪/复用/接触/无敌/上限/回收/死亡/接口）",
+check("怪物系统：--monster-smoke 独立冒烟（池/生成/横竖双向追踪/复用/接触/无敌/上限/死亡/血量/魂魄/近战/迎击）",
       "MONSTER_SMOKE_JSON_BEGIN" in mfield_cs
-      and all(k in mfield_cs for k in ("monster_pool_ok", "monster_spawn_ok", "monster_landed_ok",
-                                       "monster_chase_ok", "monster_pool_reuse_ok",
+      and all(k in mfield_cs for k in ("monster_pool_ok", "monster_spawn_ok",
+                                       "monster_chase_ok", "monster_chase_2d_ok", "monster_pool_reuse_ok",
                                        "monster_contact_damage_ok", "monster_invuln_ok",
-                                       "monster_cap_ok", "monster_fall_recycle_ok",
-                                       "monster_death_ok", "monster_bounce_capable_ok")))
+                                       "monster_cap_ok", "monster_death_ok",
+                                       "monster_hp_damage_ok", "monster_die_release_ok",
+                                       "soul_drop_ok", "companion_attack_ok", "soul_pickup_ok",
+                                       "companion_engage_ok")))
 check("怪物系统：等帧协程收口 SmokeFlags.WaitPhysicsFrames（follow / monster 冒烟共用）",
       "WaitPhysicsFrames" in cs("core/SmokeFlags.cs") and "WaitPhysicsFrames" in mfield_cs)
 check("怪物系统：主冒烟新增怪物池就绪断言", "monster_field_ready" in root_cs)
+
 
 # ---------------------------------------------------------------- 11. NIGHT-001 昼夜波次（v0.0008）
 night_cs = cs("gameplay/NightDirector.cs")
@@ -551,9 +325,9 @@ check("昼夜波次：天亮消散（DissolveAll 原地掉魂魄 + 淡出回池�
 check("昼夜波次：天亮升级 = 复用随从三选一弹窗（自动弹出，自带暂停）",
       "_companionOffer.Open()" in root_cs and "CompanionOfferNode" in root_cs
       and "night_offer_ok" in night_cs)
-check("昼夜波次：背景昼夜切换（夜 = bg_eclipse + NightBackdropTint，昼 = bg_dusk）",
-      "bg_eclipse" in root_cs and "NightBackdropTint" in root_cs and "SetBackdrop" in root_cs
-      and "ApplyBackdropScale" in root_cs)
+check("昼夜波次：昼夜切换 = 平面世界整体叠色调（夜 NightBackdropTint / 昼 PlaneDayTint）",
+      "NightBackdropTint" in plane_cs and "PlaneDayTint" in plane_cs
+      and "SetWorldNight(true)" in root_cs and "SetWorldNight(false)" in root_cs)
 check("昼夜波次：HUD（顶部昼夜状态文本缓存去重 + 祈祷进度条）",
       "BuildNightHud" in root_cs and "UpdateNightHud" in root_cs
       and "_lastPhaseText" in root_cs and "_prayerBar" in root_cs)
@@ -565,24 +339,17 @@ check("昼夜波次：--night-smoke 十二条断言（白天起步/点燃/波1�
                                       "night_offer_ok", "night_relight_ok", "night_victory_ok"))
       and "Wave == 3 && root.Campfire.Lit" in night_cs and "SetWaveForSmoke" in night_cs)
 check("昼夜波次：主冒烟新增白天起步断言 + BeginRun 重置昼夜状态",
-      "night_day_start" in root_cs and "ResetToDay" in root_cs and "SetBackdrop(false)" in root_cs)
+      "night_day_start" in root_cs and "ResetToDay" in root_cs and "SetWorldNight(false)" in root_cs)
 
-check("Build 可重复调用时清空净空标记 _reserved", "Array.Clear(_reserved)" in field)
 check("世界根保留相机跟随", "Lerp" in root_cs)
-check("白箱保留（与游戏共用移动内核）",
-      (ROOT / "scenes" / "Whitebox.tscn").exists()
-      and "PlatformMover" in cs("tools/WhiteboxRoot.cs"))
 
-# ---------------------------------------------------------------- 6. 零 PNG 白箱链路 / 开始页
-whitebox = read(ROOT / "scenes" / "Whitebox.tscn")
-block_scenes = "".join(read(p) for p in sorted((ROOT / "scenes" / "blocks").glob("*.tscn")))
-loot_scene = read(ROOT / "scenes" / "fx" / "loot_drop.tscn")
-check("白箱零 PNG：Whitebox.tscn 无贴图引用",
-      ".png" not in whitebox and "Texture2D" not in whitebox)
-check("白箱零 PNG：共用方块 / 掉落预制体无贴图引用",
-      ".png" not in (block_scenes + loot_scene))
+
+# ---------------------------------------------------------------- 6. 平面世界零 PNG 链路 / 开始页
+check("平面世界零 PNG：PlaneField.cs 不引用任何贴图（地面 / 格线 / 障碍全程序化）",
+      ".png" not in plane_cs and "ArtBank.MakeBox" in plane_cs and "Polygon2D" in plane_cs)
 check("纯色纹理由 ArtBank 运行时生成（不依赖资源文件）",
-      "PlainTexture" in cs("core/ArtBank.cs") and "PlainTexture" in field)
+      "PlainTexture" in cs("core/ArtBank.cs") and "MakeFallback" in cs("core/ArtBank.cs"))
+
 start = cs("ui/StartPage.cs")
 start_tscn = read(ROOT / "scenes" / "StartPage.tscn")
 check("开始页键盘导航（grab_focus + 上下焦点链）",
@@ -592,12 +359,25 @@ check("开始页 Help 节点保留（按键说明另处实现，不锁死文案�
 check("--smoke 从开始页自动进游戏（不挂死）",
       "IsSmokeRequested" in start and "ChangeSceneToFile" in start)
 
-# ---------------------------------------------------------------- 7. 拆除确认
+# ---------------------------------------------------------------- 7. 拆除确认 / 7a. 平台内核拆除确认
 all_cs = "".join(read(p) for p in cs_files)
 for gone in ["SpeciesDef", "OfferKind", "LegionUnit", "WildSpawner", "EssencePickup",
              "Projectile", "RunPhase", "SpiritTier", "class Hud", "class MainMenu",
              "static class Meta", "static class Run ", "class Signals"]:
     check(f"战斗/成长/UI 已拆除：{gone}", gone not in all_cs)
+# 横板平台内核已整体移除（用户确认「直接删除」）：以下标识符 / 文件不得回潮，回潮即红。
+for gone in ["PlatformMover", "BlockField", "IStandableGrid", "IBlockGeometry", "IBounceable",
+             "MoveTuning", "SpiritPathfinder", "SpiritNavProfile", "LayerY(", "GroundY", "FallKillY",
+             "LayerOneWay", "LayerSpiritTop", "IsOnFloor", "Whitebox", "MapSeedProbe"]:
+    check(f"平台内核已拆除：{gone}", gone not in all_cs)
+check("平台内核已拆除：白箱场景 / 方块场景 / 地图探针 / 地形配置卡片文件不存在",
+      not (ROOT / "scenes" / "Whitebox.tscn").exists()
+      and not (ROOT / "scenes" / "blocks").exists()
+      and not (ROOT / "tools" / "MapSeedProbe.cs").exists()
+      and not (ROOT / "resources" / "maps").exists())
+check("平台内核已拆除：工程里没有重力 / 跳跃输入（jump action、Gravity 常量）",
+      "GameDefs.Gravity" not in all_cs and "MasterJumpSpeed" not in all_cs and '"jump"' not in all_cs)
+
 
 # ---------------------------------------------------------------- 7b. 随从系统第 1 块（数据底座）
 # 用户术语：随从 = 主角养的灵兽。本块只做「游戏知道有哪些随从」，技能/选择/界面/跟随均未实现。
@@ -683,109 +463,70 @@ check("随从第2块：GameRoot 读 meta 选本命、交给 SpiritFollowGroup �
                                           "fate_companion_id", "fate_companion_texture",
                                           "fate_companion_tint", "spirits_tints")))
 
-# ---------------------------------------------------------------- 7f. SPIRIT-FOLLOW 随从跟随（2026-11-16）
-follow_cs = cs_parts(SPIRITFOLLOW_PARTS)
+# ---------------------------------------------------------------- 7f. SPIRIT-FOLLOW 随从跟随（v0.001 平面版）
+follow_cs = cs("gameplay/SpiritFollow.cs")
 group_cs = cs("gameplay/SpiritFollowGroup.cs")
 follow_defs = cs("core/GameDefs.cs")
 follow_master = cs("gameplay/Master.cs")
 follow_offer = cs("ui/CompanionOffer.cs")
 follow_main = read(ROOT / "scenes" / "Main.tscn")
-path_cs = cs("gameplay/SpiritPathfinder.cs")
-block_cs = field
 
-check("随从跟随：BFS 防卡死寻路（可站立网格 + 能力档案参数化，不写死跳跃跨度）",
-      "class SpiritPathfinder" in path_cs and "FindPath" in path_cs
-      and "struct SpiritNavProfile" in path_cs and "FromStats" in path_cs
-      and "profile.MaxRise" in path_cs and "profile.MaxSpan" in path_cs
-      and "profile.MaxDrop" in path_cs
-      and "interface IStandableGrid" in block_cs and "IsStandableCell" in block_cs
-      and "public bool IsStandableCell" in block_cs and "StandPoint" in block_cs
-      and "SetNavProfile" in follow_cs and "SetMoveStats" in follow_cs
-      and "SpiritNavProfile.FromStats" in follow_cs)
-bounce_scene = read(ROOT / "scenes" / "blocks" / "block_bounce.tscn")
-check("方块效果对所有角色生效：弹跳块识别玩家/随从/怪物组，随从实现 IBounceable",
-      "collision_mask = 12" in bounce_scene
-      and "GameDefs.MasterGroup" in block_cs and "GameDefs.SpiritGroup" in block_cs
-      and "GameDefs.EnemyGroup" in block_cs
-      and "IBounceable" in pet_cs and "ConsumeBounce" in pet_cs
-      and "ConsumeBounce" in follow_cs and "BounceSpeed" in follow_cs
-      and "_launchGrace" in follow_cs)
-check("方块效果对所有角色生效：随从踩粘液同样减速且不能起跳",
-      "SlimeSpeedMul" in follow_cs and "_onSlimeFloor" in follow_cs
-      and "SampleFloorContact" in follow_cs and "IsOnSlime" in follow_cs)
-check("随从跟随：卡死触发条件与兜底（远离 6 格持续 2.5s → BFS；5s 回不去 → 瞬移）",
-      "SpiritFindPathDist" in follow_defs and "SpiritFindPathDelay" in follow_defs
-      and "SpiritSeekTimeout" in follow_defs and "SpiritRepathInterval" in follow_defs
-      and "_farTimer" in follow_cs and "_seekDuration" in follow_cs
-      and "ForceSeekForSmoke" in follow_cs)
-
-check("随从跟随：随从是 CharacterBody2D + CollisionShape2D（有真实碰撞体，非纯贴图）",
+check("随从跟随：随从是 CharacterBody2D + CollisionShape2D（保留真实碰撞体形状，非纯贴图）",
       'name="SpiritPet" type="CharacterBody2D"' in pet_scene
       and 'type="CollisionShape2D"' in pet_scene and "CapsuleShape2D" in pet_scene
       and "partial class SpiritPet : CharacterBody2D" in pet_cs
       and "CollisionLayer = GameDefs.LayerSpirit" in pet_cs
-      and "GameDefs.LayerActor" in pet_cs)
-check("随从跟随：角色碰撞分层（Actor / Spirit / SpiritTop），主角只对头顶平台产生踩踏碰撞",
-      "public const uint LayerActor = 4u" in follow_defs
+      and "MotionModeEnum.Floating" in pet_cs)
+check("随从跟随：角色碰撞分层（地形 1 / 角色 4 / 幻灵 8）——主角被障碍与怪挡、不被随从挡",
+      "public const uint LayerSolid = 1u" in follow_defs
+      and "public const uint LayerActor = 4u" in follow_defs
       and "public const uint LayerSpirit = 8u" in follow_defs
-      and "public const uint LayerSpiritTop = 16u" in follow_defs
-      and "CollisionLayer = GameDefs.LayerSolid | GameDefs.LayerActor" in follow_master
-      and "GameDefs.LayerSpiritTop" in follow_master
-      and "| GameDefs.LayerSpirit;" not in follow_master)
-check("随从跟随：头顶踩踏平台是单向碰撞（上方可踩、侧面不挡），且够厚防高速穿过",
-      'name="SpiritTop" type="StaticBody2D"' in pet_scene
-      and "collision_layer = 16" in pet_scene
-      and "RectangleShape2D" in pet_scene
-      and "one_way_collision = true" in pet_scene)
-check("随从跟随：随从之间也有碰撞体（mask 含 LayerSpirit）+ 固定五格落点间距 + 软分离",
-      "collision_mask = 15" in pet_scene
-      and "| GameDefs.LayerSpirit" in pet_cs
-      and "FixedSlots" in follow_cs
-      and "SeparateFromPets" in follow_cs)
-check("随从跟随：静止不连跳（槽位纵向夹紧 + 跨层阈值 + 自救跳冷却 + 让路跳需主角在动）",
-      "SpiritSlotLiftMax" in follow_defs and "SpiritJumpUpThreshold" in follow_defs
-      and "SpiritStuckJumpCooldown" in follow_defs
-      and "Mathf.Clamp(_slotOffset.Y" in follow_cs
-      and "playerDy < -GameDefs.SpiritJumpUpThreshold" in follow_cs
-      and "yielding && playerMoving" in follow_cs
-      and "Mathf.Abs(dx) > 1.0f" in follow_cs
-      and "JumpCount" in follow_cs)
-check("随从跟随：参考 Boneraiser 的编队（黄金角个人落点 + 闲逛漂移 + 越远越快 + 死区停 + 呼吸）",
+      and "LayerSpiritTop" not in follow_defs and "LayerOneWay" not in follow_defs
+      and "CollisionLayer = GameDefs.LayerActor" in follow_master
+      and "CollisionMask = GameDefs.LayerSolid | GameDefs.LayerActor" in follow_master
+      and "GameDefs.LayerSpirit" not in follow_master)
+check("随从跟随：幻灵不参与物理碰撞（mask = 0，穿障碍穿怪），不再有头顶踩踏平台",
+      "CollisionMask = 0;" in pet_cs and "collision_mask = 0" in pet_scene
+      and "SpiritTop" not in pet_scene and "IBounceable" not in pet_cs)
+check("随从跟随：随从不寻路不跳跃（平面不需要）——无重力 / 无落地判定 / 无寻路器",
+      not (ROOT / "scripts" / "csharp" / "gameplay" / "SpiritPathfinder.cs").exists()
+      and not any(x in follow_cs for x in ("Gravity", "IsOnFloor", "MoveAndSlide()", "JumpCount", "IStandableGrid")))
+check("随从跟随：环绕落点（黄金角 + 半径按序号外扩）+ 圆分离保证互不重叠",
       "SlotOffset" in follow_cs and "2.39996f" in follow_cs
-      and "SpiritFollowCatchUp" in follow_cs and "SpiritFollowStopRadius" in follow_cs
+      and "SpiritRingRadius" in follow_cs and "SpiritRingRadius" in follow_defs and "SpiritRingStep" in follow_defs
+      and "FixedSlots" not in follow_cs
+      and "SeparateFrom" in follow_cs and "SpiritBodyWidth" in follow_cs and "SpiritPushMargin" in follow_cs)
+check("随从跟随：参考 Boneraiser 的编队（黄金角个人落点 + 闲逛漂移 + 越远越快 + 死区停 + 呼吸）",
+      "SpiritFollowCatchUp" in follow_cs and "SpiritFollowStopRadius" in follow_cs
       and "_wander" in follow_cs and "SpiritBobHeight" in follow_cs
+      and "SpiritFollowAccel" in follow_cs
       and "ProcessPhysicsPriority" in follow_cs)
-check("随从跟随：横板补充（跨层起跳 / 卡住自救 / 单向平台下穿 / 掉队瞬移）",
-      all(k in follow_cs for k in ("SpiritFollowJumpSpeed", "SpiritFollowStuckTime",
-                                   "SpiritFollowDropTime", "SpiritFollowTeleportDist")))
-check("随从跟随：与主角让路 + AABB 硬分离（绝不叠在一起），被踩时停止移动",
-      "SpiritAvoidRadius" in follow_cs and "SeparateFrom" in follow_cs
-      and "ProbeStoodOn" in follow_cs and "IsStoodOn" in follow_cs
-      and "LayerActor" in follow_cs and "SpiritBodyWidth" in follow_cs)
+check("随从跟随：二维让路（主角前进通道内 → 让到侧后方；贴太近 → 径向退开）",
+      "SpiritYieldLaneLength" in follow_cs and "SpiritYieldLaneHalfWidth" in follow_cs
+      and "SpiritYieldBehind" in follow_cs and "SpiritAvoidRadius" in follow_cs
+      and "SpiritYieldMinSpeed" in follow_cs and "ApplyYield" in follow_cs)
+check("随从跟随：战斗位移愿望以字段注入被动叠加（让路优先），战斗逻辑不进跟随文件",
+      "CombatWish" in follow_cs and "if (!yielding && CombatWish != Vector2.Zero)" in follow_cs)
+check("随从跟随：掉队召回（超过 SpiritFollowTeleportDist 直接回落点）+ 夹回世界内",
+      "SpiritFollowTeleportDist" in follow_cs and "SpiritFollowTeleportDist" in follow_defs
+      and "SnapToTarget()" in follow_cs and "GameDefs.ClampToWorld(" in follow_cs)
 check("随从跟随：实体队伍 = 本命 + RunRoster 成员，Main 挂组、选卡后同步",
       'name="SpiritFollowGroup" type="Node2D"' in follow_main
       and "SpiritFollowGroup.cs" in follow_main
       and "RunRoster" in group_cs and "Primary" in group_cs and "Followers" in group_cs
       and "GetNode<SpiritFollowGroup>" in spirit_root
       and "RefreshCompanions" in spirit_root and "RefreshCompanions" in follow_offer)
-check("随从跟随：让路 v2——前进方向通道让路 + 落点镜像身后 + 提前分离 + 让路跳",
-      "SpiritYieldLaneLength" in follow_cs and "SpiritYieldLaneHalfHeight" in follow_cs
-      and "_lastDirX" in follow_cs and "_facingX" in follow_cs
-      and "SpiritFacingHoldTime" in follow_cs and "dynamicSlot" in follow_cs
-      and "SpiritPushMargin" in follow_cs and "SpiritYieldJumpCooldown" in follow_cs
-      and "d.Y > halfH * 0.55f" in follow_cs)
-check("随从跟随：--follow-smoke 十三项断言（数量/收敛/不重叠/追赶/让路/踩头/静止不跳/随从互不重叠/BFS/卡死找回/召回/层/碰撞体）",
+check("随从跟随：--follow-smoke 十条断言（数量/收敛/不重叠/追赶/让路/随从互不重叠/穿障碍/召回/层/碰撞体）",
       "FOLLOW_SMOKE_JSON_BEGIN" in group_cs
       and all(k in group_cs for k in ("fate_plus_roster", "converge_near_player", "never_overlap",
-                                      "catch_up_when_far", "yield_no_block", "ride_on_head",
-                                      "idle_no_hopping", "spirit_no_overlap", "bfs_path_found",
-                                      "stuck_recovery_by_bfs", "recall_when_lost",
-                                      "bounce_affects_spirit", "slime_affects_spirit",
+                                      "catch_up_when_far", "yield_no_block", "spirit_no_overlap",
+                                      "follow_through_obstacle", "recall_when_lost",
                                       "actor_layers", "has_collision_body")))
 check("随从跟随：技能 / 数值 / 本命升级仍未实现（逐块推进，不越界）",
       not any(k in pet_cs for k in ("Skill", "Attack", "Damage"))
       and not any(k in follow_cs for k in ("Skill", "Attack", "Damage"))
       and "Damage" not in spirit_root)
+
 
 # ---------------------------------------------------------------- 7g. 随从近战攻击（MONSTER-001 追加，v0.0007）
 attack_cs = cs("gameplay/SpiritMeleeAttack.cs")
@@ -1008,8 +749,8 @@ check("overview 全景文档反映 0.0003 回退后基线（非旧战斗版）",
       bool(overview)
       and "0.0003 回退后基线" in overview
       and "ShanhaiSpiritsSurvivors" in overview
-      and "PlatformMover" in overview
-      and "MAP-009" in overview
+      and "PlaneField" in overview
+      and "PLANE-001" in overview
       and "无静态状态类" in overview
       and "两个工程是什么关系" not in overview
       and "灵韵 → 唤灵三分支" not in overview)

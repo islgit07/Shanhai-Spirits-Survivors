@@ -151,7 +151,7 @@ public partial class Monster : CharacterBody2D
             {
                 // 固定按「玩家在左边还是右边」选绕行侧：同一只怪每次都绕同一方向，不会左右互搏
                 _steerSide = toPlayer.X >= 0f ? 1f : -1f;
-                _steerTime = GameDefs.MonsterStuckJumpCooldown;
+                _steerTime = GameDefs.MonsterSteerTime;
                 _stuckTime = 0f;
             }
         }
