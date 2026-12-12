@@ -17,7 +17,6 @@ public partial class PlaneField : Node2D
     private readonly List<StaticBody2D> _obstacles = new();
     private readonly List<float> _radii = new();
     private Sprite2D _ground = null!;
-    private GridLines _grid = null!;
 
     /// <summary>当前地图种子（Build 时记录，种子徽章与冒烟核对用）。</summary>
     public int Seed { get; private set; }
@@ -27,19 +26,22 @@ public partial class PlaneField : Node2D
 
     public override void _Ready()
     {
-        // 世界外圈：更大更暗的一层底，用来看出世界边界
-        AddChild(ArtBank.MakeBox(
+        // 世界按 Y 排深度：脚底在下的角色 / 障碍画在上面（谁在下面谁挡住上面的）
+        YSortEnabled = true;
+        // 世界外圈：更大更暗的一层底，用来看出世界边界（z 压到最底，不参与 Y 排深度）
+        var outside = ArtBank.MakeBox(
             new Vector2(GameDefs.WorldHalfSize + 24f, GameDefs.WorldHalfSize + 24f) * 2f,
-            GameDefs.PlaneOutsideTint));
+            GameDefs.PlaneOutsideTint);
+        outside.ZIndex = -11;
+        AddChild(outside);
         // 地面
         _ground = ArtBank.MakeBox(
             new Vector2(GameDefs.WorldHalfSize, GameDefs.WorldHalfSize) * 2f, GameDefs.PlaneGroundTint);
         AddChild(_ground);
-        // 格线：只画一次，不随帧重绘
-        _grid = new GridLines();
-        AddChild(_grid);
+        // 格线：只画一次，不随帧重绘（z 在地面之上、所有角色之下）
+        var grid = new GridLines { ZIndex = -9 };
+        AddChild(grid);
         _ground.ZIndex = -10;
-        _grid.ZIndex = -9;
 
         // 障碍池：预先建满，摆位时只改形状半径与视觉缩放（免得每次 Build 重建节点）
         for (int i = 0; i < GameDefs.PlaneObstacleCount; i++)
@@ -48,11 +50,10 @@ public partial class PlaneField : Node2D
             {
                 CollisionLayer = GameDefs.LayerSolid,
                 CollisionMask = 0,
-                ZIndex = -1,
             };
             var shape = new CircleShape2D { Radius = 1f };
             body.AddChild(new CollisionShape2D { Shape = shape });
-            body.AddChild(ArtBank.MakeBox(Vector2.One * 2f, GameDefs.PlaneObstacleTint));
+            body.AddChild(MakeDisc(GameDefs.PlaneObstacleTint));
             body.Visible = false;
             AddChild(body);
             _obstacles.Add(body);
@@ -79,7 +80,7 @@ public partial class PlaneField : Node2D
             body.Visible = true;
             // 只改形状半径与视觉缩放，不动刚体 Scale（缩放碰撞体在物理里属于容易出怪行为的那类操作）
             ((CircleShape2D)body.GetChild<CollisionShape2D>(0).Shape!).Radius = radius;
-            body.GetChild<Sprite2D>(1).Scale = Vector2.One * radius;
+            body.GetChild<Polygon2D>(1).Scale = Vector2.One * radius;
             _radii[count] = radius;
             count++;
         }
@@ -119,6 +120,46 @@ public partial class PlaneField : Node2D
             if (IsFree(pos, radius)) return pos;
         }
         return GameDefs.ClampToWorld(center + Vector2.Right * minDist, GameDefs.PlaneEdgeMargin);
+    }
+
+    /// <summary>第 index 个障碍的圆心（冒烟核对布局 / 传送到障碍旁用）。</summary>
+    public Vector2 ObstaclePos(int index) => _obstacles[index].GlobalPosition;
+
+    /// <summary>第 index 个障碍的半径（格）。</summary>
+    public float ObstacleRadius(int index) => _radii[index];
+
+    /// <summary>
+    /// 冒烟辅助：找一个「站在障碍旁、朝障碍走 1.2 格会撞上」的起始位——沿四个轴向各试一次，
+    /// 起点必须自身是空位且在世界内。dir = 从起点指向障碍的方向（轴向单位向量）。
+    /// </summary>
+    public bool TryObstacleApproach(int index, out Vector2 start, out Vector2 dir)
+    {
+        start = Vector2.Zero;
+        dir = Vector2.Zero;
+        if (index < 0 || index >= ObstacleCount) return false;
+        Vector2 center = _obstacles[index].GlobalPosition;
+        float reach = _radii[index] + GameDefs.MasterBodyRadius + 1.2f;
+        Vector2[] axes = { Vector2.Left, Vector2.Right, Vector2.Up, Vector2.Down };
+        foreach (Vector2 axis in axes)
+        {
+            Vector2 candidate = center - axis * reach;
+            if (Mathf.Abs(candidate.X) > GameDefs.WorldHalfSize - GameDefs.PlaneEdgeMargin
+                || Mathf.Abs(candidate.Y) > GameDefs.WorldHalfSize - GameDefs.PlaneEdgeMargin) continue;
+            if (!IsFree(candidate, GameDefs.MasterBodyRadius)) continue;
+            start = candidate;
+            dir = axis;
+            return true;
+        }
+        return false;
+    }
+
+    /// <summary>单位圆正 20 边形（缩放后即障碍半径），纯顶点数据零贴图。</summary>
+    private static Polygon2D MakeDisc(Color color)
+    {
+        var points = new Vector2[20];
+        for (int i = 0; i < points.Length; i++)
+            points[i] = Vector2.FromAngle(Mathf.Tau * i / points.Length);
+        return new Polygon2D { Polygon = points, Color = color };
     }
 
     private bool Fits(Vector2 pos, float radius, int count)

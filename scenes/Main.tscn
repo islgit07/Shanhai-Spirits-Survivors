@@ -1,9 +1,8 @@
-[gd_scene load_steps=13 format=3 uid="uid://ba5pdnagvi2ii"]
+[gd_scene load_steps=11 format=3 uid="uid://ba5pdnagvi2ii"]
 
 [ext_resource type="Script" uid="uid://c6s8nd67dec2r" path="res://scripts/csharp/core/GameRoot.cs" id="1_root"]
-[ext_resource type="Script" path="res://scripts/csharp/gameplay/BlockField.cs" id="2_blocks"]
+[ext_resource type="Script" path="res://scripts/csharp/gameplay/PlaneField.cs" id="2_plane"]
 [ext_resource type="PackedScene" uid="uid://bbx4vqabg4xbx" path="res://scenes/Player.tscn" id="3_player"]
-[ext_resource type="Texture2D" uid="uid://bgts140mr54ga" path="res://assets/art/bg_dusk.png" id="4_bg"]
 [ext_resource type="PackedScene" path="res://scenes/ui/PauseMenu.tscn" id="5_pause"]
 [ext_resource type="PackedScene" path="res://scenes/ui/CompanionHud.tscn" id="6_roster_hud"]
 [ext_resource type="PackedScene" path="res://scenes/ui/CompanionOffer.tscn" id="7_roster_offer"]
@@ -14,35 +13,34 @@
 [ext_resource type="Script" path="res://scripts/csharp/gameplay/Campfire.cs" id="12_campfire"]
 
 [node name="WorldRoot" type="Node2D" unique_id=2033327425]
+y_sort_enabled = true
 script = ExtResource("1_root")
 
 [node name="Camera2D" type="Camera2D" parent="." unique_id=1083373747]
 
-[node name="Backdrop" type="Sprite2D" parent="Camera2D"]
-texture = ExtResource("4_bg")
-z_index = -100
-modulate = Color(1, 0.95, 0.84, 1)
-
-[node name="BlockField" type="Node2D" parent="." unique_id=1630402645]
-script = ExtResource("2_blocks")
+[node name="PlaneField" type="Node2D" parent="." unique_id=1630402645]
+y_sort_enabled = true
+script = ExtResource("2_plane")
 
 [node name="Player" parent="." instance=ExtResource("3_player")]
-position = Vector2(0, -3.2)
 
 [node name="SpiritFollowGroup" type="Node2D" parent="."]
+y_sort_enabled = true
 script = ExtResource("8_follow_group")
 
 [node name="MonsterField" type="Node2D" parent="."]
+y_sort_enabled = true
 script = ExtResource("9_monster_field")
 
 [node name="SoulField" type="Node2D" parent="."]
+y_sort_enabled = true
 script = ExtResource("10_soul_field")
 
 [node name="NightDirector" type="Node" parent="."]
 script = ExtResource("11_night_director")
 
 [node name="Campfire" type="Node2D" parent="."]
-position = Vector2(0, -3.2)
+y_sort_enabled = true
 script = ExtResource("12_campfire")
 
 [node name="PauseMenu" parent="." instance=ExtResource("5_pause")]

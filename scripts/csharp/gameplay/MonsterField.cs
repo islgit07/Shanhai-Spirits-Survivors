@@ -21,8 +21,9 @@ public partial class MonsterField : Node2D
     private readonly List<Monster> _pool = new();
     private readonly List<Monster> _active = new();
     private PackedScene? _monsterScene;
+    private readonly RandomNumberGenerator _spotRng = new();   // 落点随机流（与地图种子隔离）
     private Master? _player;
-    private BlockField? _blocks;
+    private PlaneField? _plane;    // 平面世界：刷怪落点避开障碍用
     private SoulField? _souls;   // 怪物死亡掉魂魄（死亡链路注入，见 Bind）
 
     /// <summary>当前场上激活的怪物（顺序 = 激活顺序，冒烟 / 波次读取）。</summary>
@@ -54,21 +55,11 @@ public partial class MonsterField : Node2D
         if (SmokeFlags.Has("--monster-smoke")) CallDeferred(new StringName(nameof(RunSmoke)));
     }
 
-    public override void _PhysicsProcess(double delta)
-    {
-        // 掉出世界的怪物直接回收：池所有者统一管理生命周期，怪物自身不做释放
-        for (int i = _active.Count - 1; i >= 0; i--)
-        {
-            Monster m = _active[i];
-            if (m.GlobalPosition.Y > GameDefs.FallKillY) Release(m);
-        }
-    }
-
-    /// <summary>绑定追击目标、方块几何与魂魄场（GameRoot 在地形建好后调用一次）。</summary>
-    public void Bind(Master player, BlockField blocks, SoulField souls)
+    /// <summary>绑定追击目标、平面世界与魂魄场（GameRoot 在地图建好后调用一次）。</summary>
+    public void Bind(Master player, PlaneField plane, SoulField souls)
     {
         _player = player;
-        _blocks = blocks;
+        _plane = plane;
         _souls = souls;
     }
 
@@ -90,13 +81,13 @@ public partial class MonsterField : Node2D
             return null;
         }
         monster.GlobalPosition = pos;
-        monster.Activate(_player!, _blocks!);
+        monster.Activate(_player!);
         _active.Add(monster);
         GD.Print($"[MONSTER] spawn at ({pos.X:F1},{pos.Y:F1}) active={_active.Count}");
         return monster;
     }
 
-    /// <summary>调试入口：玩家附近随机落点（水平 4~8 格，地面层上方 2 格落下）。
+    /// <summary>调试入口：玩家附近随机落点（4~8 格圆环上随机角度，避开障碍）。
     /// 场上已有活怪时跳过——调试就是单纯一只，反复点击不堆积（用户指定）。</summary>
     public void SpawnNearPlayer()
     {
@@ -106,9 +97,20 @@ public partial class MonsterField : Node2D
             GD.Print($"[MONSTER] 调试刷怪跳过：场上已有 {_active.Count} 只怪（打死后再刷）");
             return;
         }
-        float side = GD.Randf() < 0.5f ? -1f : 1f;
+        SpawnAt(RingSpot(_player.GlobalPosition, GD.Randf() * Mathf.Tau));
+    }
+
+    /// <summary>
+    /// 玩家周围圆环上的一个落点：距离在 MonsterSpawnMinDist~MaxDist 随机，角度由调用方给（波次 / 冒烟可复现）；
+    /// 压到障碍上就退而求其次找一个空位（FindFreeSpot 保证返回合法坐标）。
+    /// </summary>
+    public Vector2 RingSpot(Vector2 center, float angle)
+    {
         float dist = (float)GD.RandRange(GameDefs.MonsterSpawnMinDist, GameDefs.MonsterSpawnMaxDist);
-        SpawnAt(new Vector2(_player.GlobalPosition.X + side * dist, GameDefs.LayerY(0) - 2f));
+        Vector2 pos = GameDefs.ClampToWorld(center + Vector2.FromAngle(angle) * dist, GameDefs.PlaneEdgeMargin);
+        return _plane != null && !_plane.IsFree(pos, GameDefs.MonsterBodyRadius + 0.2f)
+            ? _plane.FindFreeSpot(center, GameDefs.MonsterSpawnMinDist, GameDefs.MonsterBodyRadius + 0.2f, _spotRng)
+            : pos;
     }
 
     /// <summary>回收一只怪物：隐藏 / 停处理 / 挪到屏外；激活时由 Activate 全量重置状态。</summary>
@@ -182,9 +184,9 @@ public partial class MonsterField : Node2D
     private async Task RunSmokeSteps(SceneTree tree)
     {
         GameRoot? root = GameRoot.Instance;
-        if (_player == null || _blocks == null || root == null)
+        if (_player == null || _plane == null || root == null)
         {
-            GD.PushError("[MONSTER] monster-smoke 缺少主角 / 地形 / GameRoot");
+            GD.PushError("[MONSTER] monster-smoke 缺少主角 / 平面世界 / GameRoot");
             tree.Quit(1);
             return;
         }
@@ -194,14 +196,13 @@ public partial class MonsterField : Node2D
         bool poolOk = PoolSize == GameDefs.MonsterPoolSize && _active.Count == 0;
         int soulsSnapshot = SaveGame.Data.Souls;   // 拾取测试会加魂，结束前还原不污染存档
 
-        // 2) 生成 + 落地：怪物是真实物理体，空中生成会落到地面（LayerY(0) 地面层）
-        Vector2 spawnPos = new(_player.GlobalPosition.X + 5f, GameDefs.LayerY(0) - 3f);
+        // 2) 生成：玩家出生点在篝火净空圈内（半径 PlaneClearRadius 内无障碍），
+        //    下面所有 4 格内的落点都在净空圈内 —— 怪到玩家是直线，不会被障碍绕行干扰时序。
+        Vector2 spawnPos = _player.GlobalPosition + new Vector2(4f, 0f);
         Monster? first = SpawnAt(spawnPos);
         bool spawnOk = first != null && first.Active && _active.Count == 1;
-        await SmokeFlags.WaitPhysicsFrames(this, 40);
-        bool landedOk = first != null && first.IsOnFloor();
 
-        // 3) 追踪：玩家原地不动，怪物应在 1 秒内明显逼近（且尚未贴身，与伤害测试解耦）
+        // 3) 追踪（横向）：玩家原地不动，怪物应在 1 秒内明显逼近（且尚未贴身，与伤害测试解耦）
         float dx0 = Mathf.Abs(_player.GlobalPosition.X - first!.GlobalPosition.X);
         await SmokeFlags.WaitPhysicsFrames(this, 60);
         float dx1 = Mathf.Abs(_player.GlobalPosition.X - first.GlobalPosition.X);
@@ -213,15 +214,21 @@ public partial class MonsterField : Node2D
         Monster? reused = SpawnAt(spawnPos);
         bool reuseOk = reused == first && _active.Count == 1;
 
+        // 4b) 纵向追踪（平面版新增）：怪在玩家正上方 4 格，应沿 Y 轴逼近——证明追击是二维的
+        reused!.GlobalPosition = _player.GlobalPosition + new Vector2(0f, -4f);
+        float dy0 = Mathf.Abs(_player.GlobalPosition.Y - reused.GlobalPosition.Y);
+        await SmokeFlags.WaitPhysicsFrames(this, 60);
+        float dy1 = Mathf.Abs(_player.GlobalPosition.Y - reused.GlobalPosition.Y);
+        bool chase2dOk = dy1 < dy0 - 1.0f;
+
         // 5) 接触伤害 + 无敌帧（确定性布局）：玩家传送回出生点（GND-001 保证 row 0 地面连续），
-        //    怪物放到 3 格外的地面层上方落下 → 自己走向玩家 → 接触扣血。
+        //    怪物放到 3 格外 → 自己走向玩家 → 接触扣血。
         //    用「轮询血量变化」测量，天然对齐无敌窗口相位，不依赖固定帧数采样。
-        _player.GlobalPosition = new Vector2(0f, GameDefs.LayerY(0) - GameDefs.SpawnAboveGround);
-        _player.Velocity = Vector2.Zero;
-        _player.ResetMover();
-        reused!.GlobalPosition = _player.GlobalPosition + new Vector2(-3.0f, -1.5f);
+        _player.GlobalPosition = GameDefs.PlayerSpawnPos;
+        _player.ResetMotion();
+        reused.GlobalPosition = _player.GlobalPosition + new Vector2(-3.0f, 0f);
         int hp0 = _player.Hp;
-        await SmokeFlags.WaitPhysicsFrames(this, 30);   // 怪物落地并开始走近
+        await SmokeFlags.WaitPhysicsFrames(this, 30);   // 怪物开始走近
         int wait1 = 0;   // 等第一次扣血（走近 + 贴身），超时 2 秒
         while (_player.Hp == hp0 && wait1 < 120) { await SmokeFlags.WaitPhysicsFrames(this, 1); wait1++; }
         bool contactOk = _player.Hp == hp0 - GameDefs.MonsterContactDamage && wait1 < 120;
@@ -287,19 +294,14 @@ public partial class MonsterField : Node2D
         // 6) 场上上限：刷满 MonsterMaxActive 后再刷应被拒绝（激活数不再增长）
         Release(reused);
         for (int i = 0; i < GameDefs.MonsterMaxActive + 2; i++)
-            SpawnAt(new Vector2(_player.GlobalPosition.X + 8f + i, GameDefs.LayerY(0) - 2f));
+            SpawnAt(RingSpot(_player.GlobalPosition, Mathf.Tau * i / (GameDefs.MonsterMaxActive + 2)));
         bool capOk = _active.Count == GameDefs.MonsterMaxActive;
-
-        // 7) 坠落回收：把一只怪扔到 FallKillY 以下，池应在几帧内回收并归还
-        Monster faller = _active[0];
-        faller.GlobalPosition = new Vector2(0f, GameDefs.FallKillY + 2f);
-        await SmokeFlags.WaitPhysicsFrames(this, 5);
-        bool recycleOk = !faller.Active && !_active.Contains(faller);
 
         // 8) 魂魄拾取：先在远离玩家 12 格处直接打死一只怪（随从攻击已关闭，魂魄没人顺路捡走，
         //    5c 的魂魄可能在玩家脚边出生即被捡，故拾取测试用专用怪保证确定性）→ 玩家传送到魂魄上
         //    → Area2D 感应 → SaveGame 加魂（轮询，超时 2 秒）
-        Monster? farMonster = SpawnAt(new Vector2(_player.GlobalPosition.X - 12f, GameDefs.LayerY(0) - 2f));
+        Release(_active[0]);   // 上一步刷满了场上上限，先回收一只腾名额（farMonster 非空才有意义）
+        Monster? farMonster = SpawnAt(RingSpot(_player.GlobalPosition, Mathf.Pi));   // 左侧圆环上，避开障碍
         bool soulPickupOk = false;
         if (farMonster != null)
         {
@@ -307,9 +309,8 @@ public partial class MonsterField : Node2D
             farMonster.TakeDamage(farMonster.Hp);   // 直接打死（死亡链路：掉魂魄 + 淡出回池）
             await SmokeFlags.WaitPhysicsFrames(this, 25);
             int soulsNow = SaveGame.Data.Souls;
-            _player.GlobalPosition = soulPos + new Vector2(0f, -0.2f);
-            _player.Velocity = Vector2.Zero;
-            _player.ResetMover();
+            _player.GlobalPosition = soulPos + new Vector2(0f, 0f);
+            _player.ResetMotion();
             int waitPick = 0;
             while (SaveGame.Data.Souls == soulsNow && waitPick < 120) { await SmokeFlags.WaitPhysicsFrames(this, 1); waitPick++; }
             soulPickupOk = SaveGame.Data.Souls == soulsNow + GameDefs.SoulPickupValue && waitPick < 120;
@@ -318,26 +319,22 @@ public partial class MonsterField : Node2D
         // 9) 死亡回开始页：血量打到 1 → 场上任何一只怪贴身接触 → Died 信号 → GameRoot 置
         //    PlayerDiedSeen（同步信号；定格 0.8 秒后才切场景，冒烟在检测到死亡后立即退出）
         _player.SetHpForSmoke(1);
-        SpawnAt(_player.GlobalPosition + new Vector2(0.5f, -0.6f));
+        SpawnAt(_player.GlobalPosition + new Vector2(0.5f, 0f));
         int wait3 = 0;
         while (!_player.Dead && wait3 < 150) { await SmokeFlags.WaitPhysicsFrames(this, 1); wait3++; }
         bool deathOk = root.PlayerDiedSeen && _player.Dead;
-
-        bool bounceOk = first is IBounceable;   // 弹跳块对怪生效的接口口径（BlockField 按 EnemyGroup 调用）
 
         var assertions = new Dictionary<string, bool>
         {
             ["monster_pool_ok"] = poolOk,
             ["monster_spawn_ok"] = spawnOk,
-            ["monster_landed_ok"] = landedOk,
             ["monster_chase_ok"] = chaseOk,
+            ["monster_chase_2d_ok"] = chase2dOk,
             ["monster_pool_reuse_ok"] = releasedOk && reuseOk,
             ["monster_contact_damage_ok"] = contactOk,
             ["monster_invuln_ok"] = invulnOk,
             ["monster_cap_ok"] = capOk,
-            ["monster_fall_recycle_ok"] = recycleOk,
             ["monster_death_ok"] = deathOk,
-            ["monster_bounce_capable_ok"] = bounceOk,
             ["monster_hp_damage_ok"] = hpDamageOk,
             ["monster_die_release_ok"] = dieOk && dieReleaseOk,
             ["soul_drop_ok"] = soulDropOk,
@@ -359,6 +356,8 @@ public partial class MonsterField : Node2D
             ["hp_after_contact"] = _player.Hp,
             ["chase_dx_before"] = (float)Math.Round(dx0, 2),
             ["chase_dx_after"] = (float)Math.Round(dx1, 2),
+            ["chase_dy_before"] = (float)Math.Round(dy0, 2),
+            ["chase_dy_after"] = (float)Math.Round(dy1, 2),
             ["player_died_seen"] = root.PlayerDiedSeen,
             ["souls_on_ground"] = _souls?.ActiveCount ?? -1,
             ["souls_spawned"] = _souls?.SpawnedCount ?? -1,

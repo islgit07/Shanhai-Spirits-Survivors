@@ -1,19 +1,18 @@
 using System.Collections.Generic;
 using System.Linq;
-using System.Text.Json;
 using Godot;
 
 namespace ShanhaiSpiritsSurvivors;
 
 /// <summary>
-/// v0.0001 自举：注册输入 → 拉起最小世界（相机 + 地形生成 + 主角 + 相机跟随）。
-/// 场景结构在 Main.tscn 里摆（节点名即契约：根 WorldRoot/{Camera2D, BlockField, Player, ...}），
+/// @trace PLANE-001 世界根（v0.001 俯视平面版）：拉起平面世界（相机 + 种子障碍地图 + 主角 + 相机跟随）。
+/// 场景结构在 Main.tscn 里摆（节点名即契约：根 WorldRoot/{Camera2D, PlaneField, Player, ...}），
 /// 主角是独立场景 Player.tscn（Node2D → CharacterBody2D[Master] → CollisionShape2D）。
 ///
-/// @trace JUMP-001 / MAP-001 / GND-001 「移动手感」和「平台地图生成」是后续所有设计的公共底座。
 /// @trace MONSTER-001 v0.0007：接入怪物对象池（MonsterField）、玩家血量 HUD 与死亡处理
-/// （血量归零 → 定格 DeathRestartDelay 秒 → 回开始页）；刷怪节奏留给 v0.0008 波次系统。
-/// --smoke 无头验证：建图 / 落地 / 会走 / 会跳 / 会下穿；怪物链路走 --monster-smoke。
+/// （血量归零 → 定格 DeathRestartDelay 秒 → 回开始页）；刷怪节奏在 NightDirector（NIGHT-001）。
+/// --smoke 无头验证：地图生成 / 会走 / 会被障碍挡 / 世界边界；怪物链路走 --monster-smoke。
+/// 旧的横板平台内核（PlatformMover / BlockField / 白箱）已随平面化整体移除，见 tag v0.001。
 /// </summary>
 public partial class GameRoot : Node2D
 {
@@ -23,14 +22,9 @@ public partial class GameRoot : Node2D
 	private const int SmokeFixedSeed = 20261113;
 
 	private Camera2D _camera = null!;
-	private Sprite2D _backdrop = null!;
-	private BlockField _blocks = null!;
-	// MAP-TYPE：地形生成策略口。默认地形；以后换火山/雪山只需替换这个实例，其余代码不动。
-	private IMapGenerator _mapGenerator = new DefaultMapGenerator();
-	public IMapGenerator MapGenerator { get => _mapGenerator; set => _mapGenerator = value; }
-	// 默认地形配置卡片：Inspector 里改 resources/maps/default.tres 的数值即可生效；加载失败兜底代码默认。
-	private MapGenConfig _mapConfig = GD.Load<MapGenConfig>(MapGenConfig.DefaultConfigPath) ?? MapGenConfig.CreateDefault();
-	public MapGenConfig MapConfig { get => _mapConfig; set => _mapConfig = value; }
+	private PlaneField _plane = null!;
+	/// <summary>平面世界（种子障碍地图）。冒烟 / 调试读障碍数量与空位查询。</summary>
+	public PlaneField Plane => _plane;
 	// 随从系统第 1 块：启动时加载本命随从目录（主角养的灵兽），只做「游戏知道有哪些随从」。
 	// 第 2 块：读选择页写入 SceneTree 的本命 Id，从 spirit_pet.tscn 实例化本命灵兽实体。
 	// 技能 / 本命升级 / 跟随效果仍未实现，留待后续逐块加。
@@ -53,7 +47,7 @@ public partial class GameRoot : Node2D
 	// 调试 HUD / 三选一弹窗 / ESC 双栏面板都读这同一份状态。
 	public RunRoster Companions { get; } = new();
 
-	// MONSTER-001：怪物对象池与刷怪口（预实例化，游玩中零 Instantiate）；波次系统 v0.0008 接此池。
+	// MONSTER-001：怪物对象池与刷怪口（预实例化，游玩中零 Instantiate）；波次系统接此池。
 	private MonsterField _monsterField = null!;
 	public MonsterField MonsterField => _monsterField;
 	// 昼夜波次（NIGHT-001 v0.0008）：状态机 + 篝火交互 + 天亮三选一升级。
@@ -77,25 +71,6 @@ public partial class GameRoot : Node2D
 	private Label _hpLabel = null!;
 
 	public Master? Player;
-	public int PlatformCount;
-	public bool GroundContinuous;
-	public bool PlayerGrounded;
-	public float VerticalClearRatio;   // MAP-005：上下隔开 2 格的方块占比
-	public int VerticalClearCount;
-	public int VerticalClearTotal;
-	public int OneWayCount;
-	public int SingleBlockCount;
-	public float SingleBlockRatio;
-	public int MaxReachableRow;
-	public bool HasPathToTop;
-	public int PathCount;
-	public int ReachablePathCount;
-	// MAP-009 粘液块统计（由 BlockField 读取，冒烟断言用）
-	public int SlimeCount;
-	public int SlimeGroupedCount;
-	// BUGFIX-FRAGILE 脆弱木板统计（由 BlockField 读取，冒烟断言用）
-	public int FragileCount;
-	public int FragileTouchWiredCount;
 
 	public override void _Ready()
 	{
@@ -103,9 +78,9 @@ public partial class GameRoot : Node2D
 
 		SmokeMode = SmokeFlags.Has("--smoke");
 
-		// 场景结构在 Main.tscn 摆好（节点名即契约）；Backdrop / Player 的贴图与节点都在场景里摆
+		// 场景结构在 Main.tscn 摆好（节点名即契约）
 		_camera = GetNode<Camera2D>("Camera2D");
-		_blocks = GetNode<BlockField>("BlockField");
+		_plane = GetNode<PlaneField>("PlaneField");
 		Player = GetNode<Master>("Player/CharacterBody2D");
 		_spiritGroup = GetNode<SpiritFollowGroup>("SpiritFollowGroup");
 		_monsterField = GetNode<MonsterField>("MonsterField");
@@ -124,29 +99,13 @@ public partial class GameRoot : Node2D
 		_campfire.DawnPrayerCompleted += OnDawnPrayerCompleted;
 		_night.RunWon += OnRunWon;
 
-		// Backdrop 在 Main.tscn 里摆（Sprite2D ← 贴图 / 色调在编辑器里调）；缺失时代码兜底生成
-		_backdrop = _camera.GetNodeOrNull<Sprite2D>("Backdrop");
-		if (_backdrop == null)
-		{
-			_backdrop = ArtBank.MakeSprite(GameDefs.BackdropArt, ViewSizeWorld());
-			_backdrop.Name = "Backdrop";
-			_backdrop.ZIndex = -100;
-			_backdrop.Modulate = GameDefs.BackdropTint;
-			_camera.AddChild(_backdrop);
-		}
-		else if (_backdrop.Texture != null)
-		{
-			// 场景里有 Backdrop：按视口尺寸算缩放（贴图和色调已在编辑器里设好）
-			ApplyBackdropScale();
-		}
-
 		BeginRun(SmokeMode ? SmokeFixedSeed : TimeSeed());
 		_seedLabel = UiSkin.MakeSeedBadge(this, _currentSeed);   // 开发用：常驻显示当前地图种子，便于复现
 		BuildHpHud();   // MONSTER-001：左上角生命显示（HealthChanged 时重绘）
 		BuildNightHud();   // NIGHT-001：顶部昼夜状态 + 祈祷进度
 		GD.Print($"[BOOT] seed_ui=on seed={_currentSeed}");
 
-		GD.Print($"[BOOT] 山海幻灵 v{ProjectSettings.GetSetting("application/config/version", "dev").AsString()} · 开始页 + 最小骨架（移动手感 + 平台地图生成）");
+		GD.Print($"[BOOT] 山海幻灵 v{ProjectSettings.GetSetting("application/config/version", "dev").AsString()} · 开始页 + 最小骨架（平面移动 + 种子障碍地图）");
 		// 随从系统第 1 块：打印已发现的本命随从目录（定义卡自动扫描，加卡零代码）。
 		_spirits = SpiritCatalog.All;
 		GD.Print($"[BOOT] spirits={_spirits.Count} ids=[{string.Join(",", _spirits.Select(s => s.Id))}]");
@@ -163,10 +122,10 @@ public partial class GameRoot : Node2D
 			? GetTree().GetMeta(SpiritCatalog.ChosenIdMeta).AsString() : "";
 		_chosenSpirit = SpiritCatalog.Find(chosenId) ?? _spirits.FirstOrDefault();
 		// SPIRIT-FOLLOW：实体生成与跟随交给 SpiritFollowGroup（本命 = 槽位 0，队友按领取顺序排在后面）。
-		_spiritGroup.Bind(Player!, _blocks);   // 地形网格供随从 BFS 防卡死寻路
+		_spiritGroup.Bind(Player!);
 		_spiritGroup.Refresh();
-		// MONSTER-001：怪物池绑定追击目标与方块几何（怪自动吃粘液 / 弹跳块）。
-		_monsterField.Bind(Player!, _blocks, _soulField);
+		// MONSTER-001：怪物池绑定追击目标、平面世界（刷怪避开障碍）与魂魄场。
+		_monsterField.Bind(Player!, _plane, _soulField);
 		_companion = _spiritGroup.Primary;
 		if (_chosenSpirit != null && _companion != null)
 			GD.Print($"[FATE] companion spawned id={_chosenSpirit.Id} tint={_chosenSpirit.Tint} scene={SpiritPetScenePath} followers={_spiritGroup.Followers}");
@@ -180,7 +139,7 @@ public partial class GameRoot : Node2D
 			CallDeferred(new StringName(nameof(CaptureShot)));
 	}
 
-	/// <summary>仅截图自检用：--shot 时存图并退出（实现与白箱共用 SmokeFlags.Capture）。</summary>
+	/// <summary>仅截图自检用：--shot 时存图并退出（实现与 SmokeFlags.Capture 共用）。</summary>
 	private void CaptureShot() => SmokeFlags.Capture(this, "user://game_shot.png", "BOOT");
 
 	private static int TimeSeed() => (int)Time.GetUnixTimeFromSystem() & 0x7FFFFFFF;
@@ -192,7 +151,7 @@ public partial class GameRoot : Node2D
 	/// <summary>三选一领到新随从 / 合成后调用：同步场上实体（加人、换资质、重排槽位）。</summary>
 	public void RefreshCompanions() => _spiritGroup?.Refresh();
 
-	/// <summary>开局：设相机缩放、按种子建地形、把主角复位到出生点。</summary>
+	/// <summary>开局：设相机缩放、按种子铺障碍地图、把主角复位到出生点。</summary>
 	private void BeginRun(int seed)
 	{
 		_currentSeed = seed;
@@ -202,37 +161,16 @@ public partial class GameRoot : Node2D
 		_soulField?.ReleaseAll();      // 地上魂魄同样清空（捡了的不追回）
 		_night?.ResetToDay();          // NIGHT-001：每局从白天开始，篝火未点燃
 		_campfire?.ResetToDay();
-		SetBackdrop(false);
 		float z = ZoomValue();
 		_camera.Zoom = new Vector2(z, z);
 		_camera.Enabled = true;
 
-		_mapGenerator.Generate(_blocks, seed, _mapConfig);
-		PlatformCount = _blocks.BlockCount;
-		GroundContinuous = _blocks.IsGroundContinuous();
-		VerticalClearRatio = _blocks.VerticalClearRatio;
-		VerticalClearCount = _blocks.VerticalClearCount;
-		VerticalClearTotal = _blocks.VerticalClearTotal;
-		OneWayCount = _blocks.OneWayCount;
-		SingleBlockCount = _blocks.SingleBlockCount;
-		SingleBlockRatio = _blocks.SingleBlockRatio;
-		MaxReachableRow = _blocks.MaxReachableRow;
-		HasPathToTop = _blocks.HasPathToTop;
-		PathCount = _blocks.PathCount;
-		ReachablePathCount = _blocks.ReachablePathCount;
-		SlimeCount = _blocks.SlimeCount;
-		SlimeGroupedCount = _blocks.SlimeGroupedCount;
-		FragileCount = _blocks.FragileCount;
-		FragileTouchWiredCount = _blocks.FragileTouchWiredCount;
+		_plane.Build(seed);
+		SetWorldNight(false);
 
-		// 出生点在第一层地板上方（y-down：y 更小 = 更高）
-		Player!.GlobalPosition = new Vector2(0.0f,
-			GameDefs.LayerY(0) - GameDefs.SpawnAboveGround);
-		Player.Velocity = Vector2.Zero;
-		Player.ResetMover();
-		Player.SetLedges(_blocks.GetLedges());   // CLIMB-001 自动上攀：地形建好后注入台沿
-		Player.SetGeometry(_blocks);             // 蔚蓝式转角修正：注入方块几何
-		PlayerGrounded = false;
+		// 出生点：篝火正下方（篝火周围是障碍净空圈，保证站得下）
+		Player!.GlobalPosition = GameDefs.PlayerSpawnPos;
+		Player.ResetMotion();
 	}
 
 	public float ZoomValue()
@@ -246,13 +184,13 @@ public partial class GameRoot : Node2D
 	public override void _Process(double delta)
 	{
 		if (Player == null || !IsInstanceValid(Player) || _camera == null) return;
-		if (Player.IsOnFloor()) PlayerGrounded = true;
+		// 两轴跟随，并夹在世界内（视野不跑到世界外的暗底上）
 		Vector2 half = ViewSizeWorld() * 0.5f;
-		float cx = Mathf.Clamp(Player.GlobalPosition.X,
-			-GameDefs.WorldHalfWidth + half.X, GameDefs.WorldHalfWidth - half.X);
-		float cy = Mathf.Min(GameDefs.LayerY(0) - half.Y * 0.4f,
-			Player.GlobalPosition.Y - 1.0f);
-		_camera.GlobalPosition = _camera.GlobalPosition.Lerp(new Vector2(cx, cy),
+		Vector2 limit = new Vector2(GameDefs.WorldHalfSize, GameDefs.WorldHalfSize) - half;
+		Vector2 target = new Vector2(
+			Mathf.Clamp(Player.GlobalPosition.X, -limit.X, limit.X),
+			Mathf.Clamp(Player.GlobalPosition.Y, -limit.Y, limit.Y));
+		_camera.GlobalPosition = _camera.GlobalPosition.Lerp(target,
 			Mathf.Clamp((float)delta * GameDefs.CameraSmooth, 0.0f, 1.0f));
 		UpdateNightHud();   // NIGHT-001：昼夜状态 / 祈祷进度
 	}
@@ -284,7 +222,6 @@ public partial class GameRoot : Node2D
 			NightDirector.Phase.Day => _campfire.Lit
 				? "白天 · 安静（篝火旁按 E 点燃下一夜）"
 				: "白天 · 安静（篝火旁按 E 点燃黑夜）",
-			NightDirector.Phase.RunWon => $"黑夜 {_night.Night} · 第 {_night.Wave}/{GameDefs.NightWaveTotal} 波",
 			_ => $"黑夜 {_night.Night} · 第 {_night.Wave}/{GameDefs.NightWaveTotal} 波",
 		};
 		if (text != _lastPhaseText)
@@ -296,30 +233,16 @@ public partial class GameRoot : Node2D
 		if (_campfire.HoldActive) _prayerBar.Value = _campfire.HoldProgress * 100.0;
 	}
 
-	/// <summary>背景昼夜切换：夜 = bg_eclipse + 压暗色调（现成未用贴图），昼 = bg_dusk。</summary>
-	private void SetBackdrop(bool night)
-	{
-		if (_backdrop == null) return;
-		_backdrop.Texture = ArtBank.Tex(night ? "bg_eclipse" : GameDefs.BackdropArt);
-		_backdrop.Modulate = night ? GameDefs.NightBackdropTint : GameDefs.BackdropTint;
-		ApplyBackdropScale();
-	}
+	/// <summary>昼夜切换：平面世界整体叠色调（夜 = 压暗偏冷，昼 = 暖色）。</summary>
+	private void SetWorldNight(bool night) => _plane?.SetNight(night);
 
-	private void ApplyBackdropScale()
-	{
-		if (_backdrop.Texture == null) return;
-		_backdrop.Scale = ViewSizeWorld() / new Vector2(
-			Mathf.Max(1f, _backdrop.Texture.GetWidth()),
-			Mathf.Max(1f, _backdrop.Texture.GetHeight()));
-	}
-
-	/// <summary>点燃请求（白天 + 篝火旁 + 按 E）：Director 切黑夜 + 篝火点火 + 背景切换。</summary>
+	/// <summary>点燃请求（白天 + 篝火旁 + 按 E）：Director 切黑夜 + 篝火点火 + 世界压暗。</summary>
 	private void OnIgniteRequested()
 	{
 		if (_night.Current != NightDirector.Phase.Day) return;
 		_night.Ignite();
 		_campfire.SetLit(true);
-		SetBackdrop(true);
+		SetWorldNight(true);
 	}
 
 	/// <summary>祈祷完成：天亮（怪消散成魂魄）+ 三选一随从弹窗（升级，自带暂停）+ 篝火熄灭。</summary>
@@ -328,12 +251,12 @@ public partial class GameRoot : Node2D
 		if (_night.Current == NightDirector.Phase.Day) return;
 		_night.Dawn();
 		_campfire.SetLit(false);
-		SetBackdrop(false);
+		SetWorldNight(false);
 		_companionOffer.Open();   // 天亮升级：选新随从加入 / 同名合成资质+1
 	}
 
 	/// <summary>
-	/// 这一局坚持下来（v0.0009）：先置 PlayerWon（冒烟断言锚点），熄篝火、回白天背景、亮胜利文案，
+	/// 这一局坚持下来（v0.0009）：先置 PlayerWon（冒烟断言锚点），熄篝火、回白天、亮胜利文案，
 	/// 定格 VictoryRestartDelay 秒后切回开始页。此时场上已无怪，不弹三选一。
 	/// </summary>
 	private void OnRunWon()
@@ -341,7 +264,7 @@ public partial class GameRoot : Node2D
 		PlayerWon = true;
 		GD.Print("[GAME] 20 波坚持下来 → 胜利，即将回开始页");
 		_campfire.SetLit(false);
-		SetBackdrop(false);
+		SetWorldNight(false);
 		_winLabel.Visible = true;
 		var tree = GetTree();
 		tree.CreateTimer(GameDefs.VictoryRestartDelay).Timeout += () =>

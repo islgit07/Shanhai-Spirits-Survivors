@@ -3,31 +3,17 @@ using Godot;
 namespace ShanhaiSpiritsSurvivors;
 
 /// <summary>
-/// 随从 / 本命灵兽实体（v0.0005）。第 2 块只管「长什么样」，本块（SPIRIT-FOLLOW）把它升级成带碰撞体的角色：
+/// 随从 / 本命灵兽实体（v0.0005）。第 2 块只管「长什么样」，SPIRIT-FOLLOW 给它接上跟随组件：
 ///
-/// · 根节点是 CharacterBody2D + CapsuleShape2D —— 有真实碰撞体，能站在方块上、能被主角踩在头上、
-///   也会被主角和地形挡住（层规则见 GameDefs.LayerActor / LayerSpirit）。
+/// · 根节点是 CharacterBody2D + CapsuleShape2D —— 保留真实碰撞体形状（占位 / 冒烟核对用），
+///   但 mask = 0：平面版幻灵不参与物理碰撞，穿障碍穿怪，位置由 SpiritFollow 直接积分。
 /// · 跟随行为在子节点 Follow（SpiritFollow）里，UI 预览不启用它，所以选择页里实体静止不动。
 /// · 外观仍来自 spirit_pet.tscn 的 Sprite2D（pet.png 占位），换美术只改场景贴图，代码不动。
 /// · 碰撞体尺寸固定，Sprite 缩放只影响视觉——两者解耦，换成任意比例的美术都不会改变角色占位。
 /// </summary>
 [GlobalClass]
-public partial class SpiritPet : CharacterBody2D, IBounceable
+public partial class SpiritPet : CharacterBody2D
 {
-    private bool _bounceRequested;
-
-    /// <summary>弹跳块触发：只置标志，真正的上抛由 SpiritFollow 在 MoveAndSlide 之后应用
-    /// （先应用会被贴地分支当帧清零 Y，与主角的处理方式一致）。</summary>
-    public void Bounce() => _bounceRequested = true;
-
-    /// <summary>取走并清除本次弹跳请求。</summary>
-    public bool ConsumeBounce()
-    {
-        bool pending = _bounceRequested;
-        _bounceRequested = false;
-        return pending;
-    }
-
     /// <summary>占位贴图在场景里引用的路径（供静态自检 / 冒烟核对「确实来自 pet.png」）。</summary>
     public const string PetArtPath = "res://assets/art/pet.png";
 
@@ -53,12 +39,11 @@ public partial class SpiritPet : CharacterBody2D, IBounceable
         _sprite = GetNode<Sprite2D>("Sprite2D");
         AddToGroup(GameDefs.SpiritGroup);
 
-        // 角色碰撞规则（与未来敌人共用一段）：随从被主角、地形以及其他随从挡住。
-        // mask 含 LayerSpirit = 随从之间也互相碰撞，绝不重叠（落点间距由 SpiritFollow.SlotOffset 保证）。
+        // 平面版：layer = Spirit（保留身份位，供查询 / 冒烟核对），mask = 0 —— 幻灵不与任何东西碰撞。
+        // 不重叠由 SpiritFollow 的落点散布 + 每帧圆分离保证，不再靠物理体硬顶。
         CollisionLayer = GameDefs.LayerSpirit;
-        CollisionMask = GameDefs.LayerSolid | GameDefs.LayerOneWay
-            | GameDefs.LayerActor | GameDefs.LayerSpirit;
-        MotionMode = MotionModeEnum.Grounded;
+        CollisionMask = 0;
+        MotionMode = MotionModeEnum.Floating;
     }
 
     /// <summary>

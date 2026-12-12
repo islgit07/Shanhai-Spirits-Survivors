@@ -169,10 +169,8 @@ public partial class NightDirector : Node
     private void SpawnOneNearPlayer()
     {
         if (_player == null || !IsInstanceValid(_player) || _monsters == null) return;
-        float side = GD.Randf() < 0.5f ? -1f : 1f;
-        float dist = (float)GD.RandRange(GameDefs.MonsterSpawnMinDist, GameDefs.MonsterSpawnMaxDist);
-        Vector2 pos = new(_player.GlobalPosition.X + side * dist, GameDefs.LayerY(0) - 2f);
-        _monsters.SpawnAt(pos);
+        // 平面版：玩家周围圆环上随机角度落点（MonsterField 负责避开障碍与世界边）
+        _monsters.SpawnAt(_monsters.RingSpot(_player.GlobalPosition, GD.Randf() * Mathf.Tau));
         SpawnedInWave++;
     }
 
@@ -208,9 +206,8 @@ public partial class NightDirector : Node
         bool dayStartOk = Current == Phase.Day && Night == 0 && Wave == 0 && _monsters.Active.Count == 0;
 
         // 2) 点燃：玩家传送篝火旁 + 按 E（输入注入，与 GameRoot 冒烟同模式）
-        _player.GlobalPosition = GameDefs.CampfirePos + new Vector2(0.4f, -0.4f);
-        _player.Velocity = Vector2.Zero;
-        _player.ResetMover();
+        _player.GlobalPosition = GameDefs.CampfirePos + new Vector2(0.4f, 0.4f);
+        _player.ResetMotion();
         await SmokeFlags.WaitPhysicsFrames(this, 5);   // 感应区入场
         Input.ActionPress("interact");
         await SmokeFlags.WaitPhysicsFrames(this, 3);

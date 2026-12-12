@@ -274,7 +274,8 @@ public static class GameDefs
     public const float WaveBreatherTime = 10.0f;      // 波间休整（秒，较长——玩家可趁机去篝火祈祷天亮）
     public const float CampfireHoldTime = 3.0f;       // 祈祷天亮的长按时长（秒），期间受伤即重置
     public const float CampfireRange = 2.0f;          // 篝火交互半径（格，Area2D 感应区）
-    public static readonly Vector2 CampfirePos = new(0f, -3.2f);   // 篝火位置 = 出生点（GND-001 地面连续硬保证）
+    public static readonly Vector2 CampfirePos = Vector2.Zero;      // 篝火位置 = 世界原点（平面净空圈中心）
+    public static readonly Vector2 PlayerSpawnPos = new(0f, 1.5f); // 主角出生点：篝火正下方 1.5 格
     public static readonly Color NightBackdropTint = new(0.72f, 0.72f, 0.86f);   // 黑夜背景压暗偏冷
     public const float VictoryRestartDelay = 3.0f;   // 胜利定格时长（秒），之后切回开始页
 
@@ -287,6 +288,13 @@ public static class GameDefs
     // ---------------------------------------------------------------- 俯视平面世界（PLANE-001 v0.001）
     // 以篝火为原点的有界正方形地面；按种子散布圆形障碍。无重力 / 无跳跃 / 无平台层。
     public const float WorldHalfSize = 28.0f;          // 世界半宽（格）：可活动范围 [-28, +28]²
+    public const float MasterBodyRadius = 0.35f;       // 主角脚底碰撞圆半径（格）：节点原点 = 脚底
+    public const float MonsterBodyRadius = 0.30f;      // 怪脚底碰撞圆半径（格）
+    public const float SpiritRingRadius = 1.10f;       // 随从落点环基础半径（格）
+    public const float SpiritRingStep = 0.22f;         // 落点半径按序号外扩的档距（格）
+    public const float SpiritFollowAccel = 80.0f;      // 随从加速度（跟手）
+    public const float SpiritYieldBehind = 0.60f;      // 让路时退到主角身后的距离（格）
+    public const float SpiritYieldLaneHalfWidth = 0.95f; // 让路通道半宽（格）：主角前进方向两侧
     public const int PlaneObstacleCount = 60;          // 障碍对象池容量 = 一张图的障碍上限
     public const float PlaneObstacleRadiusMin = 0.6f;  // 障碍半径下限（格）
     public const float PlaneObstacleRadiusMax = 1.3f;  // 障碍半径上限（格）

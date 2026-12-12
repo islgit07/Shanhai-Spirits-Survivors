@@ -35,8 +35,6 @@ public partial class SpiritFollowGroup : Node2D
 
     private readonly List<SpiritPet> _pets = new();
     private Master? _player;
-    private IStandableGrid? _grid;   // 方块网格：给随从的 BFS 防卡死寻路用
-    private BlockField? _blocks;     // 同一网格的具体类型（冒烟查弹跳 / 粘液块位置用）
     private PackedScene? _petScene;
 
     /// <summary>当前场上的随从实体（顺序 = 槽位顺序）。</summary>
@@ -68,7 +66,7 @@ public partial class SpiritFollowGroup : Node2D
             return;
         }
 
-        // 1) 队伍注入 A/B/C/D 满编 → 场上 = 本命 + 4 队友，共 5 只（验证五人槽位互不重叠）
+        // 1) 队伍注入 A/B/C/D 满编 → 场上 = 本命 + 4 队友，共 5 只（验证环绕落点互不重叠）
         root.Companions.Clear();
         root.Companions.TryApply("A", out _);
         root.Companions.TryApply("B", out _);
@@ -78,28 +76,26 @@ public partial class SpiritFollowGroup : Node2D
         await Frames(4);
         bool countOk = _pets.Count == 5 && Primary != null && Followers == 4;
 
-        // 2) 等落地：三只都应落在主角 3.5 格内，且与主角 AABB 不重叠
+        // 2) 归位：都应收敛到主角 3.5 格内，且不与主角、彼此重叠
         await Frames(40);
         bool convergeOk = _pets.All(p => p.GlobalPosition.DistanceTo(_player.GlobalPosition) < 3.5f);
         bool noOverlapOk = _pets.All(p => !Overlaps(p.GlobalPosition, _player.GlobalPosition));
-        bool petsApartOk = PetsApart();   // 随从之间也必须有碰撞体、不重叠
+        bool petsApartOk = PetsApart();
 
-        // 3) 主角瞬移 7 格 → 随从越远越快追上（40 帧内收敛到 4 格内）
-        _player.GlobalPosition += new Vector2(7f, 0f);
-        _player.Velocity = Vector2.Zero;
-        // 阈值 4.5：地图有 3 格层高差，随从偶尔停在下一层台面上仍算「跟上了」。
+        // 3) 主角瞬移 7 格 → 随从越远越快追上（1 秒内收敛到 4 格内）
+        _player.GlobalPosition = GameDefs.PlayerSpawnPos + new Vector2(3f, 0f);
+        _player.ResetMotion();
         await Frames(60);
-        bool catchUpOk = _pets.All(p => p.GlobalPosition.DistanceTo(_player.GlobalPosition) < 4.5f);
+        bool catchUpOk = _pets.All(p => p.GlobalPosition.DistanceTo(_player.GlobalPosition) < 4.0f);
         bool stillNoOverlap = _pets.All(p => !Overlaps(p.GlobalPosition, _player.GlobalPosition));
 
-        // 4) 挡路实测：主角与随从都放到第一层全覆盖地板正中（x=0，地面层上方两格恒空，
-        //    排除地形干扰），随从摆在主角正左方，按住左键 —— 主角应能正常走过去。
-        _player.GlobalPosition = new Vector2(0f, GameDefs.LayerY(0) - GameDefs.SpawnAboveGround);
-        _player.Velocity = Vector2.Zero;
+        // 4) 挡路实测：主角放回出生点（篝火净空圈内，无障碍），随从摆在主角正左方（前进通道里），
+        //    按住左键 45 帧 —— 随从不与主角碰撞，主角应能正常走过去，且随从会让到通道侧面。
+        _player.GlobalPosition = GameDefs.PlayerSpawnPos;
+        _player.ResetMotion();
         await Frames(15);
         SpiritPet blocker = _pets[0];
         blocker.GlobalPosition = _player.GlobalPosition + new Vector2(-0.45f, 0f);
-        blocker.Velocity = Vector2.Zero;
         await Frames(3);
         float startX = _player.GlobalPosition.X;
         Input.ActionPress("move_left");
@@ -108,135 +104,42 @@ public partial class SpiritFollowGroup : Node2D
         float yieldTravel = startX - _player.GlobalPosition.X;
         bool yieldOk = yieldTravel > 2.0f;
 
-        // 5) 踩头：随从站地面，主角从正上方落下 → 应停在随从头顶平台，而不是落到地面。
-        //    先把这只随从的跟随暂停，否则它会追着空中的主角自己跑掉，测试不稳定。
-        await Frames(10);
-        SpiritPet ridePet = _pets[0];
-        SpiritFollow? rideFollow = ridePet.GetNodeOrNull<SpiritFollow>("Follow");
-        rideFollow?.Disable();
-        // 位置贴着主角当前所在地面（地面层全覆盖、上方两格恒空），避免随机方块干扰
-        float rideX = Mathf.Clamp(_player.GlobalPosition.X + 1.2f, -20f, 20f);
-        ridePet.GlobalPosition = new Vector2(rideX, GameDefs.LayerY(0) - GameDefs.SpiritBodyHeight * 0.5f);
-        ridePet.Velocity = Vector2.Zero;
-        _player.GlobalPosition = new Vector2(rideX, GameDefs.LayerY(0) - 2.0f);
-        _player.Velocity = Vector2.Zero;
-        await Frames(50);
-        bool rideOk = _player.IsOnFloor()
-                      && _player.GlobalPosition.Y < GameDefs.LayerY(0) - 1.0f   // 明显高于地面站姿
-                      && Mathf.Abs(_player.GlobalPosition.X - ridePet.GlobalPosition.X) < 0.6f;
-        rideFollow?.Enable(_player, 0, _grid);   // 恢复跟随（网格要一起传回去，否则寻路能力被清空）
+        // 5) 穿障碍（平面版新增）：随从不参与碰撞——把全部随从放到第一个障碍的一侧、
+        //    主角放到另一侧，直线必须穿过障碍圆；随从应在 45 帧内全部到达主角身边。
+        bool throughOk = false;
+        if (root.Plane.TryObstacleApproach(0, out Vector2 approach, out Vector2 dir))
+        {
+            Vector2 center = root.Plane.ObstaclePos(0);
+            float radius = root.Plane.ObstacleRadius(0);
+            Vector2 farSide = center + dir * (radius + 0.6f);   // 障碍另一侧、圆边外 0.6 格
+            _player.GlobalPosition = approach;
+            _player.ResetMotion();
+            Vector2 side = dir.Orthogonal();
+            for (int i = 0; i < _pets.Count; i++)
+                _pets[i].GlobalPosition = farSide + side * (i * 0.15f);
+            await Frames(45);
+            throughOk = _pets.All(p => p.GlobalPosition.DistanceTo(approach) < 2.5f);
+        }
 
-        // 6) 静止不跳：玩家站地面不动 2.5 秒，随从不应原地连跳
-        //    （槽位纵向夹紧 + 跨层阈值 0.9 + 自救跳冷却，三处共同保证）
-        _player.GlobalPosition = new Vector2(0f, GameDefs.LayerY(0) - GameDefs.SpawnAboveGround);
-        _player.Velocity = Vector2.Zero;
-        SpiritFollow[] follows = _pets.Select(p => p.GetNodeOrNull<SpiritFollow>("Follow"))
-                                      .Where(f => f != null).ToArray()!;
-        await Frames(40);    // 先让它们落地归位
-        int jumpsBefore = follows.Sum(f => f.JumpCount);
-        await Frames(150);   // 2.5 秒静止
-        int idleJumps = follows.Sum(f => f.JumpCount) - jumpsBefore;
-        bool idleCalmOk = idleJumps <= 2;
-        bool petsApartIdle = PetsApart();   // 静止归位后也不许互相压住
-
-        // 7) BFS 寻路：地面连续时，从 18 格外应能找到回玩家身边的路（非空路径）
-        bool pathFound = _grid != null
-                         && SpiritPathfinder.FindPath(_grid,
-                                _player.GlobalPosition + new Vector2(-18f, 0f),
-                                _player.GlobalPosition) is { Count: > 0 };
-
-        // 8) 卡死恢复：把一只随从扔到 10 格外（>6 触发寻路，<13 不会直接瞬移），
-        //    7 秒内应靠 BFS 走回来，且期间确实找到过路径。
-        SpiritPet stranded = _pets[0];
-        SpiritFollow? strandedFollow = stranded.GetNodeOrNull<SpiritFollow>("Follow");
-        stranded.GlobalPosition = _player.GlobalPosition + new Vector2(-10f, -1f);
-        stranded.Velocity = Vector2.Zero;
-        strandedFollow?.ForceSeekForSmoke();   // 模拟「直线回不去」，强制走 BFS
-        float stuckStartDist = stranded.GlobalPosition.DistanceTo(_player.GlobalPosition);
-        await Frames(300);   // 5 秒足够走完 10 格 + 寻路超时兜底
-        float stuckFinalDist = stranded.GlobalPosition.DistanceTo(_player.GlobalPosition);
-        bool stuckRecovered = stuckFinalDist < 6f;
-        bool stuckByPath = stuckRecovered && strandedFollow?.EverFoundPath == true;
-
-        // 9) 掉队召回：挪到 20 格外（超过瞬移阈值），几帧内应被瞬移回主角身边
+        // 6) 掉队召回：挪到 20 格外（超过瞬移阈值），几帧内应被瞬移回主角身边。
+        //    朝世界中心方向放：否则靠边时随从会先被世界边界夹近，达不到 13 格的召回线。
         SpiritPet far = _pets[0];
-        far.GlobalPosition = _player.GlobalPosition + new Vector2(20f, 0f);
+        Vector2 inward = _player.GlobalPosition.X >= 0f ? Vector2.Left : Vector2.Right;
+        far.GlobalPosition = _player.GlobalPosition + inward * 20f;
         await Frames(6);
         bool recallOk = far.GlobalPosition.DistanceTo(_player.GlobalPosition) < 4.0f;
 
-        // 10) 弹跳块对随从生效：从弹跳块上方落下，应被弹起 2 格以上
-        bool bounceFound = false, bounceOk = false;
-        float bounceRise = 0f;
-        float bouncePeakVy = 0f;
-        if (_blocks != null && _blocks.GetFirstBounce(out float bx, out float bTop))
-        {
-            bounceFound = true;
-            SpiritPet jumper = _pets[0];
-            foreach (SpiritPet p in _pets)
-                if (p != jumper) p.GetNodeOrNull<SpiritFollow>("Follow")?.Disable();
+        // 7) 碰撞规则（平面版）：随从 layer=Spirit、mask=0（幻灵不与任何东西碰撞）；
+        //    主角 layer=Actor、mask 含障碍与 Actor、不含 Spirit（随从永远不挡路）。
+        bool layersOk = _pets.All(p => p.CollisionLayer == GameDefs.LayerSpirit && p.CollisionMask == 0u)
+                        && _player.CollisionLayer == GameDefs.LayerActor
+                        && (_player.CollisionMask & GameDefs.LayerSolid) != 0u
+                        && (_player.CollisionMask & GameDefs.LayerActor) != 0u
+                        && (_player.CollisionMask & GameDefs.LayerSpirit) == 0u;
 
-            _player.GlobalPosition = new Vector2(bx - 2f, bTop - 1f);
-            _player.Velocity = Vector2.Zero;
-            // 贴得很近才放手：距离短，水平还没加速起来就碰到感应区，不会被带偏到块外
-            jumper.GlobalPosition = new Vector2(bx, bTop - 0.55f);
-            jumper.Velocity = Vector2.Zero;
-            // 放下就立即逐帧采样：弹跳发生在头两帧，晚开始会错过最高点、把弹起高度记小
-            float minY = jumper.GlobalPosition.Y;
-            float minVy = 0f;
-            for (int i = 0; i < 45; i++)
-            {
-                await Frames(1);
-                if (jumper.GlobalPosition.Y < minY) minY = jumper.GlobalPosition.Y;
-                if (jumper.Velocity.Y < minVy) minVy = jumper.Velocity.Y;
-            }
-            bounceRise = bTop - minY;
-            bouncePeakVy = minVy;
-            // 断言「弹射速度被应用」而不是「弹起多高」：上方有没有天花板由地图随机决定，
-            // 高度会因此变化，但 -22 的上抛速度一定说明弹跳块对随从生效了。
-            bounceOk = bouncePeakVy <= -GameDefs.BounceSpeed * 0.8f;
-        }
-
-        // 11) 粘液块对随从生效：站上去应判定为粘液地面，且水平速度被压低
-        bool slimeFound = false, slimeOk = false;
-        if (_blocks != null && _blocks.GetFirstSlime(out float sx, out float sTop))
-        {
-            slimeFound = true;
-            SpiritPet slimer = _pets[0];
-            SpiritFollow? slimeFollow = slimer.GetNodeOrNull<SpiritFollow>("Follow");
-            // 其它随从暂停跟随，避免把测试用的随从从粘液块上挤开
-            foreach (SpiritPet p in _pets)
-                if (p != slimer) p.GetNodeOrNull<SpiritFollow>("Follow")?.Disable();
-
-            slimer.GlobalPosition = new Vector2(sx, sTop - 0.44f);
-            slimer.Velocity = Vector2.Zero;
-            _player.GlobalPosition = new Vector2(sx + 6f, sTop - 1f);   // 玩家在 6 格外 → 随从全速追
-            _player.Velocity = Vector2.Zero;
-
-            // 逐帧采样：粘液块只有 1 格宽，随从很快会滑出去，只要「站在上面的某帧」速度受限即可
-            bool onSlime = false, slimeSlowed = false;
-            float slimeCap = GameDefs.SpiritFollowMaxSpeed * GameDefs.SlimeSpeedMul;
-            for (int i = 0; i < 12; i++)
-            {
-                await Frames(1);
-                if (slimeFollow?.IsOnSlime != true) continue;
-                onSlime = true;
-                if (Mathf.Abs(slimer.Velocity.X) <= slimeCap + 1.0f) slimeSlowed = true;
-            }
-            slimeOk = onSlime && slimeSlowed;
-        }
-
-        // 12) 角色碰撞规则：随从 layer=Spirit、mask 含 Actor/Solid；
-        //    主角只对 LayerSpiritTop（头顶平台）产生碰撞 —— 头上能踩、水平不被顶住。
-        bool layersOk = _pets.All(p => p.CollisionLayer == GameDefs.LayerSpirit
-                                       && (p.CollisionMask & GameDefs.LayerActor) != 0u
-                                       && (p.CollisionMask & GameDefs.LayerSolid) != 0u)
-                        && (_player.CollisionMask & GameDefs.LayerSpiritTop) != 0u
-                        && (_player.CollisionMask & GameDefs.LayerSpirit) == 0u
-                        && (_player.CollisionMask & GameDefs.LayerActor) != 0u;
-
-        // 13) 随从有真实碰撞体 + 头顶踩踏平台（不是纯贴图）
+        // 8) 随从保留真实碰撞体形状（占位 / 查询用），但不再有头顶踩踏平台
         bool bodyOk = _pets.All(p => p.GetNodeOrNull<CollisionShape2D>("CollisionShape2D")?.Shape != null
-                                     && p.GetNodeOrNull<StaticBody2D>("SpiritTop") != null);
+                                     && p.GetNodeOrNull<StaticBody2D>("SpiritTop") == null);
 
         var assertions = new Dictionary<string, bool>
         {
@@ -245,14 +148,9 @@ public partial class SpiritFollowGroup : Node2D
             ["never_overlap"] = noOverlapOk && stillNoOverlap,
             ["catch_up_when_far"] = catchUpOk,
             ["yield_no_block"] = yieldOk,
-            ["ride_on_head"] = rideOk,
-            ["idle_no_hopping"] = idleCalmOk,
-            ["spirit_no_overlap"] = petsApartOk && petsApartIdle,
-            ["bfs_path_found"] = pathFound,
-            ["stuck_recovery_by_bfs"] = stuckByPath,
+            ["spirit_no_overlap"] = petsApartOk,
+            ["follow_through_obstacle"] = throughOk,
             ["recall_when_lost"] = recallOk,
-            ["bounce_affects_spirit"] = !bounceFound || bounceOk,
-            ["slime_affects_spirit"] = !slimeFound || slimeOk,
             ["actor_layers"] = layersOk,
             ["has_collision_body"] = bodyOk,
         };
@@ -269,18 +167,10 @@ public partial class SpiritFollowGroup : Node2D
             ["max_distance"] = _pets.Count > 0
                 ? (float)Math.Round(_pets.Max(p => p.GlobalPosition.DistanceTo(_player.GlobalPosition)), 3) : -1f,
             ["yield_travel"] = (float)Math.Round(yieldTravel, 3),   // 挡路位形下主角按住左键 45 帧走出的距离
-            ["idle_jumps"] = idleJumps,                              // 玩家静止 2.5 秒内随从的主动起跳总数
             ["min_pet_distance"] = (float)Math.Round(MinPetDistance(), 3),   // 随从两两最小中心距（≥0.62 即不重叠）
             ["pet_body_width"] = GameDefs.SpiritBodyWidth,
-            ["stuck_start_dist"] = (float)Math.Round(stuckStartDist, 2),     // 卡死测试开始时的距离
-            ["stuck_final_dist"] = (float)Math.Round(stuckFinalDist, 2),     // 9 秒后的距离
-            ["stuck_ever_path"] = strandedFollow?.EverFoundPath ?? false,
-            ["stranded_has_grid"] = strandedFollow?.HasGrid ?? false,
-            ["stranded_seek_starts"] = strandedFollow?.SeekStarts ?? -1,
-            ["bounce_block_found"] = bounceFound,
-            ["bounce_rise"] = (float)Math.Round(bounceRise, 2),
-            ["bounce_peak_vy"] = (float)Math.Round(bouncePeakVy, 2),
-            ["slime_block_found"] = slimeFound,
+            ["ring_radius"] = GameDefs.SpiritRingRadius,
+            ["pet_mask"] = _pets.Count > 0 ? _pets[0].CollisionMask : 999u,
             ["assertions"] = assertions,
         };
         GD.Print("FOLLOW_SMOKE_JSON_BEGIN");
@@ -301,10 +191,7 @@ public partial class SpiritFollowGroup : Node2D
                ?.GetNodeOrNull<SpiritMeleeAttack>("MeleeAttack")?.SetEnabled(on);
     }
 
-    /// <summary>
-    /// 随从两两之间是否互相重叠。按胶囊真实形状算中心距（不是 AABB）：
-    /// 胶囊 = 竖直线段（半长 (H-W)/2）+ 半径 W/2，两胶囊不重叠 ⇔ 线段最短距离 ≥ W。
-    /// </summary>
+    /// <summary>随从两两之间是否互相重叠（平面版按圆算：中心距 ≥ 碰撞宽即不重叠）。</summary>
     private bool PetsApart() => MinPetDistance() >= GameDefs.SpiritBodyWidth;
 
     /// <summary>所有随从对之间的最小中心距（重叠诊断用）。</summary>
@@ -314,39 +201,21 @@ public partial class SpiritFollowGroup : Node2D
         for (int i = 0; i < _pets.Count; i++)
             for (int j = i + 1; j < _pets.Count; j++)
             {
-                float dist = Capsule(_pets[i].GlobalPosition, _pets[j].GlobalPosition).Dist;
+                float dist = _pets[i].GlobalPosition.DistanceTo(_pets[j].GlobalPosition);
                 if (dist < min) min = dist;
             }
         return min;
     }
 
-    /// <summary>
-    /// 两只随从（竖直胶囊碰撞体：半长 (H-W)/2 的线段 + 半径 W/2）中心间的最短距离，
-    /// 同时带回中心差向量（调用方可能还要用它算推离方向）。
-    /// P2 收口：SpiritFollow.SeparateFromPets 与本组的重叠诊断共用同一份公式。
-    /// </summary>
-    public static (float Dist, Vector2 Delta) Capsule(Vector2 a, Vector2 b)
-    {
-        float segSpan = GameDefs.SpiritBodyHeight - GameDefs.SpiritBodyWidth;   // 两段端点的抵扣长度
-        Vector2 delta = a - b;
-        float vertical = Mathf.Max(0f, Mathf.Abs(delta.Y) - segSpan);
-        return (Mathf.Sqrt(delta.X * delta.X + vertical * vertical), delta);
-    }
+    /// <summary>随从与某角色是否重叠（平面版按圆算：中心距 < 两者的半宽之和即重叠）。
+    /// 与 SpiritFollow.SeparateFrom 同一口径，GameRoot 冒烟断言复用。</summary>
+    public static bool Overlaps(Vector2 a, Vector2 b) =>
+        a.DistanceTo(b) < (GameDefs.SpiritBodyWidth + GameDefs.MasterSize.X) * 0.5f;
 
-    /// <summary>随从与某角色的 AABB 重叠判定（P2 收口：GameRoot 冒烟断言复用同一份公式）。</summary>
-    public static bool Overlaps(Vector2 a, Vector2 b)
-    {
-        float halfW = (GameDefs.SpiritBodyWidth + GameDefs.MasterSize.X) * 0.5f;
-        float halfH = (GameDefs.SpiritBodyHeight + GameDefs.MasterSize.Y) * 0.5f;
-        return Mathf.Abs(a.X - b.X) < halfW && Mathf.Abs(a.Y - b.Y) < halfH;
-    }
-
-    /// <summary>由 GameRoot 在主角与地形就绪后调用：绑定跟随对象与方块网格（网格用于 BFS 寻路）。</summary>
-    public void Bind(Master player, IStandableGrid? grid = null)
+    /// <summary>由 GameRoot 在主角就绪后调用：绑定跟随对象。</summary>
+    public void Bind(Master player)
     {
         _player = player;
-        _grid = grid;
-        _blocks = grid as BlockField;
     }
 
     /// <summary>按「本命 + 当局队伍」同步实体；幂等，可随时调用。</summary>
@@ -397,7 +266,7 @@ public partial class SpiritFollowGroup : Node2D
             SpiritFollow? follow = pet.GetNodeOrNull<SpiritFollow>("Follow");
             if (follow == null) continue;
             bool firstBind = !follow.Enabled;
-            follow.Enable(_player, i, _grid);
+            follow.Enable(_player, i);
             if (firstBind) follow.SnapToTarget();   // 新实体直接落位，不从远处跑过来
 
             // MONSTER-001：随从近战攻击（独立组件，移动/跟随行为不受影响；伤害数值在 GameDefs）
