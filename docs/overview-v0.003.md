@@ -20,7 +20,7 @@
 |---|---|
 | 引擎 | Godot 4.7.2-stable_mono_win64，`gl_compatibility`，1280×720 / `canvas_items` / `expand` |
 | 语言 | 全量 C#，`net9.0`，`Godot.NET.Sdk/4.7.2`，程序集与 namespace `ShanhaiSpiritsSurvivors` |
-| 版本 | `0.0009`（2026-12-13 由 `0.0008` 升版；`project.godot` / README / 静态自检 / 启动日志一致），附注 tag `v0.0009`；本次更新内容：**修 bug 版本起点（仅升版，暂无玩法改动；上一版 0.0008 为波次系统 + 篝火昼夜循环 NIGHT-001）**。升版流程见 `docs/versioning.md` |
+| 版本 | `0.0009`（2026-12-13 由 `0.0008` 升版；`project.godot` / README / 静态自检 / 启动日志一致），附注 tag `v0.0009`；本次更新内容：**波次跨夜不清零 + 20 波坚持 = 胜利（NIGHT-001 续：天亮不打断波次进度，清完第 20 波胜利回开始页）**。升版流程见 `docs/versioning.md` |
 | 规模 | 46 个 `.cs`（`scripts/csharp/` 44 个 + `tools/` 2 个探针）约 7.9k 行；20 个 `.tscn`；零 GDScript、零 autoload、零第三方插件 |
 | 主场景 | `res://scenes/StartPage.tscn`；游戏 `res://scenes/Main.tscn`；白箱 `res://scenes/Whitebox.tscn` |
 | 架构 | **无静态状态类、无事件总线**：`Signals` / `Run` / `Meta` 均已随回退拆除；节点间靠 `+=` 信号与直接方法调用 |

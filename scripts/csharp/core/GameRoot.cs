@@ -70,6 +70,9 @@ public partial class GameRoot : Node2D
 	private SoulField _soulField = null!;
 	// 死亡处理：血量归零 → Master 发 Died → 这里定格 DeathRestartDelay 秒后回开始页（冒烟断言锚点）。
 	public bool PlayerDiedSeen { get; private set; }
+	// 胜利处理（v0.0009）：NightDirector 清完第 NightWaveTotal 波发 RunWon → 这里定格回开始页（冒烟断言锚点）。
+	public bool PlayerWon { get; private set; }
+	private Label _winLabel = null!;
 	private const string StartScenePath = "res://scenes/StartPage.tscn";
 	private Label _hpLabel = null!;
 
@@ -119,6 +122,7 @@ public partial class GameRoot : Node2D
 		Player.HealthChanged += OnHealthChanged;
 		_campfire.IgniteRequested += OnIgniteRequested;
 		_campfire.DawnPrayerCompleted += OnDawnPrayerCompleted;
+		_night.RunWon += OnRunWon;
 
 		// Backdrop 在 Main.tscn 里摆（Sprite2D ← 贴图 / 色调在编辑器里调）；缺失时代码兜底生成
 		_backdrop = _camera.GetNodeOrNull<Sprite2D>("Backdrop");
@@ -265,6 +269,12 @@ public partial class GameRoot : Node2D
 		_prayerBar = UiSkin.MakeBar(new Vector2(540f, 78f), new Vector2(200f, 14f), UiSkin.Gold);
 		_prayerBar.Visible = false;
 		GetNode<CanvasLayer>("PlayerHud").AddChild(_prayerBar);
+		_winLabel = UiSkin.MakeLabel($"{GameDefs.NightWaveTotal} 波已坚持下来 · 胜利", 32, UiSkin.Gold);
+		_winLabel.Size = new Vector2(1280f, 48f);
+		_winLabel.Position = new Vector2(0f, 250f);
+		_winLabel.HorizontalAlignment = HorizontalAlignment.Center;
+		_winLabel.Visible = false;
+		GetNode<CanvasLayer>("PlayerHud").AddChild(_winLabel);
 	}
 
 	private void UpdateNightHud()
@@ -274,7 +284,7 @@ public partial class GameRoot : Node2D
 			NightDirector.Phase.Day => _campfire.Lit
 				? "白天 · 安静（篝火旁按 E 点燃下一夜）"
 				: "白天 · 安静（篝火旁按 E 点燃黑夜）",
-			NightDirector.Phase.NightDeep => "夜已深 · 篝火旁长按 E 祈祷天亮",
+			NightDirector.Phase.RunWon => $"黑夜 {_night.Night} · 第 {_night.Wave}/{GameDefs.NightWaveTotal} 波",
 			_ => $"黑夜 {_night.Night} · 第 {_night.Wave}/{GameDefs.NightWaveTotal} 波",
 		};
 		if (text != _lastPhaseText)
@@ -320,6 +330,24 @@ public partial class GameRoot : Node2D
 		_campfire.SetLit(false);
 		SetBackdrop(false);
 		_companionOffer.Open();   // 天亮升级：选新随从加入 / 同名合成资质+1
+	}
+
+	/// <summary>
+	/// 这一局坚持下来（v0.0009）：先置 PlayerWon（冒烟断言锚点），熄篝火、回白天背景、亮胜利文案，
+	/// 定格 VictoryRestartDelay 秒后切回开始页。此时场上已无怪，不弹三选一。
+	/// </summary>
+	private void OnRunWon()
+	{
+		PlayerWon = true;
+		GD.Print("[GAME] 20 波坚持下来 → 胜利，即将回开始页");
+		_campfire.SetLit(false);
+		SetBackdrop(false);
+		_winLabel.Visible = true;
+		var tree = GetTree();
+		tree.CreateTimer(GameDefs.VictoryRestartDelay).Timeout += () =>
+		{
+			if (IsInstanceValid(this)) tree.ChangeSceneToFile(StartScenePath);
+		};
 	}
 
 	// ---------------------------------------------------------------- 生命 HUD 与死亡处理（MONSTER-001）

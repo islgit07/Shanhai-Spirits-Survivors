@@ -514,10 +514,22 @@ check("昼夜波次：GameDefs 常量段齐全（20 波/刷怪间隔/波间休�
                               "NightBackdropTint"))
       and "NightWaveTotal = 20" in defs and "WaveBreatherTime = 10.0" in defs
       and "CampfireHoldTime = 3.0" in defs)
-check("昼夜波次：状态机（点燃→波内刷怪→等清场→波间休整→夜深；20 波清完不再刷怪等祈祷）",
+check("昼夜波次：状态机（点燃→波内刷怪→等清场→波间休整；20 波清完 = RunWon 胜利，不再刷怪）",
       "enum Phase" in night_cs and "Phase.Spawning" in night_cs and "Phase.Clearing" in night_cs
-      and "Phase.Breather" in night_cs and "Phase.NightDeep" in night_cs
+      and "Phase.Breather" in night_cs and "Phase.RunWon" in night_cs
+      and "Phase.NightDeep" not in night_cs
       and "NightWaveTotal" in night_cs and "DissolveAll" in night_cs)
+check("昼夜波次 v0.0009：波次跨夜不清零（Dawn 不重置 Wave；已清完才 Wave++，否则整波重刷）",
+      "_waveCleared" in night_cs and "if (_waveCleared) Wave++" in night_cs
+      and "Wave = 0" in night_cs.split("public void Dawn()")[0].split("public void ResetToDay()")[1]
+      and "Wave = 0" not in night_cs.split("public void Dawn()")[1].split("public override void _PhysicsProcess")[0]
+      and "_waveCleared = true;" in night_cs.split("case Phase.Clearing:")[1].split("case Phase.Breather:")[0])
+check("昼夜波次 v0.0009：20 波坚持 = 胜利（清完第 NightWaveTotal 波发 RunWon；信号向上，GameRoot 结算）",
+      "RunWonEventHandler" in night_cs and "EmitSignal(SignalName.RunWon)" in night_cs
+      and "Wave >= GameDefs.NightWaveTotal" in night_cs
+      and "_night.RunWon += OnRunWon" in root_cs and "PlayerWon" in root_cs
+      and "VictoryRestartDelay" in root_cs and "VictoryRestartDelay = " in defs
+      and "_companionOffer.Open()" not in root_cs.split("private void OnRunWon()")[1].split("OnPlayerDied()")[0])
 check("昼夜波次：点燃/祈祷信号向上，GameRoot 裁决（Director 只管状态，弹窗/背景在根）",
       "IgniteRequested" in campfire_cs and "DawnPrayerCompleted" in campfire_cs
       and "OnIgniteRequested" in root_cs and "OnDawnPrayerCompleted" in root_cs
@@ -543,12 +555,13 @@ check("昼夜波次：背景昼夜切换（夜 = bg_eclipse + NightBackdropTint�
 check("昼夜波次：HUD（顶部昼夜状态文本缓存去重 + 祈祷进度条）",
       "BuildNightHud" in root_cs and "UpdateNightHud" in root_cs
       and "_lastPhaseText" in root_cs and "_prayerBar" in root_cs)
-check("昼夜波次：--night-smoke 十一条断言（白天起步/点燃/波1刷出/清场休整/波2推进/祈祷重置/天亮/消散/三选一/再点燃）",
+check("昼夜波次：--night-smoke 十二条断言（白天起步/点燃/波1刷出/清场休整/波2推进/祈祷重置/天亮/消散/三选一/再点燃接第3波/20波胜利）",
       "NIGHT_SMOKE_JSON_BEGIN" in night_cs
       and all(k in night_cs for k in ("night_day_start", "night_ignite_ok", "night_wave1_spawn_ok",
                                       "night_wave1_clear_ok", "night_wave2_ok", "night_breather_ok",
                                       "night_prayer_reset_ok", "night_dawn_ok", "night_dawn_dissolve_ok",
-                                      "night_offer_ok", "night_relight_ok")))
+                                      "night_offer_ok", "night_relight_ok", "night_victory_ok"))
+      and "Wave == 3 && root.Campfire.Lit" in night_cs and "SetWaveForSmoke" in night_cs)
 check("昼夜波次：主冒烟新增白天起步断言 + BeginRun 重置昼夜状态",
       "night_day_start" in root_cs and "ResetToDay" in root_cs and "SetBackdrop(false)" in root_cs)
 

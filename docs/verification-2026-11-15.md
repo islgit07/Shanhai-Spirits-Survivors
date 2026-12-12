@@ -1481,19 +1481,28 @@ IBounceable+EnemyGroup+内核复用 / Area2D 信号零查询 / 对象池三要�
 
 ### 33.1 内容
 
-- 纯升版，无玩法改动：按 `docs/versioning.md` +0.001 同步 `project.godot` / 自检 `VERSION` /
-  overview / README 两行。用户定位本版为「修 bug 版本」，具体 bug 清单待用户提出后逐个修。
+- 升版：按 `docs/versioning.md` +0.001 同步 `project.godot` / 自检 `VERSION` / overview / README 两行。
+- **波次跨夜不清零 + 20 波胜利**（用户备忘落地）：
+  - `NightDirector`：`Dawn()` 不再重置 `Wave`；新增 `_waveCleared`——天亮前当前波已清完 → 下一夜
+    `Wave + 1`，没清完（刷怪中 / 等清场）→ 下一夜整波重刷同一波（天亮消散的怪不算清波）。
+  - 原「夜深」阶段（`NightDeep`）删除，改为 `RunWon`：清完第 `NightWaveTotal` 波即停刷怪、
+    向上发 `RunWon` 信号。
+  - `GameRoot.OnRunWon`：置 `PlayerWon`（冒烟锚点）、熄篝火、回白天背景、显示胜利文案，
+    定格 `VictoryRestartDelay`（新常量 3.0 秒）后切回开始页；不弹三选一。
+  - `--night-smoke` 第 11 条断言改为「再点燃接第 3 波」，新增第 12 条 `night_victory_ok`
+    （`SetWaveForSmoke` 快进到第 20 波后清场 → RunWon）。
 - 顺带：`project.godot` 的 `[input]` 段少一个空行（Godot 编辑器保存时自动整理，无实质变化）；
   overview 第 0 节里「波次规划在 v0.0008」的过时描述改为已落地。
-- 设计备忘「换夜波次不清零、20 波坚持 = 胜利」仍只记录、未实现。
 
 ### 33.2 验证
 
-- 编译 **0 警告 0 错误**；自检 **218/218 PASS**（`self-check.json` 重生成为 0.0009）。
+- 编译 **0 警告 0 错误**；自检 **220/220 PASS**（`self-check.json` 重生成为 0.0009；
+  昼夜段状态机断言随 `NightDeep → RunWon` 改写，新增「跨夜不清零」「20 波胜利」两条）。
 - **编辑器导入与 7 条冒烟本轮未能运行**：机器上的 mono 版引擎目录已不存在，只剩标准版
   （`C:/Users/Administrator/Godot/Godot_v4.7.2-stable_win64_console.exe`，不带 C# 支持，启动即报错退出）。
-  本轮无任何代码改动，只有版本号与文档，故不影响行为；下次改动代码前需先装回 mono 版引擎再跑全链。
+  **本轮含玩法代码改动但运行时验证缺失**——编辑器导入、`--night-smoke`（含两条新断言）与其余
+  6 条冒烟均未执行，只做了编译 + 静态自检 + 人工推演。装回 mono 版引擎后必须先跑全链再发版。
 
 ### 33.3 发布
 
-提交后打附注 tag `v0.0009`（说明「修 bug 版本起点」）；代码与 tag 按惯例等用户确认后推送远程。
+提交后打附注 tag `v0.0009`（说明「波次跨夜不清零 + 20 波胜利」）；代码与 tag 按惯例等用户确认后推送远程。

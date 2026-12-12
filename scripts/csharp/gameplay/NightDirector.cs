@@ -12,15 +12,17 @@ namespace ShanhaiSpiritsSurvivors;
 /// 节奏循环（用户设计）：白天安静 → 玩家在篝火旁按 E 点燃（Ignite）→ 黑夜：第 k 波刷 k 只怪
 /// （波内每 WaveSpawnInterval 秒一只，不断加怪；受 MonsterMaxActive 节流）→ 场上清空后
 /// 进入波间长休整（WaveBreatherTime，玩家可趁机去篝火祈祷天亮）→ 下一波 → 20 波全部清完
-/// = 夜深（不再刷怪，等祈祷）→ 祈祷完成（Dawn）→ 天亮：怪物全部消散成魂魄。
-/// 波次结构不随夜数变化（用户指定）；夜数只做计数与升级机会。
+/// = 胜利（RunWon，不再刷怪）。
+/// 祈祷完成（Dawn）→ 天亮：怪物全部消散成魂魄。
+/// 波次进度跨夜不清零（v0.0009，用户设计）：天亮时当前波已清完 → 下一夜从下一波继续；
+/// 没清完（刷怪中 / 等清场）→ 下一夜重打这一波（整波重刷，不会白送通关）。
 /// 所有计时在 _PhysicsProcess 累计（零分配）；刷怪走 MonsterField 对象池。
 /// 玩家死亡回开始页 = 自然重置（BeginRun 调 ResetToDay）。
 /// </summary>
 public partial class NightDirector : Node
 {
-    /// <summary>昼夜阶段。Night 细分为刷怪中 / 等清场 / 波间休整 / 夜深。</summary>
-    public enum Phase { Day, Spawning, Clearing, Breather, NightDeep }
+    /// <summary>昼夜阶段。黑夜细分为刷怪中 / 等清场 / 波间休整；RunWon = 20 波坚持下来。</summary>
+    public enum Phase { Day, Spawning, Clearing, Breather, RunWon }
 
     private MonsterField? _monsters;
     private Master? _player;
@@ -31,8 +33,11 @@ public partial class NightDirector : Node
     /// <summary>当前夜数（点燃一次 +1；0 = 尚未点燃过）。</summary>
     public int Night { get; private set; }
 
-    /// <summary>当前波数（1..NightWaveTotal）。</summary>
+    /// <summary>当前波数（1..NightWaveTotal）；跨夜保留，天亮不清零。</summary>
     public int Wave { get; private set; }
+
+    /// <summary>当前波是否已清完（清完 = 下一夜从 Wave + 1 继续；否则重打 Wave）。</summary>
+    private bool _waveCleared;
 
     /// <summary>本波已刷出的怪数。</summary>
     public int SpawnedInWave { get; private set; }
@@ -48,6 +53,9 @@ public partial class NightDirector : Node
 
     /// <summary>祈祷完成天亮（怪物已全部消散成魂魄）。</summary>
     [Signal] public delegate void DawnCameEventHandler();
+
+    /// <summary>第 NightWaveTotal 波清完 = 这一局坚持下来了（GameRoot 负责结算表现与回开始页）。</summary>
+    [Signal] public delegate void RunWonEventHandler();
 
     private float _timer;
     private SoulField? _souls;
@@ -73,11 +81,15 @@ public partial class NightDirector : Node
         Night = 0;
         Wave = 0;
         SpawnedInWave = 0;
+        _waveCleared = true;   // 开局等价于「第 0 波已清」→ 首次点燃从第 1 波起
         _timer = 0f;
         SetPhysicsProcess(false);
     }
 
-    /// <summary>点燃篝火：白天 → 黑夜第 1 波（非白天调用忽略）。由 Campfire 的点燃请求触发。</summary>
+    /// <summary>
+    /// 点燃篝火：白天 → 黑夜，从上次停下的波次继续（非白天调用忽略）。由 Campfire 的点燃请求触发。
+    /// 波次进度跨夜不清零：上次天亮前已清完第 k 波 → 第 k+1 波；没清完 → 重打第 k 波。
+    /// </summary>
     public void Ignite()
     {
         if (Current != Phase.Day || _monsters == null) return;
@@ -92,8 +104,8 @@ public partial class NightDirector : Node
     {
         if (Current == Phase.Day) return;
         Current = Phase.Day;
-        Wave = 0;
         _monsters?.DissolveAll();
+        // Wave 刻意不清零：消散掉的怪不算清波，_waveCleared 维持天亮前的值
         SetPhysicsProcess(false);
         EmitSignal(SignalName.DawnCame);
     }
@@ -121,9 +133,12 @@ public partial class NightDirector : Node
                 if (_monsters.Active.Count == 0)
                 {
                     EmitSignal(SignalName.WaveCleared, Wave);
+                    _waveCleared = true;   // 只有真打空才算清波（天亮消散不算）
                     if (Wave >= GameDefs.NightWaveTotal)
                     {
-                        Current = Phase.NightDeep;   // 20 波清完 = 夜深，不再刷怪，等祈祷
+                        Current = Phase.RunWon;   // 20 波清完 = 胜利，不再刷怪
+                        SetPhysicsProcess(false);
+                        EmitSignal(SignalName.RunWon);
                     }
                     else
                     {
@@ -140,9 +155,11 @@ public partial class NightDirector : Node
         }
     }
 
+    /// <summary>开打下一波：上一波已清 → Wave + 1；否则（天亮打断）整波重刷 Wave。</summary>
     private void StartNextWave()
     {
-        Wave++;
+        if (_waveCleared) Wave++;
+        _waveCleared = false;
         SpawnedInWave = 0;
         Current = Phase.Spawning;
         _timer = 0f;   // 第一只立即刷出
@@ -247,11 +264,25 @@ public partial class NightDirector : Node
         bool offerOk = root.CompanionOfferNode != null && root.CompanionOfferNode.IsOpen;
         root.CompanionOfferNode?.Cancel();   // 关弹窗恢复时间流（选卡收益不在本冒烟范围）
 
-        // 8) 再点燃 = 夜 2，波次梯子从头开始（波次结构不随夜数变化）
+        // 8) 再点燃 = 夜 2，波次不清零：天亮前第 2 波已清完 → 从第 3 波继续
         Input.ActionPress("interact");
         await SmokeFlags.WaitPhysicsFrames(this, 3);
         Input.ActionRelease("interact");
-        bool relightOk = Night == 2 && Wave == 1 && root.Campfire.Lit;
+        bool relightOk = Night == 2 && Wave == 3 && root.Campfire.Lit;
+
+        // 9) 胜利：把波数快进到第 20 波并清场（整夜 20 波真打太久）→ RunWon，不再刷怪，
+        //    篝火熄灭、不弹三选一；GameRoot 置 PlayerWon 后定格回开始页
+        SetWaveForSmoke(GameDefs.NightWaveTotal);
+        int winWait = 0;
+        while (Current != Phase.RunWon && winWait < 600)
+        {
+            foreach (Monster m in _monsters.Active.ToArray()) m.TakeDamage(m.Hp);
+            await SmokeFlags.WaitPhysicsFrames(this, 1);
+            winWait++;
+        }
+        bool victoryOk = Current == Phase.RunWon && Wave == GameDefs.NightWaveTotal
+            && _monsters.Active.Count == 0 && root.PlayerWon
+            && !root.Campfire.Lit && !(root.CompanionOfferNode?.IsOpen ?? false);
 
         var assertions = new Dictionary<string, bool>
         {
@@ -266,6 +297,7 @@ public partial class NightDirector : Node
             ["night_dawn_dissolve_ok"] = dawnDissolveOk,
             ["night_offer_ok"] = offerOk,
             ["night_relight_ok"] = relightOk,
+            ["night_victory_ok"] = victoryOk,
         };
         bool ok = assertions.Values.All(v => v);
         var report = new Dictionary<string, object>
@@ -285,6 +317,16 @@ public partial class NightDirector : Node
         GD.Print("NIGHT_SMOKE_JSON_END");
         GD.Print($"[NIGHT] smoke result={(ok ? "PASS" : "FAIL")}");
         tree.Quit(ok ? 0 : 1);
+    }
+
+    /// <summary>
+    /// 冒烟快进波数（同 SetHpForSmoke 口径，正常流程不调用）：Wave 与 SpawnedInWave 一起设，
+    /// 刷怪中阶段再刷一只即视为本波刷完 → 等清场 → 清完触发胜利。
+    /// </summary>
+    public void SetWaveForSmoke(int wave)
+    {
+        Wave = wave;
+        SpawnedInWave = wave;
     }
 
     /// <summary>SoulField 引用（冒烟核对魂魄掉落用；GameRoot.Bind 时注入）。</summary>
