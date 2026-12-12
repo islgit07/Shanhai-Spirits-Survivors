@@ -1,4 +1,4 @@
-# 山海幻灵 · 项目现状全景（0.0003 回退后基线 · 现行 0.0009）
+# 山海幻灵 · 项目现状全景（0.0003 回退后基线 · 现行 0.001）
 
 > 复核日期 2026-11-15　｜　依据：`b33c71b` 之后仓库实际代码，逐文件核对。
 > **文件名沿用历史命名 `overview-v0.003.md`，但内容已按回退提交 `e815b5c` 之后的真实基线整体重写。**
@@ -18,9 +18,9 @@
 
 | 维度 | 现状 |
 |---|---|
-| 引擎 | Godot 4.7.2-stable_mono_win64，`gl_compatibility`，1280×720 / `canvas_items` / `expand` |
-| 语言 | 全量 C#，`net9.0`，`Godot.NET.Sdk/4.7.2`，程序集与 namespace `ShanhaiSpiritsSurvivors` |
-| 版本 | `0.0009`（2026-12-13 由 `0.0008` 升版；`project.godot` / README / 静态自检 / 启动日志一致），附注 tag `v0.0009`；本次更新内容：**波次跨夜不清零 + 20 波坚持 = 胜利（NIGHT-001 续：天亮不打断波次进度，清完第 20 波胜利回开始页）**。升版流程见 `docs/versioning.md` |
+| 引擎 | Godot 4.8.0-stable_mono（Steam 版），`gl_compatibility`，1280×720 / `canvas_items` / `expand` |
+| 语言 | 全量 C#，`net10.0`，`Godot.NET.Sdk/4.8.0`，程序集与 namespace `ShanhaiSpiritsSurvivors` |
+| 版本 | `0.001`（2026-12-13 由 `0.0009` 升版，用户指定版本号；`project.godot` / README / 静态自检 / 启动日志一致），附注 tag `v0.001`；本次更新内容：**引擎升级 Godot 4.8.0 mono + .NET 10；波次跨夜不清零 + 20 波坚持 = 胜利（NIGHT-001 续：天亮不打断波次进度，清完第 20 波胜利回开始页）**。升版流程见 `docs/versioning.md` |
 | 规模 | 46 个 `.cs`（`scripts/csharp/` 44 个 + `tools/` 2 个探针）约 7.9k 行；20 个 `.tscn`；零 GDScript、零 autoload、零第三方插件 |
 | 主场景 | `res://scenes/StartPage.tscn`；游戏 `res://scenes/Main.tscn`；白箱 `res://scenes/Whitebox.tscn` |
 | 架构 | **无静态状态类、无事件总线**：`Signals` / `Run` / `Meta` 均已随回退拆除；节点间靠 `+=` 信号与直接方法调用 |
@@ -73,7 +73,7 @@
 | `gameplay/Campfire.cs` | 135 | **NIGHT-001 篝火**：E 键点燃 / 长按祈祷（不受伤约束）、程序化木堆与火焰（零 PNG） |
 | `tools/WhiteboxRoot.cs` | 437 | 白箱调参 UI、图例、换种子/地形、种子徽章、截图 |
 | `tools/WhiteboxPlayer.cs` | 114 | 白箱主角：共用内核 + 实测跳跃最高点 |
-| `tools/CSharpToolchainProbe.cs` | — | C# / Godot 运行时探针 `ok=1 engine=4.7.2-stable` |
+| `tools/CSharpToolchainProbe.cs` | — | C# / Godot 运行时探针 `ok=1 engine=<引擎版本串>` |
 | `tools/MapSeedProbe.cs` | — | 10 组种子回归：净空率、单块率、路径数、粘液数量与分组 |
 | `tools/check_project.py` | — | 离线静态自检，输出 `docs/self-check.json`（197 条） |
 | `core/GameDefs.cs` | 160 | 唯一数值表：世界几何、碰撞层、地图生成常量、移动手感、粘液参数、相机背景 |
@@ -87,7 +87,7 @@
 | `tools/WhiteboxRoot.cs` | 432 | 白箱调参 UI、图例、换种子/地形、种子徽章、截图 |
 | `ui/StartPage.cs` | 84 | 开始页四个按钮、`GrabFocus` 上下焦点链、版本号、`--smoke` 延迟切场景 |
 | `ui/UiSkin.cs` | 122 | 统一 UI 外观、右上角/固定位置种子徽章 |
-| `tools/CSharpToolchainProbe.cs` | — | C# / Godot 运行时探针 `ok=1 engine=4.7.2-stable` |
+| `tools/CSharpToolchainProbe.cs` | — | C# / Godot 运行时探针 `ok=1 engine=<引擎版本串>` |
 | `tools/MapSeedProbe.cs` | — | 10 组种子回归：净空率、单块率、路径数、粘液数量与分组 |
 | `tools/check_project.py` | — | 离线静态自检，输出 `docs/self-check.json` |
 

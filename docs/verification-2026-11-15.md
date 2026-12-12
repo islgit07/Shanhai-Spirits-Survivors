@@ -1506,3 +1506,36 @@ IBounceable+EnemyGroup+内核复用 / Area2D 信号零查询 / 对象池三要�
 ### 33.3 发布
 
 提交后打附注 tag `v0.0009`（说明「波次跨夜不清零 + 20 波胜利」）；代码与 tag 按惯例等用户确认后推送远程。
+
+## 34. 引擎升级 Godot 4.8.0 mono + 版本升 `0.001`（2026-12-13）
+
+### 34.1 内容
+
+- **引擎升级**：机器上原 4.7.2 mono 目录已不存在，现用 Steam 版 4.8.0 mono
+  （`F:/SteamLibrary/steamapps/common/Godot Engine/Godot_v4.8-stable_mono_win64_console.exe`）。
+  用户用 4.8 打开工程时编辑器已自动迁移：`Godot.NET.Sdk/4.8.0` + `net10.0`，
+  `project.godot` 的 `config/features` 改 `"4.8"`，输入映射被 4.8 展开成多行序列化（值未变）。
+  提交 `f89a320`。自检同步：Sdk / 目标框架两条断言改为 4.8.0 / net10.0；
+  手柄映射断言去掉冒号后空白再比对（兼容 4.7 紧凑与 4.8 多行两种写法，标准不降）。
+- **升版 `0.001`**（用户指定版本号，提交 `8dcd424` 的 `0.0009` 升版流程同样五处同步）。
+- 第 33 节的玩法改动（波次跨夜不清零 + 20 波胜利）在本节补上了运行时验证。
+
+### 34.2 验证（4.8.0 mono）
+
+- 编译 **0 警告 0 错误**；自检 **220/220 PASS**。
+- **7 条冒烟全部 PASS**：`--night-smoke` 12/12（含上节未能运行的「再点燃接第 3 波」「20 波胜利」）、
+  `--monster-smoke`、`--follow-smoke`、`--pause-smoke`、`--offer-smoke`、主冒烟、整链 `--smoke`；
+  各冒烟输出 0 条 ERROR。升版后复跑主冒烟与整链，输出 `"version": "0.001"`。
+- **无头编辑器导入在 4.8 下不稳定**：`--headless --editor --quit` 稳定复现——导入实际完成
+  （`uid_cache.bin` / `global_script_class_cache.cfg` 被重写），随后刷约 6.6 万行
+  `Object was deleted while awaiting a callback` 并以段错误退出；空工程上不复现，
+  挪走 `.godot/editor` 缓存也不解决。属引擎侧问题，工程自身 0 条 ERROR。
+  以后新增 .cs/.tscn 后若缺 .uid，用图形界面编辑器打开一次工程生成。
+
+### 34.3 发布
+
+提交后打附注 tag `v0.001`；代码与 tag（含未推送的 `v0.0009`）按惯例等用户确认后推送远程。
+
+**tag 改指说明**：本地原有一个轻量 tag `v0.001` → `149ad55`（2026-11-12「v0.001 · 山海幻灵 Godot 2D 迁移基线」，
+从未推送远程）。用户指定本次版本号为 `0.001`，故该 tag 改指本次提交；旧目标 `149ad55` 仍在 master 历史上，
+如需找回执行 `git tag 149ad55 v0.001-migration-baseline` 即可。同期的 `v0.002` / `v0.003` 未动。
