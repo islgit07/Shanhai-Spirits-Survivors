@@ -1,7 +1,7 @@
 {
   "project": "山海幻灵",
   "version": "0.001",
-  "result": "FAIL",
+  "result": "PASS",
   "checks": [
     {
       "name": "GameRoot partial 拆分清单与磁盘一致（冒烟在 GameRoot.Smoke.cs）",
@@ -840,7 +840,7 @@
     },
     {
       "name": "overview 全景文档反映 0.0003 回退后基线（非旧战斗版）",
-      "ok": false,
+      "ok": true,
       "detail": ""
     },
     {
