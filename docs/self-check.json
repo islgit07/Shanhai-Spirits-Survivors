@@ -89,12 +89,12 @@
       "detail": ""
     },
     {
-      "name": "使用 Godot.NET.Sdk/4.7.2",
+      "name": "使用 Godot.NET.Sdk/4.8.0（v0.001 起随 Steam 版引擎 4.8.0 mono 升级）",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "目标框架 net9.0",
+      "name": "目标框架 net10.0（Godot 4.8 .NET 版最低要求）",
       "ok": true,
       "detail": ""
     },

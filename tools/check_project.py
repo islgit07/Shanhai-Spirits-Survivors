@@ -99,8 +99,8 @@ check("升版流程文档 docs/versioning.md 存在且列全各处口径",
 # ---------------------------------------------------------------- 2. C# 工具链
 csproj_text = read(ROOT / "ShanhaiSpiritsSurvivors.csproj")
 check("ShanhaiSpiritsSurvivors.csproj 存在", (ROOT / "ShanhaiSpiritsSurvivors.csproj").exists())
-check("使用 Godot.NET.Sdk/4.7.2", "Godot.NET.Sdk/4.7.2" in csproj_text)
-check("目标框架 net9.0", "<TargetFramework>net9.0</TargetFramework>" in csproj_text)
+check("使用 Godot.NET.Sdk/4.8.0（v0.001 起随 Steam 版引擎 4.8.0 mono 升级）", "Godot.NET.Sdk/4.8.0" in csproj_text)
+check("目标框架 net10.0（Godot 4.8 .NET 版最低要求）", "<TargetFramework>net10.0</TargetFramework>" in csproj_text)
 check("C# 运行时探针存在", (ROOT / "tools" / "CSharpToolchainProbe.cs").exists())
 sln_path = ROOT / "ShanhaiSpiritsSurvivors.sln"
 sln_text = read(sln_path) if sln_path.exists() else ""
@@ -178,7 +178,9 @@ check("基础键鼠映射（5 action × 1 键，键盘保留；v0.0008 新增 in
 def _action_events(action):
     start = pg.find(action + "={")
     end = pg.find("\n}\n", start)
-    return pg[start:end] if start >= 0 and end > start else ""
+    # Godot 4.8 保存时会把事件展开成多行（"button_index": 13 带空格），4.7 是单行紧凑写法；
+    # 去掉冒号后的空白，两种序列化格式同一口径校验
+    return pg[start:end].replace(": ", ":") if start >= 0 and end > start else ""
 
 _left_ev = _action_events("move_left")
 _right_ev = _action_events("move_right")
