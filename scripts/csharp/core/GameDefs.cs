@@ -284,6 +284,29 @@ public static class GameDefs
     public const string BackdropArt = "bg_dusk";
     public static readonly Color BackdropTint = new(1.00f, 0.95f, 0.84f);
 
+    // ---------------------------------------------------------------- 俯视平面世界（PLANE-001 v0.001）
+    // 以篝火为原点的有界正方形地面；按种子散布圆形障碍。无重力 / 无跳跃 / 无平台层。
+    public const float WorldHalfSize = 28.0f;          // 世界半宽（格）：可活动范围 [-28, +28]²
+    public const int PlaneObstacleCount = 60;          // 障碍对象池容量 = 一张图的障碍上限
+    public const float PlaneObstacleRadiusMin = 0.6f;  // 障碍半径下限（格）
+    public const float PlaneObstacleRadiusMax = 1.3f;  // 障碍半径上限（格）
+    public const float PlaneObstacleSpacing = 2.0f;    // 障碍之间的最小空隙（格）——主角怪随从都钻得过
+    public const float PlaneClearRadius = 5.0f;        // 篝火 / 出生点周围的净空半径（格），障碍不进
+    public const float PlaneEdgeMargin = 1.5f;         // 障碍与刷怪点离世界边的最小距离（格）
+    public const float PlaneGridStep = 2.0f;           // 地面格线间距（格）
+    public const int PlaneSpotAttempts = 12;           // 找空位最多试几次
+    public static readonly Color PlaneGroundTint = new(0.80f, 0.78f, 0.68f);     // 地面色
+    public static readonly Color PlaneGridTint = new(1f, 1f, 1f, 0.10f);        // 格线（淡）
+    public static readonly Color PlaneObstacleTint = new(0.42f, 0.46f, 0.40f);  // 障碍（岩石灰绿）
+    public static readonly Color PlaneOutsideTint = new(0.20f, 0.20f, 0.22f);   // 世界之外
+
+    /// <summary>把坐标夹回世界内（留 margin 给身体半径）。边界不做碰撞体，各移动体移动后自己调。</summary>
+    public static Vector2 ClampToWorld(Vector2 pos, float margin)
+    {
+        float limit = WorldHalfSize - margin;
+        return new Vector2(Mathf.Clamp(pos.X, -limit, limit), Mathf.Clamp(pos.Y, -limit, limit));
+    }
+
     // ---------------------------------------------------------------- v0.0005 成长 / 存档（第 3 块）
     // 魂魄 = 怪物死亡掉落物（用户定义：「金币换了个名字」）。本块无战斗，
     // 存档预置一笔初始魂魄供开发期加点；真实掉落在第五块接入。
