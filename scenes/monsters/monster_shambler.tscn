@@ -1,29 +1,33 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene format=3 uid="uid://d3j2mgf3jip84"]
 
-[ext_resource type="Script" path="res://scripts/csharp/gameplay/Monster.cs" id="1_monster"]
-[ext_resource type="Texture2D" path="res://assets/art/enemy_shambler.png" id="2_tex"]
+[ext_resource type="Script" uid="uid://b3651fvua0rp8" path="res://scripts/csharp/gameplay/Monster.cs" id="1_monster"]
+[ext_resource type="Texture2D" uid="uid://bb0up261mq05x" path="res://assets/art/enemy_shambler.png" id="2_tex"]
 
-[sub_resource type="CircleShape2D" id="CircleShape2D_monster"]
-radius = 0.3
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_2mbdi"]
+radius = 0.22
+height = 0.68
 
-[sub_resource type="CircleShape2D" id="CircleShape2D_touch"]
-radius = 0.5
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_6qfnk"]
+radius = 0.4
+height = 1.0
 
-[node name="Monster" type="CharacterBody2D"]
+[node name="Monster" type="CharacterBody2D" unique_id=1653926692]
 collision_layer = 4
 collision_mask = 1
 script = ExtResource("1_monster")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
-shape = SubResource("CircleShape2D_monster")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1706391121]
+position = Vector2(0, -0.34)
+shape = SubResource("CapsuleShape2D_2mbdi")
 
-[node name="Sprite2D" type="Sprite2D" parent="."]
-offset = Vector2(0, -256)
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1161642698]
 texture = ExtResource("2_tex")
+offset = Vector2(0, -256)
 
-[node name="Touch" type="Area2D" parent="."]
+[node name="Touch" type="Area2D" parent="." unique_id=1584154207]
 collision_layer = 0
 collision_mask = 4
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Touch"]
-shape = SubResource("CircleShape2D_touch")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Touch" unique_id=1965427697]
+position = Vector2(0, -0.3)
+shape = SubResource("CapsuleShape2D_6qfnk")

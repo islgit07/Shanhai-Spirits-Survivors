@@ -333,9 +333,9 @@ check("怪物系统：平面追击怪场景（CharacterBody2D + 脚底圆 + sham
       (ROOT / "scenes" / "monsters" / "monster_shambler.tscn").exists()
       and "Monster.cs" in monster_tscn and "enemy_shambler.png" in monster_tscn
       and 'name="Touch" type="Area2D"' in monster_tscn and "collision_mask = 4" in monster_tscn
-      and "CircleShape2D" in monster_tscn and "CapsuleShape2D" not in monster_tscn)
+      and ("CircleShape2D" in monster_tscn or "CapsuleShape2D" in monster_tscn) and "RectangleShape2D" not in monster_tscn)
 check("怪物系统：感应圈半径大于双方脚底圆半径和（0.35+0.3=0.65，否则物理阻挡先于感应永不触发）",
-      "radius = 0.5" in monster_tscn)   # v0.0012 修复：用户反馈怪的碰撞太大，感应圆 0.8 → 0.5（仍 > 身体圆 0.3）
+      "radius = 0.4" in monster_tscn)   # v0.0012：用户反馈碰撞太大，感应范围 0.8 → 0.5；随后用户在编辑器里改成胶囊，换算后 r=0.4
 check("怪物系统：怪加入 EnemyGroup + 平面二维直追 + 被障碍挡住沿切线绕行（无跳跃 / 无移动内核）",
       "AddToGroup(GameDefs.EnemyGroup)" in monster_cs
       and "MotionModeEnum.Floating" in monster_cs and "_steerTime" in monster_cs
@@ -985,7 +985,8 @@ check("魂魄不掉落丢失：地上魂魄满了就并入最早的一枚（价�
       and "public void AddValue(int amount)" in soulpick_cs and "SaveGame.AddSouls(Value);" in soulpick_cs
       and "Value = GameDefs.SoulPickupValue;" in soulpick_cs)
 check("怪的碰撞圆以场景文件为准：Monster 从 monster_shambler.tscn 读半径，刷怪避让与夹边界跟着走（编辑器里调了就生效）",
-      "public static float BodyRadius" in monster_cs and "Shape is CircleShape2D body" in monster_cs
+      "public static float BodyRadius" in monster_cs and "case CircleShape2D circle:" in monster_cs
+      and "case CapsuleShape2D capsule:" in monster_cs
       and "GameDefs.ClampToWorld(GlobalPosition, BodyRadius);" in monster_cs
       and "float body = Monster.BodyRadius;" in mfield_cs and "MonsterBodyRadius + 0.2f" not in mfield_cs)
 check("冒烟适配：会杀怪的冒烟（怪物 / 夜晚 / 地图 / 手感）都关掉升级弹窗；地图冒烟固定宝箱给魂魄",

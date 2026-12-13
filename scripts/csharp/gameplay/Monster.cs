@@ -61,8 +61,16 @@ public partial class Monster : CharacterBody2D, IZoneTarget
         CollisionLayer = GameDefs.LayerActor;
         CollisionMask = GameDefs.LayerSolid;
         MotionMode = MotionModeEnum.Floating;
-        if (GetNodeOrNull<CollisionShape2D>("CollisionShape2D")?.Shape is CircleShape2D body)
-            BodyRadius = body.Radius;   // 以编辑器里调好的场景为准
+        // 圆或胶囊都认（胶囊取它的半径）；以编辑器里调好的场景为准
+        switch (GetNodeOrNull<CollisionShape2D>("CollisionShape2D")?.Shape)
+        {
+            case CircleShape2D circle:
+                BodyRadius = circle.Radius;
+                break;
+            case CapsuleShape2D capsule:
+                BodyRadius = capsule.Radius;
+                break;
+        }
         _sprite = GetNodeOrNull<Sprite2D>("Sprite2D");
         if (_sprite != null)
         {
