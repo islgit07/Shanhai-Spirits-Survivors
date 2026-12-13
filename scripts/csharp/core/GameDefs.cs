@@ -49,7 +49,7 @@ public static class GameDefs
     public const float RingOpening = 3.0f;            // 石环开口弧长
     public const int WallStoneCountMin = 4;           // 断墙石头数下限
     public const int WallStoneCountMax = 6;           // 上限
-    public const float WallStoneStep = 2.6f;          // 断墙石头间距
+    public const float WallStoneStep = 3.0f;          // 断墙石头间距：> 两块最大石头半径和 1.8 + 形态内空隙 1.0，否则相邻石头会被自己的规则拒掉
     public const int BoulderCountMin = 3;             // 巨石阵石头数下限
     public const int BoulderCountMax = 4;             // 上限
     public const float BoulderSpread = 2.6f;          // 巨石阵石头离簇中心的距离

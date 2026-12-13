@@ -32,7 +32,7 @@ public partial class PlaneField
     private static float ExtentOf(Formation kind) => kind switch
     {
         Formation.Ring => GameDefs.RingRadius + 0.8f,
-        Formation.Wall => GameDefs.WallStoneStep * GameDefs.WallStoneCountMax * 0.5f + 1f,
+        Formation.Wall => GameDefs.WallStoneStep * (GameDefs.WallStoneCountMax - 1) * 0.5f + 0.9f,
         Formation.Boulders => GameDefs.BoulderSpread + 1.4f,
         _ => GameDefs.PondRadiusMax,
     };
@@ -54,8 +54,12 @@ public partial class PlaneField
         for (int f = 0; f < wanted; f++)
         {
             Formation kind = bag[f];
-            for (int attempt = 0; attempt < 600; attempt++)
+            bool placed = false;
+            for (int attempt = 0; attempt < 5000 && !placed; attempt++)
             {
+                // 摆不下就逐步放宽形态间距：先按规则试 300 次，再放宽到 60%，最后 30%。
+                // 放宽的只是「形态之间离多远」；篝火净空圈与挡路物通行空隙（TryAddObstacle）从不放宽。
+                float relax = attempt < 300 ? 1f : attempt < 600 ? 0.6f : 0.3f;
                 float extent = ExtentOf(kind);
                 float limit = GameDefs.WorldHalfSize - GameDefs.PlaneEdgeMargin - extent;
                 var center = new Vector2(_rng.RandfRange(-limit, limit), _rng.RandfRange(-limit, limit));
@@ -63,7 +67,7 @@ public partial class PlaneField
                 if (center.Length() < GameDefs.PlaneClearRadius + extent + 1.0f) continue;
                 bool crowded = false;
                 foreach ((Vector2 other, float otherExtent) in _formations)
-                    if (center.DistanceTo(other) < GameDefs.FormationMinDist + extent + otherExtent) crowded = true;
+                    if (center.DistanceTo(other) < (GameDefs.FormationMinDist + extent + otherExtent) * relax) crowded = true;
                 if (crowded) continue;
 
                 int before = ObstacleCount;
@@ -74,10 +78,10 @@ public partial class PlaneField
                 }
                 _formations.Add((center, extent));
                 _formationKinds.Add(kind);
-                break;
+                placed = true;
             }
+            // 正常情况下四个形态都能摆下；万一 5000 次仍失败（理论上不会），形态数会低于下限，由 --map-smoke 的预算断言暴露。
         }
-        Scatter();
     }
 
     /// <summary>摆一个形态；返回 false = 石头没摆够（调用方负责回退）。</summary>
@@ -87,12 +91,16 @@ public partial class PlaneField
         {
             case Formation.Ring:
             {
-                // 沿圆周按「石头直径 + 空隙」的弧长步进，留出 RingOpening 的开口
+                // 沿圆周步进摆石头，留出 RingOpening 的开口。步长必须按「弦长」反算：
+                // 相邻石头的空隙判定用的是两圆心的直线距离（弦），弦比弧短，按弧长步进会让每块石头
+                // 都被前一块按「空隙不足」拒掉（曾导致石环在任何位置都摆不出来）。
                 float openingAngle = GameDefs.RingOpening / GameDefs.RingRadius;
                 float start = _rng.RandfRange(0f, Mathf.Tau);
                 int placed = 0;
-                float stone = 0.62f;
-                for (float a = openingAngle * 0.5f; a < Mathf.Tau - openingAngle * 0.5f; a += (stone * 2f + GameDefs.FormationStoneGap) / GameDefs.RingRadius)
+                const float stone = 0.62f;
+                float need = stone * 2f + GameDefs.FormationStoneGap + 0.05f;   // 相邻圆心最小直线距离
+                float step = 2f * Mathf.Asin(Mathf.Min(1f, need / (2f * GameDefs.RingRadius)));
+                for (float a = openingAngle * 0.5f; a < Mathf.Tau - openingAngle * 0.5f; a += step)
                 {
                     if (TryAddObstacle(center + Vector2.FromAngle(start + a) * GameDefs.RingRadius, stone, ObstacleKind.Rock, id))
                         placed++;
@@ -131,7 +139,8 @@ public partial class PlaneField
         }
     }
 
-    /// <summary>散点：先撒枯木（DeadwoodCountMin~Max 根），再用石头把挡路物预算填到上限或尝试次数用完。</summary>
+    /// <summary>散点：先撒枯木（DeadwoodCountMin~Max 根），再用石头把挡路物预算填到上限或尝试次数用完。
+    /// 在效果区之后调用：散点不落进任何效果区（效果区必须是能走进去的空地）。</summary>
     private void Scatter()
     {
         int deadwoodWanted = _rng.RandiRange(GameDefs.DeadwoodCountMin, GameDefs.DeadwoodCountMax);
@@ -143,6 +152,7 @@ public partial class PlaneField
                 : _rng.RandfRange(GameDefs.PlaneObstacleRadiusMin, GameDefs.PlaneObstacleRadiusMax);
             float limit = GameDefs.WorldHalfSize - GameDefs.PlaneEdgeMargin - radius;
             var pos = new Vector2(_rng.RandfRange(-limit, limit), _rng.RandfRange(-limit, limit));
+            if (ZoneTouches(pos, radius + 0.2f)) continue;
             if (!TryAddObstacle(pos, radius,
                     deadwood < deadwoodWanted ? ObstacleKind.Deadwood : ObstacleKind.Rock, -(attempt + 1))) continue;
             if (deadwood < deadwoodWanted) deadwood++;

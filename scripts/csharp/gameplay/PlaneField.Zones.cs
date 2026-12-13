@@ -80,7 +80,7 @@ public partial class PlaneField
     private int PlaceZoneKind(ZoneKind kind, int wanted, int next)
     {
         int placed = 0;
-        for (int attempt = 0; attempt < 200 && placed < wanted; attempt++)
+        for (int attempt = 0; attempt < 600 && placed < wanted; attempt++)
         {
             bool wind = kind == ZoneKind.Wind;
             float radius = kind switch
@@ -140,6 +140,19 @@ public partial class PlaneField
             if (SegSegDist(a, b, c, d) < radius + other.Radius + GameDefs.ZoneGap) return false;
         }
         return true;
+    }
+
+    /// <summary>以 pos 为圆心、radius 为半径的圆是否碰到任何效果区（散点摆放时避开效果区用）。</summary>
+    public bool ZoneTouches(Vector2 pos, float radius)
+    {
+        for (int i = 0; i < ZoneTotal; i++)
+        {
+            MapZone zone = _zones[i];
+            (Vector2 a, Vector2 b) = ZoneAxis(zone.GlobalPosition, zone.Length,
+                zone.WindDir == Vector2.Zero ? 0f : zone.WindDir.Angle());
+            if (SegSegDist(a, b, pos, pos) < radius + zone.Radius) return true;
+        }
+        return false;
     }
 
     /// <summary>某点是否落在任何效果区里（刷怪 / 冒烟传送前核对用）。</summary>

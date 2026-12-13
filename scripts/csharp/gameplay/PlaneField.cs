@@ -120,7 +120,8 @@ public partial class PlaneField : Node2D
         ObstacleCount = 0;
         BrokenDeadwood = 0;
         BuildFormations();
-        BuildZones();
+        BuildZones();      // 先摆效果区：长条形的疾风带需要一整块空地，等散点撒完就很难找到
+        Scatter();         // 散点避开效果区
     }
 
     /// <summary>昼夜切换：整体叠色调（地面 / 格线 / 障碍一起变，替代旧的侧视背景图）。</summary>
