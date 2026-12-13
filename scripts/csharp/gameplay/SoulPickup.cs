@@ -14,6 +14,9 @@ public partial class SoulPickup : Area2D
     private bool _collecting;   // 拾取只触发一次（反馈播完才回池）
     private Sprite2D? _sprite;
     private Tween? _bob;
+    /// <summary>这枚魂魄值几个（地上魂魄满了时，新的掉落会并入最早的一枚：价值 +1，不丢）。</summary>
+    public int Value { get; private set; } = GameDefs.SoulPickupValue;
+
     private float _baseScale = 1f;   // 贴图等比缩放基准（coin.png 原图很大，必须按高度归一化到 SoulPickupSize）
 
     /// <summary>是否在地上等待拾取（池诊断 / 冒烟读取）。</summary>
@@ -45,6 +48,7 @@ public partial class SoulPickup : Area2D
         _player = player;
         _collecting = false;
         _active = true;
+        Value = GameDefs.SoulPickupValue;
         Visible = true;
         Monitoring = true;
         if (_sprite != null)
@@ -59,6 +63,13 @@ public partial class SoulPickup : Area2D
             _bob.TweenProperty(_sprite, "position:y", 0.0f, 0.5f)
                 .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
         }
+    }
+
+    /// <summary>并入另一枚掉落（地上魂魄满了时由 SoulField 调用）：价值累加，并稍微放大让人看得出它更值钱。</summary>
+    public void AddValue(int amount)
+    {
+        Value += amount;
+        if (_sprite != null) _sprite.Scale = Vector2.One * (_baseScale * (1f + 0.14f * Mathf.Min(Value - 1, 5)));
     }
 
     /// <summary>池回收：停感应 / 隐藏 / 停动画；位置由 SoulField 挪到屏外。</summary>
@@ -77,13 +88,13 @@ public partial class SoulPickup : Area2D
     {
         if (!_active || _collecting || body != _player) return;
         _collecting = true;
-        SaveGame.AddSouls(GameDefs.SoulPickupValue);
-        GD.Print($"[SOUL] 玩家拾取魂魄 +{GameDefs.SoulPickupValue} souls={SaveGame.Data.Souls}");
+        SaveGame.AddSouls(Value);
+        GD.Print($"[SOUL] 玩家拾取魂魄 +{Value} souls={SaveGame.Data.Souls}");
         _bob?.Kill();
         if (_sprite != null)
         {
             var tw = CreateTween();
-            tw.TweenProperty(_sprite, "scale", Vector2.One * (_baseScale * 1.6f), 0.12f)
+            tw.TweenProperty(_sprite, "scale", _sprite.Scale * 1.6f, 0.12f)
                 .SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
             tw.Parallel().TweenProperty(_sprite, "modulate:a", 0.0f, 0.12f);
         }

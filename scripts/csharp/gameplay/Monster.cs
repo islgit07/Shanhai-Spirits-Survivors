@@ -45,6 +45,12 @@ public partial class Monster : CharacterBody2D, IZoneTarget
         else if (kind == ZoneKind.Wind) _wind += enter ? windDir : -windDir;
     }
 
+    /// <summary>
+    /// 脚底碰撞圆半径：以场景文件 monster_shambler.tscn 里的 CircleShape2D 为准（可以直接在 Godot 编辑器里调，
+    /// 不用改代码）。第一只怪 Ready 时读出来；刷怪落点避让、夹世界边界都跟着它走。
+    /// </summary>
+    public static float BodyRadius { get; private set; } = GameDefs.MonsterBodyRadius;
+
     /// <summary>是否处于激活（场上追击）状态（池诊断 / 冒烟读取）。</summary>
     public bool Active => _active;
 
@@ -55,6 +61,8 @@ public partial class Monster : CharacterBody2D, IZoneTarget
         CollisionLayer = GameDefs.LayerActor;
         CollisionMask = GameDefs.LayerSolid;
         MotionMode = MotionModeEnum.Floating;
+        if (GetNodeOrNull<CollisionShape2D>("CollisionShape2D")?.Shape is CircleShape2D body)
+            BodyRadius = body.Radius;   // 以编辑器里调好的场景为准
         _sprite = GetNodeOrNull<Sprite2D>("Sprite2D");
         if (_sprite != null)
         {
@@ -185,7 +193,7 @@ public partial class Monster : CharacterBody2D, IZoneTarget
         Velocity = dir * speed;
         if (dir != Vector2.Zero && _wind != Vector2.Zero) Velocity += _wind * (GameDefs.WindSpeedMul * speed);
         MoveAndSlide();
-        GlobalPosition = GameDefs.ClampToWorld(GlobalPosition, GameDefs.MonsterBodyRadius);
+        GlobalPosition = GameDefs.ClampToWorld(GlobalPosition, BodyRadius);
 
         // ---- 卡住检测：想走却几乎没动（正面顶在障碍上，滑行也滑不动）→ 选一侧开始绕行
         if (dir != Vector2.Zero && GetRealVelocity().LengthSquared() < 0.04f)

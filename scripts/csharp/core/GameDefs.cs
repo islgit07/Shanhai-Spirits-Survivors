@@ -137,7 +137,7 @@ public static class GameDefs
     // 平面追击怪（enemy_shambler.png）：朝玩家二维直追，被障碍挡住沿切线绕行；接触造成伤害
     // （无敌帧由 Master 消化）。怪与怪、怪与随从互不碰撞，为以后大量刷怪留余量。
     public static readonly Vector2 MonsterSize = new(0.6f, 0.9f);  // 视觉占位尺寸（按高度等比缩放贴图）
-    public const float MonsterBodyRadius = 0.30f;      // 怪脚底碰撞圆半径（格）
+    public const float MonsterBodyRadius = 0.30f;      // 怪脚底碰撞圆半径（格）——只是默认值；实际以 monster_shambler.tscn 里的圆为准（编辑器可调），Monster.BodyRadius
     public const int MasterMaxHp = 5;              // 玩家血量（接触一次扣 1，归零死亡回开始页）
     public const float MasterInvulnTime = 1.0f;    // 受击无敌窗口（秒）：窗口内不再扣血
     public const int MonsterContactDamage = 1;     // 接触伤害（每次有效接触扣的血量）
@@ -156,7 +156,7 @@ public static class GameDefs
     public const float SpiritAttackCooldown = 1.0f;// 单只随从的攻击间隔（秒）
     public const float SpiritEngageRange = 4.0f;       // 迎击范围：怪在此距离内随从主动贴近（超出则跟队）
     public const float SpiritEngageMaxOffset = 1.2f;   // 迎击时偏离跟随落点的上限（格）
-    public const int SoulPickupPoolSize = 32;      // 魂魄拾取物对象池容量（死亡掉落，原地等玩家捡）；v0.0012：怪变多，16 → 32
+    public const int SoulPickupPoolSize = 64;      // 魂魄拾取物对象池容量 = 地上同时能放多少枚；满了不丢，新的并入最早的一枚（价值 +1）
     public const int SoulPickupValue = 1;          // 每枚魂魄拾取物加的魂魄数
     public static readonly Vector2 SoulPickupSize = new(0.5f, 0.5f);  // 拾取物贴图等比缩放到的世界尺寸（coin.png 原图很大，必须归一化）
 

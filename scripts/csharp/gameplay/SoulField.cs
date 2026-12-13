@@ -14,6 +14,7 @@ public partial class SoulField : Node2D
     private const string SoulScenePath = "res://scenes/fx/soul_pickup.tscn";
 
     private readonly List<SoulPickup> _pool = new();
+    private readonly List<SoulPickup> _groundOrder = new();   // 地上的魂魄，按掉落先后（池满时并入最早的一枚）
     private Master? _player;
     private PackedScene? _soulScene;
 
@@ -44,17 +45,26 @@ public partial class SoulField : Node2D
     /// <summary>绑定收集者（GameRoot 调用一次）。</summary>
     public void Bind(Master player) => _player = player;
 
-    /// <summary>在怪物死亡位置掉一枚魂魄；池耗尽 PushWarning 拒绝（不静默扩容）。</summary>
+    /// <summary>地上最早掉落的那枚魂魄的价值（冒烟核对「池满并入」用）。</summary>
+    public int OldestValue => _groundOrder.Count > 0 ? _groundOrder[0].Value : 0;
+
+    /// <summary>
+    /// 在怪物死亡位置掉一枚魂魄。地上魂魄满了（没人去捡的太多）也不丢：
+    /// 这一枚并入地上最早的那枚，它的价值 +1——天亮时一整批怪消散的掉落照样一分不少。
+    /// </summary>
     public void SpawnAt(Vector2 pos)
     {
         SoulPickup? soul = _pool.Find(s => !s.Active);
         if (soul == null)
         {
-            GD.PushWarning($"[SOUL] 魂魄池耗尽（{GameDefs.SoulPickupPoolSize}），本次掉落丢弃");
+            _groundOrder[0].AddValue(GameDefs.SoulPickupValue);
+            SpawnedCount++;
+            GD.Print($"[SOUL] 地上魂魄已满（{GameDefs.SoulPickupPoolSize}），本次掉落并入最早的一枚 → 价值 {_groundOrder[0].Value}");
             return;
         }
         soul.GlobalPosition = pos;
         soul.Activate(_player!);
+        _groundOrder.Add(soul);
         ActiveCount++;
         SpawnedCount++;
         GD.Print($"[SOUL] drop at ({pos.X:F1},{pos.Y:F1}) on_ground={ActiveCount}");
@@ -66,6 +76,7 @@ public partial class SoulField : Node2D
         if (!soul.Active) return;
         soul.Deactivate();
         soul.GlobalPosition = new Vector2(-10000f, -10000f);
+        _groundOrder.Remove(soul);
         ActiveCount--;
     }
 

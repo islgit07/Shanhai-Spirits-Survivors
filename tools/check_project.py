@@ -335,7 +335,7 @@ check("怪物系统：平面追击怪场景（CharacterBody2D + 脚底圆 + sham
       and 'name="Touch" type="Area2D"' in monster_tscn and "collision_mask = 4" in monster_tscn
       and "CircleShape2D" in monster_tscn and "CapsuleShape2D" not in monster_tscn)
 check("怪物系统：感应圈半径大于双方脚底圆半径和（0.35+0.3=0.65，否则物理阻挡先于感应永不触发）",
-      "radius = 0.8" in monster_tscn)
+      "radius = 0.5" in monster_tscn)   # v0.0012 修复：用户反馈怪的碰撞太大，感应圆 0.8 → 0.5（仍 > 身体圆 0.3）
 check("怪物系统：怪加入 EnemyGroup + 平面二维直追 + 被障碍挡住沿切线绕行（无跳跃 / 无移动内核）",
       "AddToGroup(GameDefs.EnemyGroup)" in monster_cs
       and "MotionModeEnum.Floating" in monster_cs and "_steerTime" in monster_cs
@@ -648,7 +648,7 @@ check("随从近战：MonsterField 死亡链路（移出 Active → 掉魂魄 �
       and "MeleeAttack" in group_cs)
 check("随从近战：魂魄拾取物对象池（预实例化 + 累计掉落计数 + 屏外回收）",
       "SoulPickupPoolSize" in soulfield_cs and "SpawnedCount" in soulfield_cs
-      and "-10000" in soulfield_cs and "PushWarning" in soulfield_cs)
+      and "-10000" in soulfield_cs and "PushWarning" not in soulfield_cs)   # v0.0012 fix: a full ground no longer warns-and-drops, it merges
 check("随从近战：魂魄场景（Area2D mask=LayerActor + coin.png + 圆形感应 + 只有玩家能捡）",
       (ROOT / "scenes" / "fx" / "soul_pickup.tscn").exists()
       and "SoulPickup.cs" in soul_tscn and "coin.png" in soul_tscn
@@ -661,7 +661,7 @@ check("随从近战：GameDefs 常量段齐全（怪血/死亡淡出/攻击伤�
                               "SpiritAttackRange", "SpiritAttackCooldown",
                               "SpiritEngageRange", "SpiritEngageMaxOffset",
                               "SoulPickupPoolSize", "SoulPickupValue"))
-      and "MonsterHp = 3" in defs and "SoulPickupPoolSize = 32" in defs)
+      and "MonsterHp = 3" in defs and "SoulPickupPoolSize = 64" in defs)
 check("随从近战：--monster-smoke 六条断言（血量/死亡回池/掉魂/随从击杀/追击/拾取加魂）",
       all(k in mfield_cs for k in ("monster_hp_damage_ok", "monster_die_release_ok",
                                    "soul_drop_ok", "companion_attack_ok", "companion_engage_ok",
@@ -927,9 +927,9 @@ check("手感：GameDefs 常量齐全（预警叉 / 宝箱回血 / 篝火提示 
                               "PromptKeyInteract", "PromptPadInteract", "PlayerHitShakeTime",
                               "PlayerHitShakeStrength", "PlayerHitFlashTime", "HurtFlashTint", "MasterHurtTint",
                               "MonsterDeathBurstCount", "MonsterDeathBurstLife", "MonsterDeathBurstTint")))
-check("怪变多：池 12→24、场上上限 8→16、每波 k+WaveExtraMonsters 只、刷怪间隔 1.5 秒、魂魄池 16→32",
+check("怪变多：池 12→24、场上上限 8→16、每波 k+WaveExtraMonsters 只、刷怪间隔 1.5 秒、魂魄池 16→64",
       all(x in defs for x in ("MonsterPoolSize = 24", "MonsterMaxActive = 16", "WaveExtraMonsters = 2",
-                              "WaveSpawnInterval = 1.5", "SoulPickupPoolSize = 32"))
+                              "WaveSpawnInterval = 1.5", "SoulPickupPoolSize = 64"))
       and "WaveCount => Wave + GameDefs.WaveExtraMonsters" in night_cs
       and "SpawnedInWave >= WaveCount" in night_cs)
 check("刷怪预警：波次刷怪一律走 SpawnWarned（先出叉，MonsterSpawnWarnTime 秒后才生成）",
@@ -971,13 +971,23 @@ check("YOU DIED：死亡不再定时自动跳走——压暗 + 暂停 + 晚 Deat
       and "ProcessMode = ProcessModeEnum.Always" in feel_cs and "Tween.TweenPauseMode.Process" in feel_cs
       and "_deathButton.GrabFocus();" in feel_cs
       and "GetTree().Paused = false;\n\t\tif (SkipSceneChangeForSmoke) return;\n\t\tGetTree().ChangeSceneToFile(StartScenePath);" in feel_cs)
-check("手感：--feel-smoke 十四条断言（预警×4 / 宝箱×2 / 篝火提示×2 / 受击×2 / 死亡粒子 / YOU DIED×2）",
+check("手感：--feel-smoke 十六条断言（预警×4 / 宝箱×2 / 篝火提示×2 / 受击×2 / 死亡粒子 / 天亮掉落 / 魂魄池满 / YOU DIED×2）",
       "FEEL_SMOKE_JSON_BEGIN" in feel_cs and 'SmokeFlags.Has("--feel-smoke")' in root_cs
       and all(k in feel_cs for k in ("feel_spawn_warn_ok", "feel_spawn_warn_blinks_ok", "feel_spawn_after_warn_ok",
                                      "feel_spawn_warn_cancel_ok", "feel_chest_heals_ok", "feel_chest_full_hp_gives_souls_ok",
                                      "feel_campfire_prompt_ok", "feel_campfire_prompt_pad_ok", "feel_campfire_prompt_far_ok",
                                      "feel_player_hit_fx_ok", "feel_heal_no_hit_fx_ok", "feel_monster_death_burst_ok",
+                                     "feel_dawn_drops_ok", "feel_soul_overflow_ok",
                                      "feel_you_died_ok", "feel_you_died_confirm_ok")))
+check("魂魄不掉落丢失：地上魂魄满了就并入最早的一枚（价值 +1），拾取按价值入账；不再有「池耗尽、丢弃」",
+      "_groundOrder[0].AddValue(GameDefs.SoulPickupValue);" in soulfield_cs
+      and "_groundOrder.Add(soul);" in soulfield_cs and "_groundOrder.Remove(soul);" in soulfield_cs
+      and "public void AddValue(int amount)" in soulpick_cs and "SaveGame.AddSouls(Value);" in soulpick_cs
+      and "Value = GameDefs.SoulPickupValue;" in soulpick_cs)
+check("怪的碰撞圆以场景文件为准：Monster 从 monster_shambler.tscn 读半径，刷怪避让与夹边界跟着走（编辑器里调了就生效）",
+      "public static float BodyRadius" in monster_cs and "Shape is CircleShape2D body" in monster_cs
+      and "GameDefs.ClampToWorld(GlobalPosition, BodyRadius);" in monster_cs
+      and "float body = Monster.BodyRadius;" in mfield_cs and "MonsterBodyRadius + 0.2f" not in mfield_cs)
 check("冒烟适配：会杀怪的冒烟（怪物 / 夜晚 / 地图 / 手感）都关掉升级弹窗；地图冒烟固定宝箱给魂魄",
       "DismissLevelOffersForSmoke = true;" in feel_cs
       and "if (DismissLevelOffersForSmoke) return;" in root_level_cs   # 不弹也不排队

@@ -289,6 +289,40 @@ public partial class GameRoot
 		// 只能断言「淡出后正常回池」：粒子是否播完由渲染服务器结算，无头环境没有渲染，Emitting 不会被复位（验证不了，见文档）
 		bool burstEndOk = victim != null && burstWait < 240 && !victim.Active;
 
+		// 5b) 天亮消散也掉魂魄：3 只怪在 5 格外消散 → 地上多 3 枚、都留在原地没人捡；魂魄数不变
+		SoulField souls = monsters.Souls ?? throw new InvalidOperationException("SoulField 未绑定");
+		int ground0 = souls.ActiveCount;
+		int souls0 = SaveGame.Data.Souls;
+		for (int i = 0; i < 3; i++)
+			monsters.SpawnAt(GameDefs.ClampToWorld(home + Vector2.FromAngle(Mathf.Tau * i / 3f) * 5f, 1f));
+		monsters.DissolveAll();
+		await SmokeFlags.WaitPhysicsFrames(this, 20);
+		bool dawnDropOk = souls.ActiveCount == ground0 + 3 && SaveGame.Data.Souls == souls0
+					  && monsters.Active.Count == 0 && monsters.PendingCount == 0;
+
+		// 5c) 地上魂魄满了也不丢：把池填满（每轮 16 只怪消散 = 16 枚），再消散一轮 → 枚数不变、最早那枚价值 +16
+		int rounds = (GameDefs.SoulPickupPoolSize - souls.ActiveCount + GameDefs.MonsterMaxActive - 1) / GameDefs.MonsterMaxActive;
+		int startGround = souls.ActiveCount;
+		int totalSpawned = 0;
+		for (int r = 0; r < rounds + 1; r++)
+		{
+			int spawned = 0;
+			while (spawned < GameDefs.MonsterMaxActive
+				   && monsters.SpawnAt(GameDefs.ClampToWorld(home + Vector2.FromAngle(spawned) * 6f, 1f)) != null)
+				spawned++;
+			totalSpawned += spawned;
+			int before = souls.SpawnedCount;
+			monsters.DissolveAll();
+			await SmokeFlags.WaitPhysicsFrames(this, 25);   // 等淡出的怪回池，下一轮才刷得出来
+			if (souls.SpawnedCount - before != spawned) GD.PushError($"[FEEL] 消散 {spawned} 只却只掉 {souls.SpawnedCount - before} 枚");
+		}
+		// 放得下的都放了，放不下的全部并入最早的那枚：一枚不少
+		bool overflowOk = souls.ActiveCount == GameDefs.SoulPickupPoolSize
+						 && souls.OldestValue == 1 + totalSpawned - (GameDefs.SoulPickupPoolSize - startGround)
+						 && souls.SpawnedCount == totalSpawned + 4 && SaveGame.Data.Souls == souls0;
+		int poolSouls0 = SaveGame.Data.Souls;
+		souls.ReleaseAll();
+
 		// 6) YOU DIED：血量归零 → 结算层弹出、游戏暂停、按钮先不出现；片刻后按钮出现并拿到焦点；确认 → 解除暂停
 		player.SetHpForSmoke(1);
 		await SmokeFlags.WaitPhysicsFrames(this, (int)(GameDefs.MasterInvulnTime * 60f) + 4);
@@ -313,6 +347,8 @@ public partial class GameRoot
 			["feel_player_hit_fx_ok"] = hitOk && settleOk && shakeGoneOk,
 			["feel_heal_no_hit_fx_ok"] = healNoFxOk,
 			["feel_monster_death_burst_ok"] = burstOk && burstEndOk,
+			["feel_dawn_drops_ok"] = dawnDropOk,
+			["feel_soul_overflow_ok"] = overflowOk && SaveGame.Data.Souls == poolSouls0,
 			["feel_you_died_ok"] = deathOk,
 			["feel_you_died_confirm_ok"] = buttonOk && confirmOk,
 		};

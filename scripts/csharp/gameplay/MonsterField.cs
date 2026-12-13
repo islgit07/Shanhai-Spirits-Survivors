@@ -176,8 +176,9 @@ public partial class MonsterField : Node2D
     {
         float dist = (float)GD.RandRange(GameDefs.MonsterSpawnMinDist, GameDefs.MonsterSpawnMaxDist);
         Vector2 pos = GameDefs.ClampToWorld(center + Vector2.FromAngle(angle) * dist, GameDefs.PlaneEdgeMargin);
-        return _plane != null && !_plane.IsFree(pos, GameDefs.MonsterBodyRadius + 0.2f)
-            ? _plane.FindFreeSpot(center, GameDefs.MonsterSpawnMinDist, GameDefs.MonsterBodyRadius + 0.2f, _spotRng)
+        float body = Monster.BodyRadius;   // 跟着场景文件里的碰撞圆走（编辑器里可调）
+        return _plane != null && !_plane.IsFree(pos, body + 0.2f)
+            ? _plane.FindFreeSpot(center, GameDefs.MonsterSpawnMinDist, body + 0.2f, _spotRng)
             : pos;
     }
 
