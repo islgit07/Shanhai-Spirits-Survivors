@@ -23,7 +23,7 @@ public partial class Monster : CharacterBody2D, IZoneTarget
     private Vector2 _wind;        // 所在疾风带的风向和
     private Sprite2D? _sprite;
     private Tween? _fxTween;        // 受击闪烁 / 死亡淡出共用（互斥，后启动的先 Kill 前一个）
-    private float _spriteScale = 1f;   // 贴图等比缩放（Ready 计算；死亡淡出改缩放后由 Activate 还原）
+    private Vector2 _baseSpriteScale = Vector2.One;   // 贴图在场景里的缩放（monster_shambler.tscn 已存好；死亡淡出改缩放后由 Activate 还原）
     private CpuParticles2D? _burst;    // 死亡粒子发射器（FEEL-001）
 
     /// <summary>当前血量（随从近战扣减，归零即死亡：停 AI、掉魂魄、淡出回池）。</summary>
@@ -71,17 +71,10 @@ public partial class Monster : CharacterBody2D, IZoneTarget
                 BodyRadius = capsule.Radius;
                 break;
         }
+        // 贴图大小以场景为准：缩小写在 monster_shambler.tscn 的 Sprite2D.scale 里（高 0.9 格），代码不再缩放——
+        // 这样编辑器里看到的怪就是游戏里的大小，碰撞体可以直接围着它画。
         _sprite = GetNodeOrNull<Sprite2D>("Sprite2D");
-        if (_sprite != null)
-        {
-            // 等比缩放到 MonsterSize（不拉伸），与 SpiritPet.ApplyLook 同口径
-            var tex = _sprite.Texture;
-            if (tex != null)
-            {
-                _spriteScale = GameDefs.MonsterSize.Y / Mathf.Max(1f, tex.GetHeight());
-                _sprite.Scale = new Vector2(_spriteScale, _spriteScale);
-            }
-        }
+        if (_sprite != null) _baseSpriteScale = _sprite.Scale;
         var touch = GetNodeOrNull<Area2D>("Touch");
         if (touch != null)
         {
@@ -112,6 +105,9 @@ public partial class Monster : CharacterBody2D, IZoneTarget
         AddChild(_burst);
     }
 
+    /// <summary>贴图在世界里的实际高度（格）= 贴图高度 × 场景里的缩放；冒烟核对「场景里多大游戏里就多大」用。</summary>
+    public float SpriteWorldHeight => _sprite?.Texture is Texture2D tex ? tex.GetHeight() * _baseSpriteScale.Y : 0f;
+
     /// <summary>死亡粒子正在发射（冒烟核对死亡特效用）。</summary>
     public bool DeathBurstEmitting => _burst != null && _burst.Emitting;
 
@@ -133,7 +129,7 @@ public partial class Monster : CharacterBody2D, IZoneTarget
         {
             _sprite.FlipH = false;
             _sprite.Modulate = Colors.White;
-            _sprite.Scale = Vector2.One * _spriteScale;
+            _sprite.Scale = _baseSpriteScale;
         }
         _active = true;
         Visible = true;
@@ -182,7 +178,7 @@ public partial class Monster : CharacterBody2D, IZoneTarget
         _fxTween = CreateTween();
         _fxTween.SetParallel(true);
         _fxTween.TweenProperty(_sprite, "modulate:a", 0.0f, GameDefs.MonsterDeathFadeTime);
-        _fxTween.TweenProperty(_sprite, "scale", Vector2.One * (_spriteScale * 0.4f), GameDefs.MonsterDeathFadeTime)
+        _fxTween.TweenProperty(_sprite, "scale", _baseSpriteScale * 0.4f, GameDefs.MonsterDeathFadeTime)
             .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
     }
 

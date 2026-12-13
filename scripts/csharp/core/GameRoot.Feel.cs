@@ -174,6 +174,17 @@ public partial class GameRoot
 		}
 	}
 
+	/// <summary>等主角的无敌帧和受击特效都结束（上限 4 秒，防死等）。</summary>
+	private async Task WaitCalm(Master player)
+	{
+		int wait = 0;
+		while ((player.Invulnerable || ShakeTimeLeft > 0f || HurtFlashAlpha > 0.02f) && wait < 240)
+		{
+			await SmokeFlags.WaitPhysicsFrames(this, 1);
+			wait++;
+		}
+	}
+
 	private async Task FeelSmokeSteps(SceneTree tree)
 	{
 		MonsterField monsters = _monsterField;
@@ -210,7 +221,7 @@ public partial class GameRoot
 		Vector2 home = player.GlobalPosition;
 		plane.ForceChestRewardForSmoke(MapChest.ChestReward.Heal);
 		player.SetHpForSmoke(GameDefs.MasterMaxHp);
-		await SmokeFlags.WaitPhysicsFrames(this, (int)(GameDefs.MasterInvulnTime * 60f) + 4);   // 等上一段的无敌帧过去
+		await WaitCalm(player);   // 等无敌帧 / 受击特效都过去，下面这一次受伤才作数
 		player.HurtForSmoke(1);
 		int hpAfterHit = player.Hp;
 		bool chestHealOk = false;
@@ -219,8 +230,9 @@ public partial class GameRoot
 		{
 			player.GlobalPosition = chest.GlobalPosition;
 			int wait = 0;
-			while (player.Hp == hpAfterHit && wait < 30) { await SmokeFlags.WaitPhysicsFrames(this, 1); wait++; }
-			chestHealOk = player.Hp == GameDefs.MasterMaxHp && chest.LastReward == MapChest.ChestReward.Heal;
+			while (!chest.Opened && wait < 120) { await SmokeFlags.WaitPhysicsFrames(this, 1); wait++; }
+			chestHealOk = hpAfterHit == GameDefs.MasterMaxHp - 1 && chest.Opened && player.Hp == GameDefs.MasterMaxHp
+						&& chest.LastReward == MapChest.ChestReward.Heal;
 			await SmokeFlags.WaitPhysicsFrames(this, 25);
 		}
 		int soulsBefore = SaveGame.Data.Souls;
@@ -230,7 +242,7 @@ public partial class GameRoot
 		{
 			player.GlobalPosition = chest2.GlobalPosition;
 			int wait = 0;
-			while (SaveGame.Data.Souls == soulsBefore && wait < 30) { await SmokeFlags.WaitPhysicsFrames(this, 1); wait++; }
+			while (!chest2.Opened && wait < 120) { await SmokeFlags.WaitPhysicsFrames(this, 1); wait++; }
 			chestFullOk = SaveGame.Data.Souls == soulsBefore + GameDefs.ChestSouls
 						  && chest2.LastReward == MapChest.ChestReward.Souls;
 			await SmokeFlags.WaitPhysicsFrames(this, 25);
@@ -258,8 +270,7 @@ public partial class GameRoot
 
 		// 4) 受击特效：掉血的同一帧震屏开始、红闪亮起；之后自己衰减回 0（回血不触发）
 		player.SetHpForSmoke(GameDefs.MasterMaxHp);
-		await SmokeFlags.WaitPhysicsFrames(this, (int)(GameDefs.MasterInvulnTime * 60f) + 4);
-		while (ShakeTimeLeft > 0f || HurtFlashAlpha > 0.01f) await SmokeFlags.WaitPhysicsFrames(this, 1);
+		await WaitCalm(player);
 		player.HurtForSmoke(1);
 		bool hitOk = player.Hp == GameDefs.MasterMaxHp - 1 && ShakeTimeLeft > 0f && HurtFlashAlpha > 0.5f;
 		int settle = 0;
@@ -275,10 +286,14 @@ public partial class GameRoot
 	//    （粒子播完的「停」由渲染服务器复位 Emitting，无头环境验证不了——只能验证「起了」和「回池了」）
 		Monster? victim = monsters.SpawnAt(spot);
 		bool burstOk = false;
+		bool spriteScaleOk = false;
 		if (victim != null)
 		{
 			monsters.KillForSmoke(victim, false);
 			burstOk = victim.Dead && victim.DeathBurstEmitting;
+			// 贴图大小以场景为准（缩小写在 .tscn 里）：怪的贴图在世界里就是 MonsterSize.Y 高，编辑器里看到多大游戏里就多大
+			spriteScaleOk = victim.SpriteWorldHeight > 0f
+				&& Mathf.Abs(victim.SpriteWorldHeight - GameDefs.MonsterSize.Y) < 0.01f;
 		}
 		int burstWait = 0;
 		while (victim != null && victim.Active && burstWait < 240)
@@ -325,7 +340,7 @@ public partial class GameRoot
 
 		// 6) YOU DIED：血量归零 → 结算层弹出、游戏暂停、按钮先不出现；片刻后按钮出现并拿到焦点；确认 → 解除暂停
 		player.SetHpForSmoke(1);
-		await SmokeFlags.WaitPhysicsFrames(this, (int)(GameDefs.MasterInvulnTime * 60f) + 4);
+		await WaitCalm(player);
 		player.HurtForSmoke(1);
 		bool deathOk = PlayerDiedSeen && DeathScreenShown && tree.Paused && DeathTitleText == "YOU DIED" && !DeathButtonShown;
 		await ToSignal(tree.CreateTimer(GameDefs.DeathRestartDelay + 0.4), SceneTreeTimer.SignalName.Timeout);
@@ -348,6 +363,7 @@ public partial class GameRoot
 			["feel_heal_no_hit_fx_ok"] = healNoFxOk,
 			["feel_monster_death_burst_ok"] = burstOk && burstEndOk,
 			["feel_dawn_drops_ok"] = dawnDropOk,
+			["feel_sprite_scale_ok"] = spriteScaleOk,
 			["feel_soul_overflow_ok"] = overflowOk && SaveGame.Data.Souls == poolSouls0,
 			["feel_you_died_ok"] = deathOk,
 			["feel_you_died_confirm_ok"] = buttonOk && confirmOk,

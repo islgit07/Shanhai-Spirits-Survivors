@@ -532,9 +532,9 @@ check("随从第2块：spirit_pet.tscn 引用 pet.png + SpiritPet.cs，随从由
       and "pet.png" in pet_cs and "partial class SpiritPet : CharacterBody2D" in pet_cs
       and "GD.Load<PackedScene>" in select_cs and "Instantiate<SpiritPet>()" in select_cs
       and "SpiritPetScenePath" in spirit_root and "Instantiate<SpiritPet>()" in group_cs)
-check("随从第2块：SpiritPet.Setup 套身份色 Tint 并按 pet.png 像素等比缩放（不拉伸）",
+check("随从第2块：SpiritPet.Setup 套身份色 Tint 并按 pet.png 像素等比缩放（不拉伸；世界里的大小写在场景里，界面卡片才按像素算）",
       "_sprite.Modulate = tint" in pet_cs and "def.Tint" in pet_cs
-      and "uniform" in pet_cs and "_worldHeight" in pet_cs
+      and "uniform" in pet_cs and 'scale = Vector2(0.001969, 0.001969)' in pet_scene
       and "displayHeight" in pet_cs and "AppliedTint" in pet_cs
       and "TexturePath" in pet_cs)
 check("随从第2块：SpiritSelect 从目录动态生成卡（加随从零代码）+ 写 SceneTree meta 选中",
@@ -971,19 +971,23 @@ check("YOU DIED：死亡不再定时自动跳走——压暗 + 暂停 + 晚 Deat
       and "ProcessMode = ProcessModeEnum.Always" in feel_cs and "Tween.TweenPauseMode.Process" in feel_cs
       and "_deathButton.GrabFocus();" in feel_cs
       and "GetTree().Paused = false;\n\t\tif (SkipSceneChangeForSmoke) return;\n\t\tGetTree().ChangeSceneToFile(StartScenePath);" in feel_cs)
-check("手感：--feel-smoke 十六条断言（预警×4 / 宝箱×2 / 篝火提示×2 / 受击×2 / 死亡粒子 / 天亮掉落 / 魂魄池满 / YOU DIED×2）",
+check("手感：--feel-smoke 十七条断言（预警×4 / 宝箱×2 / 篝火提示×2 / 受击×2 / 死亡粒子 / 天亮掉落 / 魂魄池满 / YOU DIED×2）",
       "FEEL_SMOKE_JSON_BEGIN" in feel_cs and 'SmokeFlags.Has("--feel-smoke")' in root_cs
       and all(k in feel_cs for k in ("feel_spawn_warn_ok", "feel_spawn_warn_blinks_ok", "feel_spawn_after_warn_ok",
                                      "feel_spawn_warn_cancel_ok", "feel_chest_heals_ok", "feel_chest_full_hp_gives_souls_ok",
                                      "feel_campfire_prompt_ok", "feel_campfire_prompt_pad_ok", "feel_campfire_prompt_far_ok",
                                      "feel_player_hit_fx_ok", "feel_heal_no_hit_fx_ok", "feel_monster_death_burst_ok",
-                                     "feel_dawn_drops_ok", "feel_soul_overflow_ok",
+                                     "feel_dawn_drops_ok", "feel_soul_overflow_ok", "feel_sprite_scale_ok",
                                      "feel_you_died_ok", "feel_you_died_confirm_ok")))
 check("魂魄不掉落丢失：地上魂魄满了就并入最早的一枚（价值 +1），拾取按价值入账；不再有「池耗尽、丢弃」",
       "_groundOrder[0].AddValue(GameDefs.SoulPickupValue);" in soulfield_cs
       and "_groundOrder.Add(soul);" in soulfield_cs and "_groundOrder.Remove(soul);" in soulfield_cs
       and "public void AddValue(int amount)" in soulpick_cs and "SaveGame.AddSouls(Value);" in soulpick_cs
       and "Value = GameDefs.SoulPickupValue;" in soulpick_cs)
+check("贴图大小以场景为准：怪 / 随从的缩小写在 .tscn 的 Sprite2D.scale 里（编辑器里看到的就是游戏里的大小，碰撞体可以直接围着画），代码不再按贴图尺寸缩放",
+      'scale = Vector2(0.001758, 0.001758)' in monster_tscn and 'scale = Vector2(0.001969, 0.001969)' in pet_scene
+      and "MonsterSize.Y /" not in monster_cs and "_baseSpriteScale = _sprite.Scale;" in monster_cs
+      and "_worldHeight" not in pet_cs and "tex != null && displayHeight > 0f" in pet_cs)
 check("怪的碰撞圆以场景文件为准：Monster 从 monster_shambler.tscn 读半径，刷怪避让与夹边界跟着走（编辑器里调了就生效）",
       "public static float BodyRadius" in monster_cs and "case CircleShape2D circle:" in monster_cs
       and "case CapsuleShape2D capsule:" in monster_cs

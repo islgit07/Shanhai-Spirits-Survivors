@@ -76,6 +76,9 @@ public partial class Master : CharacterBody2D, IZoneTarget
 		EmitSignal(SignalName.HealthChanged, Hp);
 	}
 
+	/// <summary>是否处于受击无敌窗口内（冒烟在窗口外才能 reliably 再扣一次血）。</summary>
+	public bool Invulnerable => _invulnTimer > 0f;
+
 	/// <summary>冒烟专用：让主角受一次伤（走正常受伤流程：扣血、无敌帧、受击特效）。无头环境没有怪能稳定撞到。</summary>
 	public void HurtForSmoke(int amount) => TakeDamage(amount);
 

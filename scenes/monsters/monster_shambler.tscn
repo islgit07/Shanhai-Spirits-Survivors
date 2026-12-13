@@ -23,6 +23,7 @@ shape = SubResource("CapsuleShape2D_2mbdi")
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=1161642698]
 texture = ExtResource("2_tex")
 offset = Vector2(0, -256)
+scale = Vector2(0.001758, 0.001758)
 
 [node name="Touch" type="Area2D" parent="." unique_id=1584154207]
 collision_layer = 0

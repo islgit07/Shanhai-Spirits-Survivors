@@ -18,7 +18,6 @@ public partial class SpiritPet : CharacterBody2D
     public const string PetArtPath = "res://assets/art/pet.png";
 
     [ExportGroup("外观")]
-    [Export] private float _worldHeight = 1.0f;   // 世界内的目标高度（单位），宽度按贴图长宽比等比缩放
 
     private Sprite2D _sprite = null!;
 
@@ -49,7 +48,7 @@ public partial class SpiritPet : CharacterBody2D
     /// <summary>
     /// 本命配置：套身份色 Tint，并按 pet.png 像素尺寸等比缩放到指定高度。
     /// def 为只读共享资源，此处只读它的 Tint / Id，不写回。
-    /// displayHeight &gt; 0 时覆盖 _worldHeight——选择界面卡片用像素高度（UI 无相机缩放），
+    /// displayHeight &gt; 0 时（界面卡片用）——选择界面卡片用像素高度（UI 无相机缩放），
     /// 游戏内实例用默认世界高度（1 单位）。两种场景复用同一个 .tscn 实体。
     /// </summary>
     public void Setup(SpiritDef def, float displayHeight = -1f)
@@ -88,12 +87,12 @@ public partial class SpiritPet : CharacterBody2D
         if (_sprite == null) _sprite = GetNode<Sprite2D>("Sprite2D");
         _sprite.Modulate = tint;
 
+        // 世界里的随从：大小以场景为准（spirit_pet.tscn 的 Sprite2D.scale，高 1 格），编辑器里看到的就是游戏里的大小。
+        // 只有界面卡片（displayHeight > 0，没有相机缩放）才在这里按像素高度算。
         var tex = _sprite.Texture;
-        if (tex != null)
+        if (tex != null && displayHeight > 0f)
         {
-            float h = Mathf.Max(1f, tex.GetHeight());
-            float target = displayHeight > 0f ? displayHeight : _worldHeight;
-            float uniform = target / h;
+            float uniform = displayHeight / Mathf.Max(1f, tex.GetHeight());
             _sprite.Scale = new Vector2(uniform, uniform);   // 等比：pet.png 是 512×508，不会拉伸变形
         }
     }

@@ -20,6 +20,7 @@ shape = SubResource("CapsuleShape2D_pet")
 [node name="Sprite2D" type="Sprite2D" parent="."]
 offset = Vector2(0, -254)
 texture = ExtResource("2_tex")
+scale = Vector2(0.001969, 0.001969)
 
 [node name="Follow" type="Node" parent="."]
 script = ExtResource("3_follow")
