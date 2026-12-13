@@ -140,13 +140,13 @@ check("全部 .cs 配对 .uid", not missing_uid, ",".join(missing_uid))
 # ---------------------------------------------------------------- 4. 输入映射（v0.001 平面：四向移动 + 交互键）
 # project.godot 由 4.8 保存成多行（"key": 值），这里统一去掉冒号后的空白再比对。
 pg_n = pg.replace(": ", ":")
-check("输入映射（6 action：左右上下 WASD + interact=E + pause=ESC/Start；v0.001 跳跃键换成 move_up）",
+check("输入映射（6 action：左右上下 WASD + interact=E + pause=ESC/Start；v0.001 跳跃键换成 move_up；ui_accept 键盘三键用于手柄补丁前的键盘确认）",
       all(x in pg_n for x in ("move_left={", "move_right={", "move_down={", "move_up={", "interact={", "pause={"))
       and "jump={" not in pg_n
       and all(x in pg_n for x in ('"physical_keycode":65', '"physical_keycode":68', '"physical_keycode":83',
                                   '"physical_keycode":87', '"physical_keycode":69'))
-      and '"physical_keycode":32' not in pg_n            # 空格（旧跳跃键）已解绑
-      and pg_n.count('"physical_keycode"') == 6
+      and '"physical_keycode":32' not in pg_n            # 空格（旧跳跃键）已解绑，ui_accept 的 Space 用 keycode=32 不算
+      and pg_n.count('"physical_keycode"') == 9          # 6 gameplay + 3 ui_accept(Enter/KP/Space)
       and pg_n.count('"keycode":4194305') == 1)   # pause 的 ESC 是功能键码
 
 
@@ -166,9 +166,16 @@ check("手柄映射：下/上 = 十字键 12/11 + 左摇杆 axis1 ±1（v0.001 �
 check("手柄映射：每个 action 的事件数（四向各 3 个：键盘 + 十字键 + 摇杆；交互 2 个：E + 手柄 A）",
       all(_ev[n].count("Object(InputEvent") == 3 for n in _ev)
       and _action_events("interact").count("Object(InputEvent") == 2)
-check("手柄映射：事件类型为 Godot 4 joypad button / motion（移动 4 键 4 轴 + 交互 A + 暂停 Start + 菜单四向 4 键 4 轴）",
-      pg_n.count("Object(InputEventJoypadButton") == 10
+check("手柄映射：事件类型为 Godot 4 joypad button / motion（移动 4 键 4 轴 + 交互 A + 暂停 Start + 菜单四向 4 键 4 轴 + UI 确认/返回 A/B）",
+      pg_n.count("Object(InputEventJoypadButton") == 12
       and pg_n.count("Object(InputEventJoypadMotion") == 8)
+check("手柄 UI 确认：ui_accept 显式含手柄 A（button 0）+ 键盘 Enter/KP/Space，按钮/卡片才能用手柄选中（v0.0012 手柄补丁）",
+      '"button_index":0' in _action_events("ui_accept")
+      and pg_n.count('"keycode":4194309') == 1   # Enter
+      and '"keycode":4194310' in _action_events("ui_accept")   # KP_Enter
+      and '"keycode":32' in _action_events("ui_accept"))       # Space
+check("手柄 UI 返回：ui_cancel 显式含手柄 B（button 1），菜单返回/取消可用手柄",
+      '"button_index":1' in _action_events("ui_cancel"))
 
 # ---------------------------------------------------------------- PLANE-001 俯视平面世界（v0.001 大改）
 defs = cs("core/GameDefs.cs")   # 数值唯一来源
