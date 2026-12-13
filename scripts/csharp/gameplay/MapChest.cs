@@ -3,14 +3,21 @@ using Godot;
 namespace ShanhaiSpiritsSurvivors;
 
 /// <summary>
-/// @trace PLANE-002 地图宝箱（v0.0011）：不挡路的 Area2D，玩家走过去自动开启，得 ChestSouls 魂魄
-/// （SaveGame.AddSouls，和捡魂魄是同一份货币）；怪踩不到。一局每个宝箱只能开一次。
-/// 实例由 PlaneField 对象池管理，正常游玩零 Instantiate / QueueFree。
+/// @trace PLANE-002 地图宝箱（v0.0011）：不挡路的 Area2D，玩家走过去自动开启。
+/// FEEL-001（v0.0012）：随机给魂魄（= 金币）或回血。一局每个宝箱只能开一次。
+/// 外观与感应圆在场景 scenes/gameplay/map_chest.tscn 里（编辑器可调）；实例由 PlaneField 对象池管理，
+/// 正常游玩零 Instantiate / QueueFree。
 /// </summary>
 public partial class MapChest : Area2D
 {
     private Sprite2D _sprite = null!;
-    private Vector2 _baseScale = Vector2.One;   // ArtBank 归一化后的基准缩放（开箱反馈会改，激活时还原）
+    private Vector2 _baseScale = Vector2.One;   // 场景里存好的缩放（开箱反馈会改，激活时还原）
+
+    /// <summary>开到回血的概率（其余给魂魄）。平衡类数值：检查器可调。</summary>
+    [Export] public float HealChance { get; set; } = GameDefs.ChestHealChance;
+
+    /// <summary>回血宝箱回几血。平衡类数值：检查器可调。</summary>
+    [Export] public int HealAmount { get; set; } = GameDefs.ChestHealAmount;
 
     /// <summary>这个宝箱是否已被打开（开了就不再感应，等反馈播完回池）。</summary>
     public bool Opened { get; private set; }
@@ -34,13 +41,8 @@ public partial class MapChest : Area2D
 
     public override void _Ready()
     {
-        CollisionLayer = 0;
-        CollisionMask = GameDefs.LayerActor;
-        AddChild(new CollisionShape2D { Shape = new CircleShape2D { Radius = 0.5f } });
-        // 等比缩放到 ChestSize（chest.png 原图很大，必须归一化）
-        _sprite = ArtBank.MakeSprite("chest", GameDefs.ChestSize);
+        _sprite = GetNode<Sprite2D>("Sprite2D");
         _baseScale = _sprite.Scale;
-        AddChild(_sprite);
         BodyEntered += OnBodyEntered;
         Deactivate();
     }
@@ -67,23 +69,20 @@ public partial class MapChest : Area2D
         GlobalPosition = new Vector2(-10000f, -10000f);
     }
 
-    /// <summary>
-    /// FEEL-001：开箱随机给魂魄（= 金币）或回血。抽到回血但主角满血时改给魂魄，不浪费这一箱。
-    /// 回血箱朝绿色放大淡出，魂魄箱朝金色。
-    /// </summary>
+    /// <summary>开箱随机给魂魄（= 金币）或回血。抽到回血但主角满血时改给魂魄，不浪费这一箱。</summary>
     private void OnBodyEntered(Node body)
     {
         if (!IsActive || Opened || body is not Master player) return;
         Opened = true;
         ChestReward reward = _forcedReward
-                             ?? (GD.Randf() < GameDefs.ChestHealChance ? ChestReward.Heal : ChestReward.Souls);
+                             ?? (GD.Randf() < HealChance ? ChestReward.Heal : ChestReward.Souls);
         if (reward == ChestReward.Heal && player.Hp >= GameDefs.MasterMaxHp) reward = ChestReward.Souls;
         LastReward = reward;
         Color tint = reward == ChestReward.Heal ? UiSkin.Jade : UiSkin.Gold;
         if (reward == ChestReward.Heal)
         {
-            player.Heal(GameDefs.ChestHealAmount);
-            GD.Print($"[CHEST] 玩家开启宝箱 +{GameDefs.ChestHealAmount} 生命 hp={player.Hp}");
+            player.Heal(HealAmount);
+            GD.Print($"[CHEST] 玩家开启宝箱 +{HealAmount} 生命 hp={player.Hp}");
         }
         else
         {

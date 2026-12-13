@@ -1,0 +1,157 @@
+[gd_scene load_steps=5 format=3]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
+bg_color = Color(0.13, 0.15, 0.23, 0.94)
+content_margin_left = 10.0
+content_margin_top = 6.0
+content_margin_right = 10.0
+content_margin_bottom = 6.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_keybox"]
+bg_color = Color(0.07, 0.08, 0.13, 0.88)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bar_bg"]
+bg_color = Color(0.07, 0.08, 0.13, 0.9)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bar_fill"]
+bg_color = Color(1, 1, 1, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[node name="Hud" type="CanvasLayer"]
+layer = 1
+
+[node name="Root" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="HurtFlash" type="ColorRect" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.9, 0.12, 0.12, 0.38)
+modulate = Color(1, 1, 1, 0)
+
+[node name="TopLeft" type="VBoxContainer" parent="Root"]
+layout_mode = 0
+offset_left = 14.0
+offset_top = 14.0
+offset_right = 164.0
+offset_bottom = 94.0
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="HpPanel" type="PanelContainer" parent="Root/TopLeft"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="HpLabel" type="Label" parent="Root/TopLeft/HpPanel"]
+layout_mode = 2
+mouse_filter = 2
+text = "生命"
+
+[node name="LevelPanel" type="PanelContainer" parent="Root/TopLeft"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="LevelBox" type="VBoxContainer" parent="Root/TopLeft/LevelPanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="LevelLabel" type="Label" parent="Root/TopLeft/LevelPanel/LevelBox"]
+layout_mode = 2
+mouse_filter = 2
+text = "等级 1"
+
+[node name="XpBar" type="ProgressBar" parent="Root/TopLeft/LevelPanel/LevelBox"]
+custom_minimum_size = Vector2(130, 6)
+layout_mode = 2
+mouse_filter = 2
+modulate = Color(0.55, 0.76, 1, 1)
+theme_override_styles/background = SubResource("StyleBoxFlat_bar_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_bar_fill")
+max_value = 100.0
+show_percentage = false
+
+[node name="PhaseLabel" type="Label" parent="Root"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 46.0
+offset_bottom = 76.0
+mouse_filter = 2
+text = "白天 · 安静"
+horizontal_alignment = 1
+
+[node name="PrayerBar" type="ProgressBar" parent="Root"]
+visible = false
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -100.0
+offset_top = 78.0
+offset_right = 100.0
+offset_bottom = 92.0
+mouse_filter = 2
+modulate = Color(1, 0.84, 0.46, 1)
+theme_override_styles/background = SubResource("StyleBoxFlat_bar_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_bar_fill")
+max_value = 100.0
+show_percentage = false
+
+[node name="WinLabel" type="Label" parent="Root"]
+visible = false
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 250.0
+offset_bottom = 298.0
+mouse_filter = 2
+text = "胜利"
+horizontal_alignment = 1
+
+[node name="PromptRoot" type="Control" parent="Root"]
+visible = false
+layout_mode = 0
+offset_right = 34.0
+offset_bottom = 34.0
+mouse_filter = 2
+
+[node name="KeyBox" type="PanelContainer" parent="Root/PromptRoot"]
+layout_mode = 0
+custom_minimum_size = Vector2(34, 34)
+offset_right = 34.0
+offset_bottom = 34.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_keybox")
+
+[node name="KeyLabel" type="Label" parent="Root/PromptRoot/KeyBox"]
+layout_mode = 2
+mouse_filter = 2
+text = "E"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="HintLabel" type="Label" parent="Root/PromptRoot"]
+layout_mode = 0
+offset_left = -120.0
+offset_top = 38.0
+offset_right = 120.0
+offset_bottom = 60.0
+mouse_filter = 2
+horizontal_alignment = 1

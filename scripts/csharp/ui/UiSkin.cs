@@ -61,21 +61,33 @@ public static class UiSkin
     public static Button MakeButton(string text, int size = 18)
     {
         var b = new Button { Text = text };
-        b.AddThemeFontOverride(FontKey, CjkFont());
-        b.AddThemeFontSizeOverride(FontSizeKey, size);
-        b.AddThemeColorOverride(FontColorKey, Text);
+        StyleButton(b, size);
         return b;
     }
 
-    public static ProgressBar MakeBar(Vector2 pos, Vector2 size, Color tint) => new()
+    /// <summary>给场景里摆好的按钮套统一字体与字号（界面节点在 .tscn 里，这里只上样式）。</summary>
+    public static void StyleButton(Button b, int size = 18)
     {
-        Position = pos,
-        Size = size,
-        MinValue = 0.0,
-        MaxValue = 100.0,
-        ShowPercentage = false,
-        Modulate = tint,
-    };
+        b.AddThemeFontOverride(FontKey, CjkFont());
+        b.AddThemeFontSizeOverride(FontSizeKey, size);
+        b.AddThemeColorOverride(FontColorKey, Text);
+    }
+
+    public static ProgressBar MakeBar(Vector2 pos, Vector2 size, Color tint)
+    {
+        var bar = new ProgressBar { Position = pos, Size = size };
+        StyleBar(bar, tint);
+        return bar;
+    }
+
+    /// <summary>给场景里摆好的进度条套统一口径（0~100、不显示百分比、用 tint 调色）。</summary>
+    public static void StyleBar(ProgressBar bar, Color tint)
+    {
+        bar.MinValue = 0.0;
+        bar.MaxValue = 100.0;
+        bar.ShowPercentage = false;
+        bar.Modulate = tint;
+    }
 
     public static ColorRect MakePanel(Rect2 rect, Color? color = null) => new()
     {

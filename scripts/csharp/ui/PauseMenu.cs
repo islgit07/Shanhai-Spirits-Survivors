@@ -18,6 +18,7 @@ namespace ShanhaiSpiritsSurvivors;
 /// </summary>
 public partial class PauseMenu : CanvasLayer
 {
+    private static readonly StringName PauseAction = new("pause");
     private const string StartScenePath = "res://scenes/StartPage.tscn";
 
     private Control _root = null!;
@@ -132,10 +133,9 @@ public partial class PauseMenu : CanvasLayer
             return;
         }
 
-        // UI 先消费自己的导航键；这里只接漏下来的原生 ESC，以及手柄的 Start 键（FEEL-001 手柄适配）
-        bool esc = @event is InputEventKey key && key.Pressed && !key.Echo && key.Keycode == Key.Escape;
-        bool padStart = @event is InputEventJoypadButton pad && pad.Pressed && pad.ButtonIndex == JoyButton.Start;
-        if (!esc && !padStart)
+        // UI 先消费自己的导航键；这里只接漏下来的 pause（ESC / 手柄 Start）
+        // 「pause」是 Input Map 里的 action（ESC + 手柄 Start，在项目设置里改）：游戏逻辑不认原始按键码
+        if (!@event.IsActionPressed(PauseAction))
             return;
         HandleEscape();
         GetViewport().SetInputAsHandled();
@@ -242,8 +242,8 @@ public partial class PauseMenu : CanvasLayer
         bool escCloseOk = !IsOpen && !GetTree().Paused;
 
         // 真事件过滤：按下开、松开不误触、再按下关（不是只测状态机内部方法）。
-        var escDown = new InputEventKey { Keycode = Key.Escape, Pressed = true };
-        var escUp = new InputEventKey { Keycode = Key.Escape, Pressed = false };
+        var escDown = new InputEventAction { Action = PauseAction, Pressed = true };
+        var escUp = new InputEventAction { Action = PauseAction, Pressed = false };
         _UnhandledInput(escDown);
         bool escEventOpen = IsOpen && GetTree().Paused;
         _UnhandledInput(escUp);

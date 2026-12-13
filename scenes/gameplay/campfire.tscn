@@ -1,0 +1,48 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/csharp/gameplay/Campfire.cs" id="1_campfire"]
+[ext_resource type="Texture2D" path="res://assets/art/block_white.png" id="2_white"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_zone"]
+radius = 2.0
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_flame"]
+direction = Vector3(0, -1, 0)
+spread = 18.0
+initial_velocity_min = 0.4
+initial_velocity_max = 1.1
+gravity = Vector3(0, -90, 0)
+scale_min = 0.003125
+scale_max = 0.0075
+color = Color(1, 0.62, 0.18, 0.9)
+
+[node name="Campfire" type="Node2D"]
+script = ExtResource("1_campfire")
+
+[node name="LogA" type="Sprite2D" parent="."]
+modulate = Color(0.42, 0.27, 0.14, 1)
+rotation = 0.418879
+scale = Vector2(0.0171875, 0.00375)
+texture = ExtResource("2_white")
+
+[node name="LogB" type="Sprite2D" parent="."]
+modulate = Color(0.35, 0.22, 0.12, 1)
+rotation = -0.418879
+scale = Vector2(0.0171875, 0.00375)
+texture = ExtResource("2_white")
+
+[node name="Flame" type="GPUParticles2D" parent="."]
+position = Vector2(0, -0.18)
+emitting = false
+amount = 26
+lifetime = 0.6
+texture = ExtResource("2_white")
+visibility_rect = Rect2(-4, -4, 8, 8)
+process_material = SubResource("ParticleProcessMaterial_flame")
+
+[node name="Zone" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 4
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Zone"]
+shape = SubResource("CircleShape2D_zone")

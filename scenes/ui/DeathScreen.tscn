@@ -1,0 +1,48 @@
+[gd_scene load_steps=2 format=3]
+
+[node name="DeathScreen" type="CanvasLayer"]
+process_mode = 3
+layer = 20
+visible = false
+
+[node name="Root" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 0
+
+[node name="Dim" type="ColorRect" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 0
+color = Color(0, 0, 0, 1)
+modulate = Color(1, 1, 1, 0)
+
+[node name="Column" type="VBoxContainer" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme_override_constants/separation = 36
+alignment = 1
+
+[node name="DeathLabel" type="Label" parent="Root/Column"]
+layout_mode = 2
+mouse_filter = 2
+text = "YOU DIED"
+horizontal_alignment = 1
+modulate = Color(1, 1, 1, 0)
+
+[node name="ButtonCenter" type="CenterContainer" parent="Root/Column"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="DeathButton" type="Button" parent="Root/Column/ButtonCenter"]
+visible = false
+custom_minimum_size = Vector2(280, 56)
+layout_mode = 2
+text = "确认 · 返回主页"

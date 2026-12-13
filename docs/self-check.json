@@ -129,9 +129,9 @@
       "detail": ""
     },
     {
-      "name": "C# 脚本数量 = 42",
+      "name": "C# 脚本数量 = 43",
       "ok": true,
-      "detail": "42 个"
+      "detail": "43 个"
     },
     {
       "name": "零 GDScript",
@@ -144,7 +144,7 @@
       "detail": ""
     },
     {
-      "name": "输入映射（5 action：左右上下 WASD + interact=E；v0.001 跳跃键换成 move_up）",
+      "name": "输入映射（6 action：左右上下 WASD + interact=E + pause=ESC/Start；v0.001 跳跃键换成 move_up）",
       "ok": true,
       "detail": ""
     },
@@ -164,7 +164,7 @@
       "detail": ""
     },
     {
-      "name": "手柄映射：事件类型为 Godot 4 joypad button / motion（移动 4 键 4 轴 + 交互 A + 菜单四向 4 键 4 轴）",
+      "name": "手柄映射：事件类型为 Godot 4 joypad button / motion（移动 4 键 4 轴 + 交互 A + 暂停 Start + 菜单四向 4 键 4 轴）",
       "ok": true,
       "detail": ""
     },
@@ -304,7 +304,7 @@
       "detail": ""
     },
     {
-      "name": "地图内容：效果区外观程序化零 PNG（_Draw 画圆 / 圆环 / 荆棘星形 / 疾风带矩形加箭头）",
+      "name": "地图内容：效果区外观程序化零 PNG（MapZoneVisual._Draw 画圆 / 圆环 / 荆棘星形 / 疾风带矩形加箭头；颜色是导出属性）",
       "ok": true,
       "detail": ""
     },
@@ -364,7 +364,7 @@
       "detail": ""
     },
     {
-      "name": "怪物系统：HP HUD（♥/♡ 文本 + HealthChanged 重绘）",
+      "name": "怪物系统：HP HUD（♥/♡ 文本 + HealthChanged 重绘；节点在 Hud.tscn，脚本只取引用不 new）",
       "ok": true,
       "detail": ""
     },
@@ -419,7 +419,7 @@
       "detail": ""
     },
     {
-      "name": "昼夜波次：篝火视觉程序化零 PNG（木堆 ArtBank 方块 + 火焰 CpuParticles2D 点燃才发射）",
+      "name": "昼夜波次：篝火外观在场景 campfire.tscn 里（木堆 Sprite2D + GPU 火焰粒子，点燃才发射）；脚本零 PNG、不 new 节点",
       "ok": true,
       "detail": ""
     },
@@ -439,7 +439,7 @@
       "detail": ""
     },
     {
-      "name": "昼夜波次：HUD（顶部昼夜状态文本缓存去重 + 祈祷进度条）",
+      "name": "昼夜波次：HUD（顶部昼夜状态文本缓存去重 + 祈祷进度条；节点在 Hud.tscn，_Process 里不拼字符串）",
       "ok": true,
       "detail": ""
     },
@@ -869,7 +869,7 @@
       "detail": ""
     },
     {
-      "name": "暂停菜单：ESC（v0.0012 起含手柄 Start）走 _UnhandledInput 原生输入，不改 Input Map / 不抢 UI 导航",
+      "name": "暂停菜单：pause action（Input Map：ESC + 手柄 Start）走 _UnhandledInput，不抢 UI 导航；游戏逻辑不认原始按键码",
       "ok": true,
       "detail": ""
     },
@@ -979,7 +979,7 @@
       "detail": ""
     },
     {
-      "name": "局内等级：临时 HUD 在血条下方（血条面板 y=14 高 34 → 等级面板 y=52），只在经验变化时重绘",
+      "name": "局内等级：HUD 节点在 Hud.tscn 的血条下方（TopLeft 竖排容器：HpPanel → LevelPanel），只在经验变化时重绘",
       "ok": true,
       "detail": ""
     },
@@ -1004,7 +1004,7 @@
       "detail": ""
     },
     {
-      "name": "刷怪预警：波次刷怪一律走 SpawnWarned（先出叉，MonsterSpawnWarnTime 秒后才生成）",
+      "name": "刷怪预警：波次刷怪一律走 SpawnWarned（先出叉，SpawnWarnTime 秒后才生成；默认值取 GameDefs，检查器可调）",
       "ok": true,
       "detail": ""
     },
@@ -1014,12 +1014,12 @@
       "detail": ""
     },
     {
-      "name": "刷怪预警：预警叉对象池化（启动期建、与怪池等量），闪烁只改 Modulate，外观程序化零 PNG",
+      "name": "刷怪预警：预警叉来自场景 spawn_marker.tscn、启动期按怪池等量实例化，闪烁只改 Modulate，外观程序化零 PNG",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "宝箱：随机给魂魄或回血，满血开到回血改给魂魄；仍只有玩家能开",
+      "name": "宝箱：随机给魂魄或回血（概率 / 回血量是导出属性，默认值取 GameDefs），满血开到回血改给魂魄；仍只有玩家能开",
       "ok": true,
       "detail": ""
     },
@@ -1039,12 +1039,12 @@
       "detail": ""
     },
     {
-      "name": "怪物死亡特效：每只怪自带一次性粒子发射器（随池复用），死亡瞬间 Restart，复活时停",
+      "name": "怪物死亡特效：一次性 GPU 粒子发射器写在 monster_shambler.tscn 的 DeathBurst 节点（随池复用，编辑器可调），死亡瞬间 Restart，复活时停",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "YOU DIED：死亡不再定时自动跳走——压暗 + 暂停 + 晚 DeathRestartDelay 秒出现确认按钮并拿焦点，确认后解除暂停回开始页",
+      "name": "YOU DIED：死亡不再定时自动跳走——压暗 + 暂停 + 晚 DeathConfirmDelay 秒出现确认按钮并拿焦点，确认后解除暂停回开始页（界面在 DeathScreen.tscn）",
       "ok": true,
       "detail": ""
     },
@@ -1070,6 +1070,56 @@
     },
     {
       "name": "冒烟适配：会杀怪的冒烟（怪物 / 夜晚 / 地图 / 手感）都关掉升级弹窗；地图冒烟固定宝箱给魂魄",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "编辑器可操作：可视节点所在的六个场景文件齐全（篝火 / 效果区 / 宝箱 / 预警叉 / HUD / YOU DIED）；用户 2026-12-13 选定「分两类」：手感类数值用 [Export] 暴露到检查器；玩法规则类留在 GameDefs；可视节点放进场景文件",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "编辑器可操作：Main.tscn 实例化 campfire.tscn / Hud.tscn / DeathScreen.tscn，篝火的按键提示用节点引用指到 HUD",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "编辑器可操作：效果区 / 宝箱 / 预警叉从各自的场景实例化进对象池（加载期 Instantiate，游玩中零生成）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "编辑器可操作：界面与粒子不再在代码里 new（Label / Button / ColorRect / PanelContainer / 粒子发射器 / 篝火感应区）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "编辑器可操作：手感类数值是 [Export] 属性且默认值取 GameDefs（唯一来源不变）——预警时长 / 刷怪距离 / 震屏 / 红闪 / 确认延迟 / 提示偏移 / 闪烁",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "编辑器可操作：玩法规则类数值仍在 GameDefs（血量 / 伤害 / 波次 / 经验曲线 / 存档），没有变成导出属性",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "编辑器可操作：HUD 用容器与锚点排版（Root 全屏锚点；左上竖排容器装血条与等级；顶部居中锚点装昼夜文案），不再逐个写死像素坐标",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "编辑器可操作：HUD 上的界面节点都不挡鼠标，YOU DIED 的压暗层挡鼠标（防误点到底下的游戏）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "编辑器可操作：全局引用有始有终——GameRoot.Instance 离开场景树时置空，不再指向已释放的节点",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "对象池：MonsterField.Release 有「已回池就不再收」的防护（淡出结束的定时器晚到一步时，不会把刚复用的实例收走）",
       "ok": true,
       "detail": ""
     }

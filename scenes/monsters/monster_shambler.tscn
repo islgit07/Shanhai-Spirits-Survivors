@@ -2,6 +2,15 @@
 
 [ext_resource type="Script" uid="uid://b3651fvua0rp8" path="res://scripts/csharp/gameplay/Monster.cs" id="1_monster"]
 [ext_resource type="Texture2D" uid="uid://bb0up261mq05x" path="res://assets/art/enemy_shambler.png" id="2_tex"]
+[ext_resource type="Texture2D" path="res://assets/art/block_white.png" id="3_white"]
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_burst"]
+spread = 180.0
+initial_velocity_min = 1.6
+initial_velocity_max = 3.6
+scale_min = 0.004375
+scale_max = 0.009375
+color = Color(0.62, 0.94, 1, 0.95)
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_2mbdi"]
 radius = 0.22
@@ -32,3 +41,13 @@ collision_mask = 4
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Touch" unique_id=1965427697]
 position = Vector2(0, -0.3)
 shape = SubResource("CapsuleShape2D_6qfnk")
+
+[node name="DeathBurst" type="GPUParticles2D" parent="."]
+emitting = false
+amount = 10
+lifetime = 0.35
+one_shot = true
+explosiveness = 1.0
+texture = ExtResource("3_white")
+visibility_rect = Rect2(-4, -4, 8, 8)
+process_material = SubResource("ParticleProcessMaterial_burst")

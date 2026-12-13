@@ -23,10 +23,8 @@ public partial class Master : CharacterBody2D, IZoneTarget
 	public override void _Ready()
 	{
 		AddToGroup(GameDefs.MasterGroup);
-		// layer = Actor：怪物 Touch / 魂魄拾取 / 篝火感应区都按这一位识别角色；
-		// mask = 障碍 + 怪物（主角会被怪顶住）；不含 LayerSpirit——随从永远不挡路。
-		CollisionLayer = GameDefs.LayerActor;
-		CollisionMask = GameDefs.LayerSolid | GameDefs.LayerActor;
+		// 碰撞层写在场景 Player.tscn 里（layer = Actor；mask = 障碍 + 怪物，不含 LayerSpirit——随从永远不挡路），
+		// 这样编辑器里显示的与运行时一致，可直接在检查器里改。
 		MotionMode = MotionModeEnum.Floating;
 		// Visual 在 Player.tscn 里摆（Sprite2D ← 贴图在编辑器里拖 PNG 替换）
 		_sprite = GetNodeOrNull<Sprite2D>("Visual");

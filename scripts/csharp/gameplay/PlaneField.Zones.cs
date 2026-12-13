@@ -28,17 +28,26 @@ public partial class PlaneField
     /// <summary>本张图摆出来的宝箱数量。</summary>
     public int ChestTotal { get; private set; }
 
+    /// <summary>效果区与宝箱的场景文件（节点 / 碰撞 / 外观都在里面，编辑器可调）。</summary>
+    private const string ZoneScenePath = "res://scenes/gameplay/map_zone.tscn";
+    private const string ChestScenePath = "res://scenes/gameplay/map_chest.tscn";
+
+    /// <summary>启动期把池建满（加载期 Instantiate，游玩中不再生成）。</summary>
     private void EnsureZonePools()
     {
+        var zoneScene = GD.Load<PackedScene>(ZoneScenePath);
+        var chestScene = GD.Load<PackedScene>(ChestScenePath);
         for (int i = 0; i < ZonePoolSize; i++)
         {
-            var zone = new MapZone();
+            var zone = zoneScene.Instantiate<MapZone>();
+            zone.Name = $"Zone_{i}";
             AddChild(zone);
             _zones.Add(zone);
         }
         for (int i = 0; i < GameDefs.ChestCountMax; i++)
         {
-            var chest = new MapChest();
+            var chest = chestScene.Instantiate<MapChest>();
+            chest.Name = $"Chest_{i}";
             AddChild(chest);
             _chests.Add(chest);
         }

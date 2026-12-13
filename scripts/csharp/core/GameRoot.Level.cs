@@ -78,26 +78,21 @@ public partial class GameRoot
 
 	private void DropPendingLevelOffers() => _pendingLevelOffers = 0;
 
-	// ---------------------------------------------------------------- HUD（临时界面：血条下方）
-	private void BuildLevelHud()
+	// ---------------------------------------------------------------- HUD（临时界面：血条下方；节点在 scenes/ui/Hud.tscn）
+	/// <summary>取 HUD 场景里的等级文字与经验条并上样式（版面在场景里调，这里不 new 节点）。</summary>
+	private void BindLevelHud(CanvasLayer hud)
 	{
-		var layer = GetNode<CanvasLayer>("PlayerHud");
-		var back = UiSkin.MakePanel(new Rect2(new Vector2(14f, 52f), new Vector2(150f, 38f)));
-		back.Name = "LevelBack";
-		layer.AddChild(back);
-		_levelLabel = UiSkin.MakeLabel("", 14, UiSkin.Blue);
-		_levelLabel.Name = "LevelText";
-		_levelLabel.Position = new Vector2(24f, 57f);
-		layer.AddChild(_levelLabel);
-		_xpBar = UiSkin.MakeBar(new Vector2(24f, 79f), new Vector2(130f, 6f), UiSkin.Blue);
-		layer.AddChild(_xpBar);
+		_levelLabel = hud.GetNode<Label>("Root/TopLeft/LevelPanel/LevelBox/LevelLabel");
+		UiSkin.StyleLabel(_levelLabel, 14, UiSkin.Blue);
+		_xpBar = hud.GetNode<ProgressBar>("Root/TopLeft/LevelPanel/LevelBox/XpBar");
+		UiSkin.StyleBar(_xpBar, UiSkin.Blue);
 		UpdateLevelHud();
 	}
 
 	/// <summary>刷新等级文字与经验条；文本缓存去重，且只在经验变化时被调用（不进每帧）。</summary>
 	private void UpdateLevelHud()
 	{
-		if (_levelLabel == null) return;   // 开局重置早于 HUD 建立时什么都不做，BuildLevelHud 会补一次
+		if (_levelLabel == null) return;   // 开局重置早于 HUD 绑定时什么都不做，BindLevelHud 会补一次
 		string text = _level.IsMax
 			? $"等级 {_level.Level} · 满级"
 			: $"等级 {_level.Level}   经验 {_level.Xp}/{_level.XpToNext}";

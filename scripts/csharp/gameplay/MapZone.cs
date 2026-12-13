@@ -28,7 +28,7 @@ public partial class MapZone : Area2D
 {
     private CollisionShape2D _circle = null!;
     private CollisionShape2D _rect = null!;
-    private ZoneVisual _visual = null!;
+    private MapZoneVisual _visual = null!;
     private readonly List<Node> _inside = new();   // 正在区内的角色（灵泉 / 荆棘计时用；只在进出时增删）
     private float _timer;
     private float _interval;
@@ -44,15 +44,10 @@ public partial class MapZone : Area2D
 
     public override void _Ready()
     {
-        CollisionLayer = 0;
-        CollisionMask = GameDefs.LayerActor;
-        var circleShape = new CircleShape2D { Radius = 1f };
-        _circle = new CollisionShape2D { Shape = circleShape };
-        AddChild(_circle);
-        _rect = new CollisionShape2D { Shape = new RectangleShape2D { Size = Vector2.One } };
-        AddChild(_rect);
-        _visual = new ZoneVisual { ZIndex = -8 };
-        AddChild(_visual);
+        // 节点都在场景 scenes/gameplay/map_zone.tscn 里：圆形感应 / 条形感应（疾风带）/ 外观；碰撞层也写在场景里
+        _circle = GetNode<CollisionShape2D>("Circle");
+        _rect = GetNode<CollisionShape2D>("Rect");
+        _visual = GetNode<MapZoneVisual>("Visual");
         BodyEntered += OnEntered;
         BodyExited += OnExited;
         Deactivate();
@@ -155,59 +150,5 @@ public partial class MapZone : Area2D
         if (body is IZoneTarget target) target.ApplyZone(Kind, WindDir, false);
         _inside.Remove(body);
         if (_inside.Count == 0) SetPhysicsProcess(false);
-    }
-
-    /// <summary>效果区外观：一次性 _Draw（圆 / 圆环 / 荆棘星形 / 疾风带矩形加箭头），零贴图。</summary>
-    private sealed partial class ZoneVisual : Node2D
-    {
-        private ZoneKind _kind;
-        private float _radius;
-        private float _length;
-        private float _angle;
-
-        public void Setup(ZoneKind kind, float radius, float length, float angle)
-        {
-            _kind = kind;
-            _radius = radius;
-            _length = length;
-            _angle = angle;
-            QueueRedraw();
-        }
-
-        public override void _Draw()
-        {
-            switch (_kind)
-            {
-                case ZoneKind.Mud:
-                    DrawCircle(Vector2.Zero, _radius, GameDefs.ZoneMudTint);
-                    break;
-                case ZoneKind.Spring:
-                    DrawCircle(Vector2.Zero, _radius, GameDefs.ZoneSpringTint);
-                    DrawArc(Vector2.Zero, _radius * 0.65f, 0f, Mathf.Tau, 32, new Color(1f, 1f, 1f, 0.45f), 0.08f);
-                    break;
-                case ZoneKind.Thorns:
-                {
-                    // 14 根尖刺的星形
-                    var points = new Vector2[28];
-                    for (int i = 0; i < points.Length; i++)
-                        points[i] = Vector2.FromAngle(Mathf.Tau * i / points.Length) * (i % 2 == 0 ? _radius : _radius * 0.55f);
-                    DrawColoredPolygon(points, GameDefs.ZoneThornsTint);
-                    break;
-                }
-                case ZoneKind.Wind:
-                {
-                    DrawSetTransform(Vector2.Zero, _angle, Vector2.One);
-                    DrawRect(new Rect2(-_length * 0.5f, -_radius, _length, _radius * 2f), GameDefs.ZoneWindTint);
-                    var arrow = new Color(1f, 1f, 1f, 0.55f);
-                    for (int k = -1; k <= 1; k++)
-                    {
-                        float x = k * _length * 0.3f;
-                        DrawLine(new Vector2(x - 0.4f, -0.5f), new Vector2(x + 0.3f, 0f), arrow, 0.1f);
-                        DrawLine(new Vector2(x - 0.4f, 0.5f), new Vector2(x + 0.3f, 0f), arrow, 0.1f);
-                    }
-                    break;
-                }
-            }
-        }
     }
 }

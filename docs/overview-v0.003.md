@@ -74,7 +74,7 @@ v0.0012：怪出现前落点先闪红色预警叉；宝箱随机给魂魄或回�
 | `ui/CompanionOffer.cs` | 198 | 三选一弹窗：领取 / 合成，`--offer-smoke` 六条断言 |
 | `ui/CompanionHud.cs` | 35 | 调试 HUD：模拟升级按钮 + 刷一只怪按钮 |
 | `tools/CSharpToolchainProbe.cs` | — | C# / Godot 运行时探针 `ok=1 engine=<引擎版本串>` |
-| `tools/check_project.py` | — | 离线静态自检，输出 `docs/self-check.json`（214 条） |
+| `tools/check_project.py` | — | 离线静态自检，输出 `docs/self-check.json`（224 条） |
 
 ## 3. 场景结构
 
@@ -189,7 +189,7 @@ v0.0012：怪出现前落点先闪红色预警叉；宝箱随机给魂魄或回�
 
 ## 8. 验证链（`docs/verification-2026-11-15.md`）
 
-`dotnet build`（0 警告 0 错误）→ `tools/check_project.py`（**214/214 PASS**）→ 10 条无头冒烟：
+`dotnet build`（0 警告 0 错误）→ `tools/check_project.py`（**224/224 PASS**）→ 10 条无头冒烟：
 
 | 冒烟 | 断言数 | 覆盖 |
 |---|---:|---|

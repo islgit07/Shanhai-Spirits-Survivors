@@ -13,10 +13,21 @@ namespace ShanhaiSpiritsSurvivors;
 ///   · YOU DIED：血量归零不再定时自动跳走——压暗、显示 YOU DIED、暂停游戏，
 ///     DeathRestartDelay 秒后出现「确认 · 返回主页」按钮，玩家按了才回开始页；
 ///   · --feel-smoke：无头验证本版的手感项（刷怪预警 / 宝箱 / 篝火提示 / 受击特效 / 死亡特效 / YOU DIED）。
-/// 震屏只改 Camera2D.Offset，逐帧零分配；红闪与结算层都是启动期建好的节点，游玩中零 Instantiate。
+/// 震屏只改 Camera2D.Offset，逐帧零分配。红闪在 HUD 场景里、YOU DIED 是独立场景 DeathScreen.tscn（Main.tscn 实例化），
+/// 版面在编辑器里调；手感数值是导出属性（默认值仍取 GameDefs）。
 /// </summary>
 public partial class GameRoot
 {
+	// ---- 手感数值（检查器可调；默认值 = GameDefs 里的唯一来源）
+	/// <summary>受击后震屏持续多久（秒）。</summary>
+	[Export] public float HitShakeTime { get; set; } = GameDefs.PlayerHitShakeTime;
+	/// <summary>受击震屏的最大幅度（格）。</summary>
+	[Export] public float HitShakeStrength { get; set; } = GameDefs.PlayerHitShakeStrength;
+	/// <summary>受击红闪淡出多久（秒）。</summary>
+	[Export] public float HitFlashTime { get; set; } = GameDefs.PlayerHitFlashTime;
+	/// <summary>死亡后多久出现「确认 · 返回主页」按钮（秒）。</summary>
+	[Export] public float DeathConfirmDelay { get; set; } = GameDefs.DeathRestartDelay;
+
 	// ---- 受击特效
 	private ColorRect _hurtFlash = null!;
 	private float _shakeTime;                    // 剩余震动时间（> 0 时相机每帧随机偏移，随时间线性衰减）
@@ -51,60 +62,29 @@ public partial class GameRoot
 	/// <summary>冒烟用：确认后不真的切场景（冒烟还要接着出报告）。</summary>
 	public bool SkipSceneChangeForSmoke { get; set; }
 
-	private void BuildFeelHud()
+	/// <summary>
+	/// 取 HUD 场景里的受击红闪，以及独立的结算层场景 scenes/ui/DeathScreen.tscn（Main.tscn 实例化为 DeathScreen：
+	/// layer 20 盖在暂停菜单之上，整层 Always 以便暂停期间仍能点按钮）。版面与文案在场景里调，这里只取引用、上样式。
+	/// </summary>
+	private void BindFeelHud(CanvasLayer hud)
 	{
-		// 受击红闪：铺满屏幕、不挡鼠标，平时全透明
-		var hud = GetNode<CanvasLayer>("PlayerHud");
-		_hurtFlash = new ColorRect
-		{
-			Name = "HurtFlash",
-			Color = GameDefs.HurtFlashTint,
-			MouseFilter = Control.MouseFilterEnum.Ignore,
-			Modulate = new Color(1f, 1f, 1f, 0f),
-		};
-		_hurtFlash.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-		hud.AddChild(_hurtFlash);
-
-		// YOU DIED 结算层：盖在所有界面之上；暂停期间仍要响应按钮，所以整层 Always
-		_deathLayer = new CanvasLayer { Name = "DeathScreen", Layer = 10, ProcessMode = ProcessModeEnum.Always };
-		AddChild(_deathLayer);
-		_deathDim = new ColorRect
-		{
-			Name = "Dim",
-			Color = Colors.Black,
-			MouseFilter = Control.MouseFilterEnum.Stop,
-			Modulate = new Color(1f, 1f, 1f, 0f),
-		};
-		_deathDim.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-		_deathLayer.AddChild(_deathDim);
-		var column = new VBoxContainer
-		{
-			Alignment = BoxContainer.AlignmentMode.Center,
-			MouseFilter = Control.MouseFilterEnum.Ignore,
-		};
-		column.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-		column.AddThemeConstantOverride("separation", 36);
-		_deathLayer.AddChild(column);
-		_deathLabel = UiSkin.MakeLabel("YOU DIED", 72, UiSkin.Crimson);
-		_deathLabel.HorizontalAlignment = HorizontalAlignment.Center;
-		_deathLabel.Modulate = new Color(1f, 1f, 1f, 0f);
-		column.AddChild(_deathLabel);
-		var buttonCenter = new CenterContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
-		column.AddChild(buttonCenter);
-		_deathButton = UiSkin.MakeButton("确认 · 返回主页", 22);
-		_deathButton.CustomMinimumSize = new Vector2(280f, 56f);
-		_deathButton.Visible = false;
+		_hurtFlash = hud.GetNode<ColorRect>("Root/HurtFlash");
+		_deathLayer = GetNode<CanvasLayer>("DeathScreen");
+		_deathDim = _deathLayer.GetNode<ColorRect>("Root/Dim");
+		_deathLabel = _deathLayer.GetNode<Label>("Root/Column/DeathLabel");
+		UiSkin.StyleLabel(_deathLabel, 72, UiSkin.Crimson);
+		_deathButton = _deathLayer.GetNode<Button>("Root/Column/ButtonCenter/DeathButton");
+		UiSkin.StyleButton(_deathButton, 22);
 		_deathButton.Pressed += ConfirmDeath;
-		buttonCenter.AddChild(_deathButton);
 		_deathLayer.Visible = false;
 	}
 
 	private void PlayHurtFx()
 	{
-		_shakeTime = GameDefs.PlayerHitShakeTime;
+		_shakeTime = HitShakeTime;
 		_hurtFlash.Modulate = Colors.White;
 		var tw = CreateTween();
-		tw.TweenProperty(_hurtFlash, "modulate:a", 0f, GameDefs.PlayerHitFlashTime);
+		tw.TweenProperty(_hurtFlash, "modulate:a", 0f, HitFlashTime);
 	}
 
 	private float Jitter() => (float)(_shakeRandom.NextDouble() * 2.0 - 1.0);   // −1 ~ 1
@@ -120,8 +100,8 @@ public partial class GameRoot
 			_camera.Offset = Vector2.Zero;
 			return;
 		}
-		float k = _shakeTime / GameDefs.PlayerHitShakeTime;
-		_camera.Offset = new Vector2(Jitter(), Jitter()) * (GameDefs.PlayerHitShakeStrength * k);
+		float k = HitShakeTime > 0f ? _shakeTime / HitShakeTime : 0f;
+		_camera.Offset = new Vector2(Jitter(), Jitter()) * (HitShakeStrength * k);
 	}
 
 	private void ShowDeathScreen()
@@ -138,7 +118,7 @@ public partial class GameRoot
 		_deathTween.TweenProperty(_deathDim, "modulate:a", 0.62f, 0.5f);
 		_deathTween.Parallel().TweenProperty(_deathLabel, "modulate:a", 1f, 0.9f);
 		// 按钮晚一点才出现：先看清 YOU DIED，也防止死前还在连按的键直接把结算跳过（场景计时器默认暂停期间照走）
-		tree.CreateTimer(GameDefs.DeathRestartDelay).Timeout += ShowDeathButton;
+		tree.CreateTimer(DeathConfirmDelay).Timeout += ShowDeathButton;
 	}
 
 	private void ShowDeathButton()
@@ -343,7 +323,7 @@ public partial class GameRoot
 		await WaitCalm(player);
 		player.HurtForSmoke(1);
 		bool deathOk = PlayerDiedSeen && DeathScreenShown && tree.Paused && DeathTitleText == "YOU DIED" && !DeathButtonShown;
-		await ToSignal(tree.CreateTimer(GameDefs.DeathRestartDelay + 0.4), SceneTreeTimer.SignalName.Timeout);
+		await ToSignal(tree.CreateTimer(DeathConfirmDelay + 0.4), SceneTreeTimer.SignalName.Timeout);
 		bool buttonOk = DeathButtonShown && _deathButton.HasFocus() && tree.Paused;
 		ConfirmDeath();
 		bool confirmOk = DeathConfirmRequested && !tree.Paused;

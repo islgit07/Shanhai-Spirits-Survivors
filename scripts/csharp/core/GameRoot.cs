@@ -60,6 +60,11 @@ public partial class GameRoot : Node2D
 	private Label _phaseLabel = null!;
 	private ProgressBar _prayerBar = null!;
 	private string _lastPhaseText = "";
+	// 昼夜文案的缓存键：阶段 / 夜数 / 波数 / 篝火是否点燃，任一变了才重新拼字符串（_Process 里不分配）
+	private NightDirector.Phase _lastPhase = (NightDirector.Phase)(-1);
+	private int _lastNight = -1;
+	private int _lastWave = -1;
+	private bool _lastLit;
 	// 魂魄拾取物对象池：怪物死亡原地掉落，玩家走过去捡（SaveGame.AddSouls 同一份货币）。
 	private SoulField _soulField = null!;
 	// 死亡处理：血量归零 → Master 发 Died → 这里弹 YOU DIED，确认后回开始页（冒烟断言锚点；表现见 GameRoot.Feel）。
@@ -103,10 +108,7 @@ public partial class GameRoot : Node2D
 
 		BeginRun(SmokeMode ? SmokeFixedSeed : TimeSeed());
 		_seedLabel = UiSkin.MakeSeedBadge(this, _currentSeed);   // 开发用：常驻显示当前地图种子，便于复现
-		BuildHpHud();   // MONSTER-001：左上角生命显示（HealthChanged 时重绘）
-		BuildNightHud();   // NIGHT-001：顶部昼夜状态 + 祈祷进度
-		BuildLevelHud();   // RUN-LEVEL：血条下方的等级 / 经验
-		BuildFeelHud();    // FEEL-001：受击红闪 + YOU DIED 结算层
+		BindHud();   // 界面节点都摆在 scenes/ui/Hud.tscn 与 DeathScreen.tscn 里（编辑器可调），这里只取引用、上样式
 		GD.Print($"[BOOT] seed_ui=on seed={_currentSeed}");
 
 		GD.Print($"[BOOT] 山海幻灵 v{ProjectSettings.GetSetting("application/config/version", "dev").AsString()} · 开始页 + 最小骨架（平面移动 + 种子障碍地图）");
@@ -189,6 +191,12 @@ public partial class GameRoot : Node2D
 
 	public Vector2 ViewSizeWorld() => GetViewportRect().Size / ZoomValue();
 
+	/// <summary>离开场景树时清掉全局引用（避免别的节点拿着已释放的 GameRoot）。</summary>
+	public override void _ExitTree()
+	{
+		if (Instance == this) Instance = null;
+	}
+
 	public override void _Process(double delta)
 	{
 		if (Player == null || !IsInstanceValid(Player) || _camera == null) return;
@@ -208,38 +216,51 @@ public partial class GameRoot : Node2D
 	public override void _Input(InputEvent @event) => InputDevice.Note(@event);
 
 	// ---------------------------------------------------------------- 昼夜 HUD 与状态切换（NIGHT-001）
-	/// <summary>顶部昼夜状态 + 祈祷进度条（文本缓存去重，避免每帧字符串分配）。</summary>
-	private void BuildNightHud()
+	/// <summary>
+	/// 取 HUD 场景（scenes/ui/Hud.tscn，Main.tscn 里实例化为 Hud）里的节点并上样式。
+	/// 版面、锚点、颜色都在场景里调；这里只负责「拿到引用 + 设字体」，不 new 任何界面节点。
+	/// </summary>
+	private void BindHud()
 	{
-		_phaseLabel = UiSkin.MakeLabel("白天 · 安静", 16, UiSkin.Text);
-		_phaseLabel.Size = new Vector2(1280f, 30f);
-		_phaseLabel.Position = new Vector2(0f, 46f);
-		_phaseLabel.HorizontalAlignment = HorizontalAlignment.Center;
-		GetNode<CanvasLayer>("PlayerHud").AddChild(_phaseLabel);
-		_prayerBar = UiSkin.MakeBar(new Vector2(540f, 78f), new Vector2(200f, 14f), UiSkin.Gold);
-		_prayerBar.Visible = false;
-		GetNode<CanvasLayer>("PlayerHud").AddChild(_prayerBar);
-		_winLabel = UiSkin.MakeLabel($"{GameDefs.NightWaveTotal} 波已坚持下来 · 胜利", 32, UiSkin.Gold);
-		_winLabel.Size = new Vector2(1280f, 48f);
-		_winLabel.Position = new Vector2(0f, 250f);
-		_winLabel.HorizontalAlignment = HorizontalAlignment.Center;
-		_winLabel.Visible = false;
-		GetNode<CanvasLayer>("PlayerHud").AddChild(_winLabel);
+		var hud = GetNode<CanvasLayer>("Hud");
+		_hpLabel = hud.GetNode<Label>("Root/TopLeft/HpPanel/HpLabel");
+		UiSkin.StyleLabel(_hpLabel, 16, UiSkin.Text);
+		_hpLabel.Text = HpHudText(Player!.Hp);
+		_phaseLabel = hud.GetNode<Label>("Root/PhaseLabel");
+		UiSkin.StyleLabel(_phaseLabel, 16, UiSkin.Text);
+		_phaseLabel.Text = "";
+		_prayerBar = hud.GetNode<ProgressBar>("Root/PrayerBar");
+		UiSkin.StyleBar(_prayerBar, UiSkin.Gold);
+		_winLabel = hud.GetNode<Label>("Root/WinLabel");
+		UiSkin.StyleLabel(_winLabel, 32, UiSkin.Gold);
+		_winLabel.Text = $"{GameDefs.NightWaveTotal} 波已坚持下来 · 胜利";
+		BindLevelHud(hud);   // RUN-LEVEL：血条下方的等级 / 经验
+		BindFeelHud(hud);    // FEEL-001：受击红闪 + YOU DIED 结算层
 	}
 
 	private void UpdateNightHud()
 	{
-		string text = _night.Current switch
+		// 先比缓存键（不分配），变了才拼文案
+		var phase = _night.Current;
+		bool lit = _campfire.Lit;
+		if (phase != _lastPhase || _night.Night != _lastNight || _night.Wave != _lastWave || lit != _lastLit)
 		{
-			NightDirector.Phase.Day => _campfire.Lit
-				? "白天 · 安静（篝火旁按 E 点燃下一夜）"
-				: "白天 · 安静（篝火旁按 E 点燃黑夜）",
-			_ => $"黑夜 {_night.Night} · 第 {_night.Wave}/{GameDefs.NightWaveTotal} 波",
-		};
-		if (text != _lastPhaseText)
-		{
-			_phaseLabel.Text = text;
-			_lastPhaseText = text;
+			string text = phase switch
+			{
+				NightDirector.Phase.Day => lit
+					? "白天 · 安静（篝火旁按 E 点燃下一夜）"
+					: "白天 · 安静（篝火旁按 E 点燃黑夜）",
+				_ => $"黑夜 {_night.Night} · 第 {_night.Wave}/{GameDefs.NightWaveTotal} 波",
+			};
+			if (text != _lastPhaseText)
+			{
+				_phaseLabel.Text = text;
+				_lastPhaseText = text;
+			}
+			_lastPhase = phase;
+			_lastNight = _night.Night;
+			_lastWave = _night.Wave;
+			_lastLit = lit;
 		}
 		_prayerBar.Visible = _campfire.HoldActive;
 		if (_campfire.HoldActive) _prayerBar.Value = _campfire.HoldProgress * 100.0;
@@ -287,18 +308,7 @@ public partial class GameRoot : Node2D
 	}
 
 	// ---------------------------------------------------------------- 生命 HUD 与死亡处理（MONSTER-001）
-	/// <summary>左上角生命显示：♥ = 当前血 / ♡ = 已损失血（HealthChanged 时重绘）。</summary>
-	private void BuildHpHud()
-	{
-		var layer = new CanvasLayer { Name = "PlayerHud", Layer = 1 };
-		AddChild(layer);
-		var back = UiSkin.MakePanel(new Rect2(new Vector2(14f, 14f), new Vector2(150f, 34f)));
-		back.Name = "HpBack";
-		layer.AddChild(back);
-		_hpLabel = UiSkin.MakeLabel(HpHudText(Player!.Hp), 16, UiSkin.Text);
-		_hpLabel.Position = new Vector2(24f, 20f);
-		layer.AddChild(_hpLabel);
-	}
+	/// <summary>左上角生命显示：♥ = 当前血 / ♡ = 已损失血（节点在 Hud.tscn；HealthChanged 时重绘）。</summary>
 
 	private static string HpHudText(int hp)
 	{

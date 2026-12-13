@@ -17,6 +17,19 @@ namespace ShanhaiSpiritsSurvivors;
 public partial class MonsterField : Node2D
 {
     private const string MonsterScenePath = "res://scenes/monsters/monster_shambler.tscn";
+    private const string MarkerScenePath = "res://scenes/gameplay/spawn_marker.tscn";
+
+    /// <summary>怪出现前预警叉闪多久（秒）。手感类数值：检查器可调。</summary>
+    [Export] public float SpawnWarnTime { get; set; } = GameDefs.MonsterSpawnWarnTime;
+
+    /// <summary>刷怪圆环离玩家最近的距离（格）。手感类数值：检查器可调。</summary>
+    [Export] public float SpawnMinDist { get; set; } = GameDefs.MonsterSpawnMinDist;
+
+    /// <summary>刷怪圆环离玩家最远的距离（格）。手感类数值：检查器可调。</summary>
+    [Export] public float SpawnMaxDist { get; set; } = GameDefs.MonsterSpawnMaxDist;
+
+    /// <summary>怪的脚底碰撞圆半径（来自怪物场景的碰撞形状）。刷怪落点避让用它。</summary>
+    private float BodyRadius => _pool.Count > 0 ? _pool[0].BodyRadius : GameDefs.MonsterBodyRadius;
 
     private readonly List<Monster> _pool = new();
     private readonly List<Monster> _active = new();
@@ -71,10 +84,12 @@ public partial class MonsterField : Node2D
             _pool.Add(monster);
             monster.Died += () => OnMonsterDied(monster);   // 死亡链路：掉魂魄 + 淡出回池
         }
-        // FEEL-001：预警叉与怪一一对应（每个池位最多挂一个预警），同样启动期建好
+        // FEEL-001：预警叉来自场景 spawn_marker.tscn，与怪一一对应（每个池位最多挂一个预警），同样启动期建好
+        var markerScene = GD.Load<PackedScene>(MarkerScenePath);
         for (int i = 0; i < GameDefs.MonsterPoolSize; i++)
         {
-            var marker = new SpawnMarker { Name = $"Warn_{i}" };
+            var marker = markerScene.Instantiate<SpawnMarker>();
+            marker.Name = $"Warn_{i}";
             AddChild(marker);
             _markers.Add(marker);
         }
@@ -104,7 +119,7 @@ public partial class MonsterField : Node2D
     }
 
     /// <summary>
-    /// 带预警的刷怪（波次系统用）：先在 pos 放一个闪烁的红叉，MonsterSpawnWarnTime 秒后怪才出现。
+    /// 带预警的刷怪（波次系统用）：先在 pos 放一个闪烁的红叉，SpawnWarnTime 秒后怪才出现。
     /// 返回 false = 没有空闲的预警叉（理论上不会：与怪池等量）。
     /// </summary>
     public bool SpawnWarned(Vector2 pos)
@@ -112,7 +127,7 @@ public partial class MonsterField : Node2D
         SpawnMarker? marker = _markers.Find(m => !m.IsActive);
         if (marker == null) return false;
         marker.Activate(pos);
-        _pending.Add((marker, GameDefs.MonsterSpawnWarnTime));
+        _pending.Add((marker, SpawnWarnTime));
         return true;
     }
 
@@ -174,17 +189,18 @@ public partial class MonsterField : Node2D
     /// </summary>
     public Vector2 RingSpot(Vector2 center, float angle)
     {
-        float dist = (float)GD.RandRange(GameDefs.MonsterSpawnMinDist, GameDefs.MonsterSpawnMaxDist);
+        float dist = (float)GD.RandRange(SpawnMinDist, SpawnMaxDist);
         Vector2 pos = GameDefs.ClampToWorld(center + Vector2.FromAngle(angle) * dist, GameDefs.PlaneEdgeMargin);
-        float body = Monster.BodyRadius;   // 跟着场景文件里的碰撞圆走（编辑器里可调）
+        float body = BodyRadius;   // 跟着场景文件里的碰撞圆走（编辑器里可调）
         return _plane != null && !_plane.IsFree(pos, body + 0.2f)
-            ? _plane.FindFreeSpot(center, GameDefs.MonsterSpawnMinDist, body + 0.2f, _spotRng)
+            ? _plane.FindFreeSpot(center, SpawnMinDist, body + 0.2f, _spotRng)
             : pos;
     }
 
     /// <summary>回收一只怪物：隐藏 / 停处理 / 挪到屏外；激活时由 Activate 全量重置状态。</summary>
     public void Release(Monster monster)
     {
+        if (!monster.Active) return;   // 已经回池：淡出结束的定时器可能晚到一步，不能把刚被复用的实例收走
         // 死亡淡出路径在 Died 时已先行移出 Active，此处 Remove 兼容两种来源
         _active.Remove(monster);
         monster.Deactivate();
