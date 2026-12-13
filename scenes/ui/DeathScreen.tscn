@@ -1,5 +1,6 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3]
 
+[ext_resource type="Theme" path="res://scenes/ui/Moon.tres" id="theme_moon"]
 [node name="DeathScreen" type="CanvasLayer"]
 process_mode = 3
 layer = 20
@@ -7,6 +8,7 @@ visible = false
 
 [node name="Root" type="Control" parent="."]
 layout_mode = 3
+theme = ExtResource("theme_moon")
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -18,7 +20,7 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 0
-color = Color(0, 0, 0, 1)
+color = Color(0.047, 0.016, 0.057, 1)
 modulate = Color(1, 1, 1, 0)
 
 [node name="Column" type="VBoxContainer" parent="Root"]
@@ -33,6 +35,8 @@ alignment = 1
 [node name="DeathLabel" type="Label" parent="Root/Column"]
 layout_mode = 2
 mouse_filter = 2
+theme_override_colors/font_shadow_color = Color(0.08, 0.01, 0.04, 1)
+theme_override_constants/shadow_outline_size = 10
 text = "YOU DIED"
 horizontal_alignment = 1
 modulate = Color(1, 1, 1, 0)

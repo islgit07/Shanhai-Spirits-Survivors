@@ -38,11 +38,14 @@ public partial class CompanionOffer : CanvasLayer
                      .GetNode<PanelContainer>("Panel")
                      .GetNode<VBoxContainer>("VBox");
         _cards = _vbox.GetNode<HBoxContainer>("Cards");
+        UiSkin.Reveal(_vbox);
         _cardButtons = new Button[3];
         for (int i = 0; i < _cardButtons.Length; i++)
         {
             int index = i;   // 闭包稳定副本
             _cardButtons[i] = _cards.GetNode<Button>($"Card{i}");
+            UiSkin.StyleButton(_cardButtons[i], 18, 1.04f);
+            UiSkin.Reveal(_cardButtons[i], 0.045 * i);
             _cardButtons[i].FocusMode = Control.FocusModeEnum.All;
             _cardButtons[i].Pressed += () => OnCardPressed(index);
         }

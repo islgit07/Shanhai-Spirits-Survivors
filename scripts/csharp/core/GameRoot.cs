@@ -224,15 +224,16 @@ public partial class GameRoot : Node2D
 	{
 		var hud = GetNode<CanvasLayer>("Hud");
 		_hpLabel = hud.GetNode<Label>("Root/TopLeft/HpPanel/HpLabel");
-		UiSkin.StyleLabel(_hpLabel, 16, UiSkin.Text);
+		UiSkin.StyleLabel(_hpLabel, 18, new Color("ff9892"));
 		_hpLabel.Text = HpHudText(Player!.Hp);
 		_phaseLabel = hud.GetNode<Label>("Root/PhaseLabel");
-		UiSkin.StyleLabel(_phaseLabel, 16, UiSkin.Text);
+		UiSkin.StyleLabel(_phaseLabel, 17, UiSkin.Gold);
 		_phaseLabel.Text = "";
 		_prayerBar = hud.GetNode<ProgressBar>("Root/PrayerBar");
 		UiSkin.StyleBar(_prayerBar, UiSkin.Gold);
 		_winLabel = hud.GetNode<Label>("Root/WinLabel");
 		UiSkin.StyleLabel(_winLabel, 32, UiSkin.Gold);
+		UiSkin.Reveal(_winLabel);
 		_winLabel.Text = $"{GameDefs.NightWaveTotal} 波已坚持下来 · 胜利";
 		BindLevelHud(hud);   // RUN-LEVEL：血条下方的等级 / 经验
 		BindFeelHud(hud);    // FEEL-001：受击红闪 + YOU DIED 结算层

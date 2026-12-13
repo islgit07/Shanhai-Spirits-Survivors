@@ -64,6 +64,11 @@ public partial class PauseMenu : CanvasLayer
         _settingsButton.Pressed += OpenSettings;
         _quitButton.Pressed += QuitToStart;
         _settingsBackButton.Pressed += CloseSettings;
+        foreach (var button in new[] { _resumeButton, _settingsButton, _quitButton, _settingsBackButton })
+            UiSkin.StyleButton(button, 21);
+        UiSkin.Reveal(_panel);
+        UiSkin.Reveal(_settings);
+        UiSkin.Reveal(_menu);
         WireFocus();
 
         _root.Visible = false;
@@ -110,7 +115,15 @@ public partial class PauseMenu : CanvasLayer
                 ? $"{i + 1}  {c!.DisplayName}　等级 {c.Level}　资质 {c.Quality}"
                 : $"{i + 1}  空";
             Label row = UiSkin.MakeLabel(text, 18, tint);
-            row.CustomMinimumSize = new Vector2(0f, 40f);
+            row.CustomMinimumSize = new Vector2(0f, 72f);
+            row.VerticalAlignment = VerticalAlignment.Center;
+            row.AddThemeStyleboxOverride("normal", new StyleBoxFlat
+            {
+                BgColor = filled ? UiSkin.Panel : UiSkin.CardBg,
+                BorderWidthLeft = 3,
+                BorderColor = filled ? UiSkin.Gold : UiSkin.Panel,
+                ContentMarginLeft = 22,
+            });
             row.MouseFilter = Control.MouseFilterEnum.Ignore;
             _rosterRows.AddChild(row);
         }

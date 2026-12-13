@@ -8,7 +8,7 @@ namespace ShanhaiSpiritsSurvivors;
 /// 五个按钮：开始 / 养成 / 设置 / 图鉴 / 退出；设置与图鉴尚未实装，先打日志占位。
 /// 「开始」先进本命选择页 SpiritSelect.tscn，选完再进 Main.tscn；「养成」进升级界面 UpgradeScreen.tscn。
 /// --smoke 时也走这条链（选择页会自动选第一只），整条链路无头可验证。
-/// 节点、焦点链与按键说明在 StartPage.tscn 里摆好，本脚本只负责连信号、跳转与版本号。
+/// 节点在 StartPage.tscn 里摆好，脚本连接焦点、动效、跳转与版本号。
 /// </summary>
 public partial class StartPage : Control
 {
@@ -21,11 +21,12 @@ public partial class StartPage : Control
 
     public override void _Ready()
     {
+        var menu = GetNode<VBoxContainer>("Menu");
         _buttons = new[]
         {
-            GetNode<Button>("Start"), GetNode<Button>("Upgrade"),
-            GetNode<Button>("Setting"), GetNode<Button>("Library"),
-            GetNode<Button>("Exit"),
+            menu.GetNode<Button>("Start"), menu.GetNode<Button>("Upgrade"),
+            menu.GetNode<Button>("Setting"), menu.GetNode<Button>("Library"),
+            menu.GetNode<Button>("Exit"),
         };
 
         _buttons[0].Pressed += OnStart;
@@ -57,7 +58,29 @@ public partial class StartPage : Control
             return;
         }
 
+        UiSkin.Reveal(GetNode<Label>("Title"));
+        for (int i = 0; i < n; i++)
+        {
+            UiSkin.StyleButton(_buttons[i], 28, 1.05f);
+            UiSkin.Reveal(_buttons[i], 0.045 * i);
+        }
         _buttons[0].GrabFocus();
+
+        var motes = GetNode<GpuParticles2D>("Fireflies");
+        if (UiSkin.ReducedMotion)
+        {
+            motes.Visible = false;
+            motes.Emitting = false;
+            return;
+        }
+        void PlaceMotes() => motes.Position = Size * new Vector2(0.54f, 0.7f);
+        Resized += PlaceMotes;
+        PlaceMotes();
+        var moon = GetNode<TextureRect>("Moon");
+        moon.OffsetTransformEnabled = true;
+        moon.OffsetTransformPivotRatio = new Vector2(0.6f, 0.55f);
+        moon.CreateTween().SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.Out)
+            .TweenProperty(moon, "offset_transform_scale", Vector2.One * 1.035f, 8.0);
     }
 
     private static bool IsSmokeRequested() => SmokeFlags.Has("--smoke");

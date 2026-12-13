@@ -11,8 +11,12 @@ public partial class CompanionHud : CanvasLayer
 {
     public override void _Ready()
     {
-        GetNode<Button>("HudRoot/OfferButton").Pressed += OnOfferPressed;
-        GetNode<Button>("HudRoot/MonsterButton").Pressed += OnSpawnMonsterPressed;
+        var offer = GetNode<Button>("HudRoot/OfferButton");
+        var monster = GetNode<Button>("HudRoot/MonsterButton");
+        UiSkin.StyleButton(offer, 15);
+        UiSkin.StyleButton(monster, 15);
+        offer.Pressed += OnOfferPressed;
+        monster.Pressed += OnSpawnMonsterPressed;
     }
 
     private void OnSpawnMonsterPressed()

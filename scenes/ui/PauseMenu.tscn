@@ -1,25 +1,7 @@
 [gd_scene format=3 uid="uid://bpausemenu001"]
 
+[ext_resource type="Theme" path="res://scenes/ui/Moon.tres" id="theme_moon"]
 [ext_resource type="Script" path="res://scripts/csharp/ui/PauseMenu.cs" id="1_pause"]
-
-[sub_resource type="SystemFont" id="SystemFont_cjk"]
-font_names = PackedStringArray("Microsoft YaHei", "Microsoft YaHei UI", "Noto Sans CJK SC", "SimHei", "sans-serif")
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
-bg_color = Color(0.09, 0.1, 0.16, 0.96)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(1, 0.84, 0.46, 0.8)
-corner_radius_top_left = 10
-corner_radius_top_right = 10
-corner_radius_bottom_right = 10
-corner_radius_bottom_left = 10
-content_margin_left = 24.0
-content_margin_top = 20.0
-content_margin_right = 24.0
-content_margin_bottom = 20.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_roster"]
 bg_color = Color(0.06, 0.07, 0.12, 0.9)
@@ -32,8 +14,8 @@ corner_radius_top_left = 8
 corner_radius_top_right = 8
 corner_radius_bottom_right = 8
 corner_radius_bottom_left = 8
-content_margin_left = 18.0
-content_margin_top = 14.0
+content_margin_left = 26.0
+content_margin_top = 24.0
 content_margin_right = 18.0
 content_margin_bottom = 14.0
 
@@ -44,13 +26,13 @@ script = ExtResource("1_pause")
 
 [node name="PauseRoot" type="Control" parent="."]
 layout_mode = 3
+theme = ExtResource("theme_moon")
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 visible = false
-theme_override_fonts/font = SubResource("SystemFont_cjk")
 
 [node name="Dim" type="ColorRect" parent="PauseRoot"]
 layout_mode = 1
@@ -79,16 +61,16 @@ custom_minimum_size = Vector2(640, 360)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
-theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
 
 [node name="VBox" type="VBoxContainer" parent="PauseRoot/Center/Panel"]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_constants/separation = 14
+theme_override_constants/separation = 22
 
 [node name="Title" type="Label" parent="PauseRoot/Center/Panel/VBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 30
+theme_type_variation = &"MoonTitle"
+theme_override_font_sizes/font_size = 36
 text = "已暂停"
 horizontal_alignment = 1
 
@@ -102,26 +84,26 @@ custom_minimum_size = Vector2(240, 0)
 layout_mode = 2
 size_flags_horizontal = 0
 size_flags_vertical = 3
-theme_override_constants/separation = 10
+theme_override_constants/separation = 16
 
 [node name="Menu" type="VBoxContainer" parent="PauseRoot/Center/Panel/VBox/Columns/Left"]
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 16
 
 [node name="ResumeButton" type="Button" parent="PauseRoot/Center/Panel/VBox/Columns/Left/Menu"]
-custom_minimum_size = Vector2(220, 48)
+custom_minimum_size = Vector2(220, 56)
 layout_mode = 2
 focus_mode = 2
 text = "继续"
 
 [node name="SettingsButton" type="Button" parent="PauseRoot/Center/Panel/VBox/Columns/Left/Menu"]
-custom_minimum_size = Vector2(220, 48)
+custom_minimum_size = Vector2(220, 56)
 layout_mode = 2
 focus_mode = 2
 text = "设置"
 
 [node name="QuitButton" type="Button" parent="PauseRoot/Center/Panel/VBox/Columns/Left/Menu"]
-custom_minimum_size = Vector2(220, 48)
+custom_minimum_size = Vector2(220, 56)
 layout_mode = 2
 focus_mode = 2
 text = "退出"
@@ -129,7 +111,7 @@ text = "退出"
 [node name="Settings" type="VBoxContainer" parent="PauseRoot/Center/Panel/VBox/Columns/Left"]
 visible = false
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 16
 
 [node name="SettingsTitle" type="Label" parent="PauseRoot/Center/Panel/VBox/Columns/Left/Settings"]
 layout_mode = 2
@@ -144,7 +126,7 @@ text = "设置项后续补充。"
 horizontal_alignment = 1
 
 [node name="BackButton" type="Button" parent="PauseRoot/Center/Panel/VBox/Columns/Left/Settings"]
-custom_minimum_size = Vector2(220, 48)
+custom_minimum_size = Vector2(220, 56)
 layout_mode = 2
 focus_mode = 2
 text = "返回"
@@ -172,6 +154,7 @@ theme_override_constants/separation = 12
 [node name="RosterTitle" type="Label" parent="PauseRoot/Center/Panel/VBox/Columns/Right/VBox"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(1, 0.84, 0.46, 1)
 text = "当前队伍（当局临时）"
 
 [node name="RosterRows" type="VBoxContainer" parent="PauseRoot/Center/Panel/VBox/Columns/Right/VBox"]

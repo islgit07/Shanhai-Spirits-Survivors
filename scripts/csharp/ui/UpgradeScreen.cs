@@ -7,7 +7,7 @@ using Godot;
 namespace ShanhaiSpiritsSurvivors;
 
 /// <summary>
-/// 养成界面（v0.0005 随从系统第 3 块）：本轮只做基础功能，美术以后美化。
+/// 养成界面（v0.0005 随从系统第 3 块）。
 ///
 /// 三本命页签（数据来自 SpiritCatalog，加随从零代码）→ 左「主角升级树」+ 右「随从局外养成」。
 /// 主角树：UpgradeCatalog 按 SpiritId 取定义卡，递归按二叉树层级缩进生成按钮；
@@ -57,9 +57,12 @@ public partial class UpgradeScreen : Control
 
     private void StyleStaticText()
     {
-        UiSkin.StyleLabel(GetNode<Label>("Title"), 40, UiSkin.Gold);
-        UiSkin.StyleLabel(_soulsLabel, 26, UiSkin.Gold);
-        UiSkin.StyleLabel(_hint, 16, UiSkin.Blue);
+        UiSkin.StyleButton(GetNode<Button>("Back"));
+        UiSkin.StyleLabel(_soulsLabel, 24, UiSkin.Gold);
+        UiSkin.StyleLabel(_hint, 16, UiSkin.Text);
+        UiSkin.Reveal(_tabs);
+        UiSkin.Reveal(_heroPanel, 0.05);
+        UiSkin.Reveal(_growthPanel, 0.1);
     }
 
     // ---------------------------------------------------------------- 页签
@@ -88,7 +91,13 @@ public partial class UpgradeScreen : Control
         if (_spirits.Count == 0) return;
         _activeTab = Mathf.Clamp(index, 0, _spirits.Count - 1);
         for (int i = 0; i < _tabButtons.Length; i++)
-            _tabButtons[i].Modulate = i == _activeTab ? Colors.White : UiSkin.InactiveTab;
+        {
+            var tab = _tabButtons[i];
+            if (i == _activeTab)
+                tab.AddThemeStyleboxOverride("normal", tab.GetThemeStylebox("hover"));
+            else
+                tab.RemoveThemeStyleboxOverride("normal");
+        }
         Refresh();
         if (_tabButtons.Length > 0) _tabButtons[_activeTab].GrabFocus();
     }
@@ -106,7 +115,7 @@ public partial class UpgradeScreen : Control
         }
 
         SpiritDef def = _spirits[_activeTab];
-        _hint.Text = $"当前本命：{def.DisplayName} · 每点消耗魂魄，升级后自动存档（W/S/A/D 选择，Enter/A 确认，Esc/B 返回）";
+        _hint.Text = $"当前本命：{def.DisplayName}　·　升级消耗魂魄，自动存档　·　Enter / A 确认";
         BuildHeroTree(def);
         BuildGrowthRows(def);
         GD.Print($"[UPGRADE] refresh id={def.Id} souls={SaveGame.Data.Souls}");
@@ -147,7 +156,9 @@ public partial class UpgradeScreen : Control
             var btn = UiSkin.MakeButton(text, 17);
             btn.FocusMode = Control.FocusModeEnum.All;
             btn.Disabled = maxed || !unlocked || !affordable;
-            btn.Modulate = def.Tint;
+            btn.CustomMinimumSize = new Vector2(0, 52);
+            btn.Alignment = HorizontalAlignment.Left;
+            btn.AddThemeColorOverride("font_color", def.Tint);
             int nodeIndex = i;
             btn.Pressed += () => OnHeroNodePressed(def, tree, nodeIndex, cost);
             _heroPanel.AddChild(btn);
@@ -179,7 +190,9 @@ public partial class UpgradeScreen : Control
             bool maxed = stepCount >= GameDefs.GrowthMaxStep;
             var label = UiSkin.MakeLabel(
                 $"{growth.Label(stat)}：{growth.Value(stat)}（已加 {stepCount}/{GameDefs.GrowthMaxStep}）", 18, UiSkin.Text);
-            label.CustomMinimumSize = new Vector2(300f, 44f);
+            label.CustomMinimumSize = new Vector2(280f, 52f);
+            label.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            label.VerticalAlignment = VerticalAlignment.Center;
             row.AddChild(label);
 
             var btn = UiSkin.MakeButton(maxed ? "已满" : $"+1（{GameDefs.GrowthStepCost}魂）", 17);
@@ -191,13 +204,14 @@ public partial class UpgradeScreen : Control
             _growthPanel.AddChild(row);
         }
 
-        AddNote(_growthPanel, "局外成长继承存档，本轮只在局外生效；局内应用与吸血鬼幸存者式领取/合成留后续块。");
+        AddNote(_growthPanel, "随从成长会保存至存档，当前仅在局外生效。");
     }
 
     private void AddSectionTitle(VBoxContainer panel, string text)
     {
         var label = UiSkin.MakeLabel(text, 22, UiSkin.Gold);
         label.CustomMinimumSize = new Vector2(0f, 40f);
+        label.VerticalAlignment = VerticalAlignment.Center;
         panel.AddChild(label);
     }
 

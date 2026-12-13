@@ -1,14 +1,29 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene format=3]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
-bg_color = Color(0.13, 0.15, 0.23, 0.94)
-content_margin_left = 10.0
-content_margin_top = 6.0
-content_margin_right = 10.0
-content_margin_bottom = 6.0
+bg_color = Color(0.035, 0.06, 0.13, 0.94)
+border_width_left = 3
+border_color = Color(0.48, 0.8, 0.86, 1)
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+content_margin_left = 15.0
+content_margin_top = 8.0
+content_margin_right = 14.0
+content_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxFlat" id="Phase"]
+bg_color = Color(0.035, 0.06, 0.13, 0.93)
+border_width_bottom = 2
+border_color = Color(0.84, 0.68, 0.35, 1)
+corner_radius_top_left = 16
+corner_radius_bottom_right = 16
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_keybox"]
 bg_color = Color(0.07, 0.08, 0.13, 0.88)
+border_width_bottom = 2
+border_color = Color(1, 0.84, 0.46, 1)
+corner_radius_top_left = 5
+corner_radius_bottom_right = 5
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bar_bg"]
 bg_color = Color(0.07, 0.08, 0.13, 0.9)
@@ -47,7 +62,7 @@ modulate = Color(1, 1, 1, 0)
 layout_mode = 0
 offset_left = 14.0
 offset_top = 14.0
-offset_right = 164.0
+offset_right = 202.0
 offset_bottom = 94.0
 mouse_filter = 2
 theme_override_constants/separation = 4
@@ -70,7 +85,7 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
 [node name="LevelBox" type="VBoxContainer" parent="Root/TopLeft/LevelPanel"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 2
+theme_override_constants/separation = 6
 
 [node name="LevelLabel" type="Label" parent="Root/TopLeft/LevelPanel/LevelBox"]
 layout_mode = 2
@@ -89,13 +104,18 @@ show_percentage = false
 
 [node name="PhaseLabel" type="Label" parent="Root"]
 layout_mode = 1
-anchors_preset = 10
-anchor_right = 1.0
-offset_top = 46.0
-offset_bottom = 76.0
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -195.0
+offset_right = 195.0
+offset_top = 14.0
+offset_bottom = 60.0
 mouse_filter = 2
+theme_override_styles/normal = SubResource("Phase")
 text = "白天 · 安静"
 horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="PrayerBar" type="ProgressBar" parent="Root"]
 visible = false
@@ -104,9 +124,9 @@ anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
 offset_left = -100.0
-offset_top = 78.0
+offset_top = 68.0
 offset_right = 100.0
-offset_bottom = 92.0
+offset_bottom = 78.0
 mouse_filter = 2
 modulate = Color(1, 0.84, 0.46, 1)
 theme_override_styles/background = SubResource("StyleBoxFlat_bar_bg")
@@ -123,6 +143,8 @@ offset_top = 250.0
 offset_bottom = 298.0
 mouse_filter = 2
 text = "胜利"
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 1)
+theme_override_constants/shadow_outline_size = 6
 horizontal_alignment = 1
 
 [node name="PromptRoot" type="Control" parent="Root"]
@@ -153,5 +175,7 @@ offset_left = -120.0
 offset_top = 38.0
 offset_right = 120.0
 offset_bottom = 60.0
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 1)
+theme_override_constants/shadow_outline_size = 4
 mouse_filter = 2
 horizontal_alignment = 1

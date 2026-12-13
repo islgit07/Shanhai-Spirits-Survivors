@@ -34,11 +34,9 @@ public static class UiSkin
         return _font;
     }
 
-    // 绕过 UiSkin 的散落硬编码颜色收口到这里（P2）：数值逐字沿用原各文件字面量，视觉零变化。
-    public static readonly Color InactiveTab = new(0.62f, 0.64f, 0.72f);   // 升级界面未选中页签
-    public static readonly Color EmptySlot = new(0.48f, 0.5f, 0.58f);      // 暂停菜单队伍空位行
+    public static readonly Color EmptySlot = new(0.63f, 0.70f, 0.79f);
     public static readonly Color SubtleText = new(0.62f, 0.66f, 0.78f);    // 白箱面板次级说明文字
-    public static readonly Color CardBg = new(0.10f, 0.12f, 0.20f, 0.96f); // 本命选择卡背景
+    public static readonly Color CardBg = new(0.04f, 0.08f, 0.16f, 0.94f);
 
     /// <summary>Ink 的半透明变体（白箱面板底色 / 种子徽章共用）。</summary>
     public static Color InkAlpha(float alpha) => new(Ink.R, Ink.G, Ink.B, alpha);
@@ -65,12 +63,69 @@ public static class UiSkin
         return b;
     }
 
-    /// <summary>给场景里摆好的按钮套统一字体与字号（界面节点在 .tscn 里，这里只上样式）。</summary>
-    public static void StyleButton(Button b, int size = 18)
+    public static bool ReducedMotion => DisplayServer.AccessibilityShouldReduceAnimation() == 1;
+
+    /// <summary>字体和各状态由 Moon.tres 提供。每个按钮只在创建时绑定一次反馈。</summary>
+    public static void StyleButton(Button b, int size = 18, float emphasis = 1.025f)
     {
-        b.AddThemeFontOverride(FontKey, CjkFont());
         b.AddThemeFontSizeOverride(FontSizeKey, size);
-        b.AddThemeColorOverride(FontColorKey, Text);
+        b.MouseDefaultCursorShape = Control.CursorShape.PointingHand;
+        bool reduced = ReducedMotion;
+
+        // 只改绘制变换，容器布局、命中区域和手柄焦点邻居保持稳定。
+        b.OffsetTransformEnabled = !reduced;
+        b.OffsetTransformVisualOnly = true;
+        b.OffsetTransformPivotRatio = Vector2.One * 0.5f;
+        Tween? feedback = null;
+        bool down = false;
+        void Update()
+        {
+            if (!b.IsInsideTree() || b.Disabled) return;
+            bool active = b.HasFocus() || b.IsHovered();
+            feedback?.Kill();
+            feedback = Motion(b).SetParallel();
+            Color tint = down ? new Color(0.85f, 0.77f, 0.65f) : Colors.White;
+            feedback.TweenProperty(b, "self_modulate", tint, down ? 0.06 : 0.16);
+            if (!reduced)
+            {
+                float scale = down ? 0.97f : active ? emphasis : 1f;
+                feedback.TweenProperty(b, "offset_transform_scale", Vector2.One * scale, down ? 0.07 : 0.15);
+            }
+        }
+        b.MouseEntered += Update;
+        b.MouseExited += Update;
+        b.FocusEntered += Update;
+        b.FocusExited += Update;
+        b.ButtonDown += () => { down = true; Update(); };
+        b.ButtonUp += () => { down = false; Update(); };
+    }
+
+    private static Tween Motion(Node owner) => owner.CreateTween()
+        .SetPauseMode(Tween.TweenPauseMode.Process).SetIgnoreTimeScale(true)
+        .SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
+
+    /// <summary>绑定一次。反复开关弹窗时从固定起点重播，关闭和输入无需等待动画。</summary>
+    public static void Reveal(Control control, double delay = 0)
+    {
+        bool reduced = ReducedMotion;
+        control.OffsetTransformEnabled = !reduced;
+        control.OffsetTransformVisualOnly = true;
+        Tween? entrance = null;
+        void Play()
+        {
+            entrance?.Kill();
+            if (!control.IsVisibleInTree()) return;
+            control.Modulate = new Color(control.Modulate, reduced ? 0.45f : 0f);
+            entrance = Motion(control).SetParallel();
+            entrance.TweenProperty(control, "modulate:a", 1f, 0.22).SetDelay(reduced ? 0 : delay);
+            if (!reduced)
+            {
+                control.OffsetTransformPosition = new Vector2(0f, 12f);
+                entrance.TweenProperty(control, "offset_transform_position", Vector2.Zero, 0.3).SetDelay(delay);
+            }
+        }
+        control.VisibilityChanged += Play;
+        Play();
     }
 
     public static ProgressBar MakeBar(Vector2 pos, Vector2 size, Color tint)

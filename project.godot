@@ -297,8 +297,7 @@ pause={
 "location": 0,
 "echo": false,
 "script": null
-),
-Object(InputEventJoypadButton,
+), Object(InputEventJoypadButton,
 "resource_local_to_scene": false,
 "resource_name": "",
 "device": -1,
@@ -308,6 +307,7 @@ Object(InputEventJoypadButton,
 "script": null
 )]
 }
+
 [rendering]
 
 renderer/rendering_method="gl_compatibility"
