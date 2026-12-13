@@ -18,8 +18,11 @@ VERSION = "0.001"
 # GameRoot 已按职责拆成 partial 文件（P1 重构）。断言按「清单内全部文件拼接」检查，
 # 且校验清单与磁盘一致——新增 partial 必须同步清单，否则自检直接红（防止拆分文件绕过回归网）。
 # v0.001 平面化：BlockField 的五个 partial 已随平台内核删除，SpiritFollow 的三个 partial 已并回主文件。
-EXPECTED_CS = 32
+EXPECTED_CS = 37
 GAMEROOT_PARTS = ["core/GameRoot.cs", "core/GameRoot.Smoke.cs"]
+# v0.0011：PlaneField 按职责拆分——主文件（地面 / 挡路物池 / 查询）、形态生成、效果区与宝箱摆放、--map-smoke。
+PLANEFIELD_PARTS = ["gameplay/PlaneField.cs", "gameplay/PlaneField.Formations.cs",
+                    "gameplay/PlaneField.Zones.cs", "gameplay/PlaneField.Smoke.cs"]
 checks = []
 
 
@@ -53,7 +56,11 @@ check("冒烟注入与断言已抽到 GameRoot.Smoke.cs（GameRoot.cs 只留自�
       "SMOKE_JSON_BEGIN" in cs("core/GameRoot.Smoke.cs")
       and "SMOKE_JSON_BEGIN" not in cs("core/GameRoot.cs")
       and "public partial class GameRoot" in cs("core/GameRoot.Smoke.cs"))
+check("PlaneField partial 拆分清单与磁盘一致（形态 / 效果区 / 冒烟各一分片）",
+      glob_names("gameplay", "PlaneField*.cs") == sorted(p.split("/")[-1] for p in PLANEFIELD_PARTS),
+      ",".join(glob_names("gameplay", "PlaneField*.cs")))
 root_cs = cs_parts(GAMEROOT_PARTS)
+plane_all = cs_parts(PLANEFIELD_PARTS)
 
 
 # ---------------------------------------------------------------- 1. 工程配置
@@ -171,7 +178,7 @@ check("平面世界：GameDefs 常量段齐全（世界半宽/障碍池/半径/�
                               "PlaneObstacleRadiusMax", "PlaneObstacleSpacing", "PlaneClearRadius",
                               "PlaneEdgeMargin", "PlaneSpotAttempts", "MasterBodyRadius",
                               "MonsterBodyRadius", "SpiritRingRadius", "SpiritRingStep", "ClampToWorld"))
-      and "WorldHalfSize = 28.0" in defs and "PlaneObstacleCount = 60" in defs
+      and "WorldHalfSize = 28.0" in defs and "PlaneObstacleCount = 80" in defs
       and "PlaneClearRadius = 5.0" in defs)
 check("平面世界：PlaneField 障碍对象池（_Ready 预实例化满额，Build 只重摆位置；游玩中零 Instantiate / QueueFree）",
       "for (int i = 0; i < GameDefs.PlaneObstacleCount; i++)" in plane_cs
@@ -201,7 +208,7 @@ check("平面世界：Main.tscn 挂 PlaneField、不再挂 BlockField / Backdrop
 check("平面世界：主角八方向移动（GetVector 四向 + Floating + 加减速 + 夹边界；无重力 / 跳跃 / 落地）",
       "Input.GetVector(ActLeft, ActRight, ActUp, ActDown)" in master_cs
       and "MotionModeEnum.Floating" in master_cs
-      and "Velocity.MoveToward(input * GameDefs.MasterMoveSpeed" in master_cs
+      and "Velocity.MoveToward(drive * speed" in master_cs
       and "GameDefs.MasterGroundAccel" in master_cs and "GameDefs.MasterGroundDecel" in master_cs
       and all(x in defs for x in ("MasterMoveSpeed = 8.0", "MasterGroundAccel = 90.0", "MasterGroundDecel = 110.0"))
       and not any(x in master_cs for x in ("Gravity", "IsOnFloor", "jump", "DustScene")))
@@ -223,6 +230,91 @@ check("平面世界：刷怪落点 = 玩家周围圆环（随机角度 + 避开�
 check("平面世界：主冒烟断言锚点（障碍/种子稳定/右移/上移/斜走/障碍阻挡/世界边界/种子徽章）",
       all(k in root_cs for k in ("plane_obstacles_ok", "plane_seed_stable", "player_moved_right", "player_moved_up",
                                  "player_diagonal_ok", "obstacle_blocks_ok", "world_clamp_ok", "seed_ui_ok")))
+
+# ---------------------------------------------------------------- PLANE-002 地图内容（v0.0011）
+zone_cs = cs("gameplay/MapZone.cs")
+chest_cs = cs("gameplay/MapChest.cs")
+formations_cs = cs("gameplay/PlaneField.Formations.cs")
+zones_cs = cs("gameplay/PlaneField.Zones.cs")
+map_smoke_cs = cs("gameplay/PlaneField.Smoke.cs")
+monster_cs = cs("gameplay/Monster.cs")
+check("地图内容：GameDefs 常量段齐全（形态 / 枯木 / 四种效果区 / 宝箱）",
+      all(k in defs for k in ("FormationCountMin", "FormationCountMax", "FormationMinDist", "FormationStoneGap",
+                              "RingRadius", "RingOpening", "WallStoneCountMin", "WallStoneCountMax", "BoulderCountMin",
+                              "PondRadiusMin", "PondRadiusMax",
+                              "DeadwoodCountMin", "DeadwoodCountMax", "DeadwoodRadius", "DeadwoodBreakPad",
+                              "ZoneMudCountMin", "ZoneMudCountMax", "ZoneMudRadiusMin", "MudSpeedMul",
+                              "ZoneSpringCount", "ZoneSpringRadius", "SpringHealInterval",
+                              "ZoneThornsCountMin", "ZoneThornsCountMax", "ThornsDamage", "ThornsInterval",
+                              "ZoneWindCountMin", "ZoneWindCountMax", "ZoneWindLengthMin", "ZoneWindWidth", "WindSpeedMul",
+                              "ZoneGap", "ChestCountMin", "ChestCountMax", "ChestSouls", "ChestSize")))
+check("地图内容：平衡起点数值（泥地 ×0.7 / 灵泉 2 个每 3 秒回 1 / 荆棘每秒 1 伤 / 疾风 ±40% / 宝箱 30 魂魄）",
+      all(x in defs for x in ("FormationCountMin = 4", "MudSpeedMul = 0.7", "ZoneSpringCount = 2",
+                              "SpringHealInterval = 3.0", "ThornsInterval = 1.0", "ThornsDamage = 1",
+                              "WindSpeedMul = 0.4", "ChestSouls = 30", "PlaneObstacleCount = 80")))
+check("地图内容：每种形态至少一个且顺序洗牌（石环 / 断墙 / 巨石阵 / 水塘；第 5 个随机补）",
+      "Formation.Ring, Formation.Wall, Formation.Boulders, Formation.Pond" in formations_cs
+      and "HasAllFormationKinds" in formations_cs and "RandiRange(0, i)" in formations_cs
+      and "Formation kind = bag[f]" in formations_cs)
+check("地图内容：四种形态实现（石环留开口 / 断墙正中留缺口 / 巨石阵 / 水塘）",
+      all(x in formations_cs for x in ("case Formation.Ring:", "GameDefs.RingOpening", "case Formation.Wall:",
+                                       "if (k == count / 2) continue;", "case Formation.Boulders:",
+                                       "GameDefs.BoulderSpread", "ObstacleKind.Pond"))
+      and "TruncateObstacles(before)" in formations_cs)   # 没摆完整就整体作废，不留半截
+check("地图内容：通行性规则——同形态内空隙 ≥ FormationStoneGap、其余 ≥ PlaneObstacleSpacing、都不进篝火净空圈",
+      "GameDefs.FormationStoneGap : GameDefs.PlaneObstacleSpacing" in plane_all
+      and "public float MinGapMargin()" in plane_cs
+      and "if (pos.Length() < GameDefs.PlaneClearRadius + radius) return false;" in plane_cs)
+check("地图内容：挡路物池带种类（石头 / 水塘 / 枯木共用一个池），枯木撞碎后取消碰撞并移出挡路物",
+      "enum ObstacleKind { Rock, Pond, Deadwood }" in plane_cs
+      and "OnBreakEntered" in plane_cs and "BrokenDeadwood" in plane_cs
+      and "SetDeferred(CollisionShape2D.PropertyName.Disabled, true)" in plane_cs   # 物理回调里改碰撞必须延迟
+      and "DeadwoodBreakPad" in plane_cs)
+check("地图内容：效果区 = 不挡路的 Area2D（mask=角色），四种，进出走信号；灵泉 / 荆棘只在有人进来时才计时",
+      "enum ZoneKind { Mud, Spring, Thorns, Wind }" in zone_cs
+      and "CollisionMask = GameDefs.LayerActor" in zone_cs and "StaticBody2D" not in zone_cs
+      and "BodyEntered += OnEntered" in zone_cs and "BodyExited += OnExited" in zone_cs
+      and "if (_inside.Count == 1)" in zone_cs and "if (_inside.Count == 0) SetPhysicsProcess(false);" in zone_cs
+      and "Kind is not (ZoneKind.Spring or ZoneKind.Thorns)" in zone_cs
+      and "SpringHealInterval" in zone_cs and "ThornsInterval" in zone_cs)
+check("地图内容：效果区经 IZoneTarget 向下通知，主角与怪同口径（泥地减速；荆棘都受伤；回血只对主角）",
+      "interface IZoneTarget" in zone_cs
+      and "CharacterBody2D, IZoneTarget" in master_cs and "CharacterBody2D, IZoneTarget" in monster_cs
+      and "InMud ? GameDefs.MudSpeedMul : 1f" in master_cs and "InMud ? GameDefs.MudSpeedMul : 1f" in monster_cs
+      and "if (node is Master master) master.TakeDamage(GameDefs.ThornsDamage);" in zone_cs
+      and "else if (node is Monster monster) monster.TakeDamage(GameDefs.ThornsDamage);" in zone_cs
+      and "if (node is Master master && master.Hp < GameDefs.MasterMaxHp) master.Heal(1);" in zone_cs)
+check("地图内容：疾风带按自身速度百分比叠加，站着不动不漂（怪逆风仍能挪进来，不会卡在波次外）",
+      "input != Vector2.Zero && _wind != Vector2.Zero" in master_cs
+      and "GameDefs.WindSpeedMul * speed" in monster_cs
+      and "if (dir != Vector2.Zero && _wind != Vector2.Zero)" in monster_cs)
+check("地图内容：回血唯一入口 Heal（不超上限、已死亡忽略、发 HealthChanged 让 HUD 重绘）",
+      "public void Heal(int amount)" in master_cs
+      and "if (Dead || amount <= 0 || Hp >= GameDefs.MasterMaxHp) return;" in master_cs
+      and "EmitSignal(SignalName.HealthChanged, Hp)" in master_cs)
+check("地图内容：效果区摆放规则（不进净空圈 / 不压挡路物 / 彼此留 ZoneGap，泥地除外）",
+      "ZoneClearOfBlockers" in zones_cs and "ZoneApartFromOthers" in zones_cs
+      and "kind != ZoneKind.Mud && !ZoneApartFromOthers" in zones_cs
+      and "GameDefs.PlaneClearRadius + extent + 0.5f" in zones_cs and "GameDefs.ZoneGap" in zones_cs)
+check("地图内容：宝箱只有玩家能开、得 ChestSouls 魂魄、开过即回池；宝箱不在效果区里、彼此至少隔 6 格",
+      "SaveGame.AddSouls(GameDefs.ChestSouls)" in chest_cs and "body is not Master" in chest_cs
+      and "OpenedByPlayerEventHandler" in chest_cs and "!IsFree(pos, 0.7f) || IsInAnyZone(pos)" in zones_cs
+      and "DistanceTo(_chests[i].GlobalPosition) < 6f" in zones_cs)
+check("地图内容：效果区 / 宝箱 / 地图全部对象池化，游玩中零 Instantiate / QueueFree",
+      all(x not in c for c in (plane_all, zone_cs, chest_cs) for x in ("Instantiate(", "QueueFree("))
+      and "EnsureZonePools()" in plane_cs)
+check("地图内容：效果区外观程序化零 PNG（_Draw 画圆 / 圆环 / 荆棘星形 / 疾风带矩形加箭头）",
+      ".png" not in zone_cs and "DrawColoredPolygon" in zone_cs and "DrawSetTransform" in zone_cs
+      and "DrawCircle" in zone_cs)
+check("地图内容：--map-smoke 十条断言（预算 / 通行 / 种子稳定 / 泥地×2 / 灵泉 / 荆棘 / 疾风 / 宝箱 / 枯木）",
+      "MAP_SMOKE_JSON_BEGIN" in map_smoke_cs
+      and all(k in map_smoke_cs for k in ("map_budget_ok", "map_passable_ok", "map_seed_stable_ok",
+                                          "map_mud_slows_ok", "map_mud_slows_monster_ok", "map_spring_heals_ok",
+                                          "map_thorns_damage_ok", "map_wind_boosts_ok", "map_chest_opens_ok",
+                                          "map_deadwood_breaks_ok")))
+check("地图内容：主冒烟与地图冒烟共用同一通行性判据 MinGapMargin；主冒烟三段移动留在篝火净空圈内",
+      "MinGapMargin()" in root_cs and "MinGapMargin()" in map_smoke_cs
+      and "player_moved_right" in root_cs and "player_moved_up" in root_cs and "player_diagonal_ok" in root_cs)
 
 # ---------------------------------------------------------------- 10. MONSTER-001 怪物系统（v0.0007，v0.001 平面版）
 monster_cs = cs("gameplay/Monster.cs")

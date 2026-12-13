@@ -19,6 +19,11 @@
       "detail": ""
     },
     {
+      "name": "PlaneField partial 拆分清单与磁盘一致（形态 / 效果区 / 冒烟各一分片）",
+      "ok": true,
+      "detail": "PlaneField.Formations.cs,PlaneField.Smoke.cs,PlaneField.Zones.cs,PlaneField.cs"
+    },
+    {
       "name": "project.godot 存在",
       "ok": true,
       "detail": ""
@@ -124,9 +129,9 @@
       "detail": ""
     },
     {
-      "name": "C# 脚本数量 = 32",
+      "name": "C# 脚本数量 = 37",
       "ok": true,
-      "detail": "32 个"
+      "detail": "37 个"
     },
     {
       "name": "零 GDScript",
@@ -230,6 +235,86 @@
     },
     {
       "name": "平面世界：主冒烟断言锚点（障碍/种子稳定/右移/上移/斜走/障碍阻挡/世界边界/种子徽章）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "地图内容：GameDefs 常量段齐全（形态 / 枯木 / 四种效果区 / 宝箱）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "地图内容：平衡起点数值（泥地 ×0.7 / 灵泉 2 个每 3 秒回 1 / 荆棘每秒 1 伤 / 疾风 ±40% / 宝箱 30 魂魄）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "地图内容：每种形态至少一个且顺序洗牌（石环 / 断墙 / 巨石阵 / 水塘；第 5 个随机补）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "地图内容：四种形态实现（石环留开口 / 断墙正中留缺口 / 巨石阵 / 水塘）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "地图内容：通行性规则——同形态内空隙 ≥ FormationStoneGap、其余 ≥ PlaneObstacleSpacing、都不进篝火净空圈",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "地图内容：挡路物池带种类（石头 / 水塘 / 枯木共用一个池），枯木撞碎后取消碰撞并移出挡路物",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "地图内容：效果区 = 不挡路的 Area2D（mask=角色），四种，进出走信号；灵泉 / 荆棘只在有人进来时才计时",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "地图内容：效果区经 IZoneTarget 向下通知，主角与怪同口径（泥地减速；荆棘都受伤；回血只对主角）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "地图内容：疾风带按自身速度百分比叠加，站着不动不漂（怪逆风仍能挪进来，不会卡在波次外）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "地图内容：回血唯一入口 Heal（不超上限、已死亡忽略、发 HealthChanged 让 HUD 重绘）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "地图内容：效果区摆放规则（不进净空圈 / 不压挡路物 / 彼此留 ZoneGap，泥地除外）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "地图内容：宝箱只有玩家能开、得 ChestSouls 魂魄、开过即回池；宝箱不在效果区里、彼此至少隔 6 格",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "地图内容：效果区 / 宝箱 / 地图全部对象池化，游玩中零 Instantiate / QueueFree",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "地图内容：效果区外观程序化零 PNG（_Draw 画圆 / 圆环 / 荆棘星形 / 疾风带矩形加箭头）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "地图内容：--map-smoke 十条断言（预算 / 通行 / 种子稳定 / 泥地×2 / 灵泉 / 荆棘 / 疾风 / 宝箱 / 枯木）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "地图内容：主冒烟与地图冒烟共用同一通行性判据 MinGapMargin；主冒烟三段移动留在篝火净空圈内",
       "ok": true,
       "detail": ""
     },
