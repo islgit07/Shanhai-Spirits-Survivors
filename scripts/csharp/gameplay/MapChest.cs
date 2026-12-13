@@ -21,6 +21,17 @@ public partial class MapChest : Area2D
     /// <summary>被玩家打开（信号向上；目前无人监听，留作 HUD / 统计接入点）。</summary>
     [Signal] public delegate void OpenedByPlayerEventHandler();
 
+    /// <summary>宝箱开出了什么。</summary>
+    public enum ChestReward { Souls, Heal }
+
+    private ChestReward? _forcedReward;   // 冒烟用：指定这次开出什么（null = 随机）
+
+    /// <summary>这个宝箱最近一次开出的内容（冒烟断言锚点）。</summary>
+    public ChestReward LastReward { get; private set; } = ChestReward.Souls;
+
+    /// <summary>冒烟用：固定开箱内容（随机没法断言）。</summary>
+    public void SetRewardForSmoke(ChestReward? reward) => _forcedReward = reward;
+
     public override void _Ready()
     {
         CollisionLayer = 0;
@@ -56,17 +67,34 @@ public partial class MapChest : Area2D
         GlobalPosition = new Vector2(-10000f, -10000f);
     }
 
+    /// <summary>
+    /// FEEL-001：开箱随机给魂魄（= 金币）或回血。抽到回血但主角满血时改给魂魄，不浪费这一箱。
+    /// 回血箱朝绿色放大淡出，魂魄箱朝金色。
+    /// </summary>
     private void OnBodyEntered(Node body)
     {
-        if (!IsActive || Opened || body is not Master) return;
+        if (!IsActive || Opened || body is not Master player) return;
         Opened = true;
-        SaveGame.AddSouls(GameDefs.ChestSouls);
-        GD.Print($"[CHEST] 玩家开启宝箱 +{GameDefs.ChestSouls} souls={SaveGame.Data.Souls}");
+        ChestReward reward = _forcedReward
+                             ?? (GD.Randf() < GameDefs.ChestHealChance ? ChestReward.Heal : ChestReward.Souls);
+        if (reward == ChestReward.Heal && player.Hp >= GameDefs.MasterMaxHp) reward = ChestReward.Souls;
+        LastReward = reward;
+        Color tint = reward == ChestReward.Heal ? UiSkin.Jade : UiSkin.Gold;
+        if (reward == ChestReward.Heal)
+        {
+            player.Heal(GameDefs.ChestHealAmount);
+            GD.Print($"[CHEST] 玩家开启宝箱 +{GameDefs.ChestHealAmount} 生命 hp={player.Hp}");
+        }
+        else
+        {
+            SaveGame.AddSouls(GameDefs.ChestSouls);
+            GD.Print($"[CHEST] 玩家开启宝箱 +{GameDefs.ChestSouls} souls={SaveGame.Data.Souls}");
+        }
         EmitSignal(SignalName.OpenedByPlayer);
         var tw = CreateTween();
         tw.TweenProperty(_sprite, "scale", _sprite.Scale * 1.5f, 0.18f)
             .SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
-        tw.Parallel().TweenProperty(_sprite, "modulate:a", 0.0f, 0.18f);
+        tw.Parallel().TweenProperty(_sprite, "modulate", new Color(tint, 0f), 0.18f);
         // 反馈播完回池；SceneTreeTimer 回调带存活防护
         GetTree().CreateTimer(0.25).Timeout += () =>
         {

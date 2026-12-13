@@ -9,8 +9,8 @@ namespace ShanhaiSpiritsSurvivors;
 
 /// <summary>
 /// @trace NIGHT-001 昼夜波次状态机（v0.0008）。
-/// 节奏循环（用户设计）：白天安静 → 玩家在篝火旁按 E 点燃（Ignite）→ 黑夜：第 k 波刷 k 只怪
-/// （波内每 WaveSpawnInterval 秒一只，不断加怪；受 MonsterMaxActive 节流）→ 场上清空后
+/// 节奏循环（用户设计）：白天安静 → 玩家在篝火旁按 E 点燃（Ignite）→ 黑夜：第 k 波刷 k + WaveExtraMonsters 只怪
+/// （波内每 WaveSpawnInterval 秒一只，先闪预警叉再出现；不断加怪；受 MonsterMaxActive 节流）→ 场上清空后
 /// 进入波间长休整（WaveBreatherTime，玩家可趁机去篝火祈祷天亮）→ 下一波 → 20 波全部清完
 /// = 胜利（RunWon，不再刷怪）。
 /// 祈祷完成（Dawn）→ 天亮：怪物全部消散成魂魄。
@@ -119,18 +119,18 @@ public partial class NightDirector : Node
         {
             case Phase.Spawning:
                 _timer -= dt;
-                if (_timer <= 0f && _monsters.Active.Count < GameDefs.MonsterMaxActive)
+                if (_timer <= 0f && _monsters.Active.Count + _monsters.PendingCount < GameDefs.MonsterMaxActive)
                 {
-                    SpawnOneNearPlayer();
-                    if (SpawnedInWave >= Wave)
-                        Current = Phase.Clearing;   // 本波刷完 → 等场上清空
+                    if (SpawnOneNearPlayer() && SpawnedInWave >= WaveCount)
+                        Current = Phase.Clearing;   // 本波刷完 → 等场上清空（含还在闪的预警叉）
                     else
-                        _timer = GameDefs.WaveSpawnInterval;
+                        _timer = _spawnIntervalForSmoke ?? GameDefs.WaveSpawnInterval;
                 }
                 break;
 
             case Phase.Clearing:
-                if (_monsters.Active.Count == 0)
+                // 还在闪的预警叉马上会变成怪，不能算清场
+                if (_monsters.Active.Count == 0 && _monsters.PendingCount == 0)
                 {
                     EmitSignal(SignalName.WaveCleared, Wave);
                     _waveCleared = true;   // 只有真打空才算清波（天亮消散不算）
@@ -166,12 +166,19 @@ public partial class NightDirector : Node
         EmitSignal(SignalName.WaveStarted, Wave, GameDefs.NightWaveTotal);
     }
 
-    private void SpawnOneNearPlayer()
+    /// <summary>本波要刷的怪数：第 k 波 k + WaveExtraMonsters 只（v0.0012 用户反馈怪太少）。</summary>
+    public int WaveCount => Wave + GameDefs.WaveExtraMonsters;
+
+    private float? _spawnIntervalForSmoke;   // 冒烟用：临时调快刷怪间隔（null = 用 GameDefs）
+
+    private bool SpawnOneNearPlayer()
     {
-        if (_player == null || !IsInstanceValid(_player) || _monsters == null) return;
-        // 平面版：玩家周围圆环上随机角度落点（MonsterField 负责避开障碍与世界边）
-        _monsters.SpawnAt(_monsters.RingSpot(_player.GlobalPosition, GD.Randf() * Mathf.Tau));
-        SpawnedInWave++;
+        if (_player == null || !IsInstanceValid(_player) || _monsters == null) return false;
+        // 平面版：玩家周围圆环上随机落点（MonsterField 负责避开障碍与世界边）；
+        // FEEL-001：先出预警叉，MonsterSpawnWarnTime 秒后怪才出现
+        bool ok = _monsters.SpawnWarned(_monsters.RingSpot(_player.GlobalPosition, GD.Randf() * Mathf.Tau));
+        if (ok) SpawnedInWave++;
+        return ok;
     }
 
     // ---------------------------------------------------------------- 无头冒烟
@@ -214,23 +221,26 @@ public partial class NightDirector : Node
         Input.ActionPress("interact");
         await SmokeFlags.WaitPhysicsFrames(this, 3);
         Input.ActionRelease("interact");
-        // 波 1 只有 1 只怪：刷完立即进入 Clearing，故不锁定 Spawning 阶段
+        // 波 1 有 1 + WaveExtraMonsters 只：每 WaveSpawnInterval 秒一只，且每只先闪 MonsterSpawnWarnTime 秒预警才出现
         bool igniteOk = Night == 1 && Wave == 1 && root.Campfire.Lit;
 
-        // 3) 波 1 刷出（第一只立即刷）
+        // 3) 波 1 刷出（第一只先出预警叉，预警时间过后怪才出现）
         int wait1 = 0;
         while (_monsters.Active.Count == 0 && wait1 < 120) { await SmokeFlags.WaitPhysicsFrames(this, 1); wait1++; }
         bool wave1SpawnOk = _monsters.Active.Count >= 1 && Wave == 1;
 
         // 4) 清场（直接打空血；随从也可能补刀，ToArray 防遍历中修改）→ 波间休整 → 波 2 自动开始
+        //    本波会陆续刷怪（含还在闪预警的）：一直杀到进入休整为止
         int killWait = 0;
-        while (_monsters.Active.Count > 0 && killWait < 60)
+        while (Current != Phase.Breather && killWait < 600)
         {
             foreach (Monster m in _monsters.Active.ToArray()) m.TakeDamage(m.Hp);
             await SmokeFlags.WaitPhysicsFrames(this, 1);
             killWait++;
         }
-        bool wave1ClearOk = _monsters.Active.Count == 0 && Current == Phase.Breather && Wave == 1;
+        bool wave1ClearOk = _monsters.Active.Count == 0 && _monsters.PendingCount == 0
+                            && Current == Phase.Breather && Wave == 1;
+        bool waveCountOk = SpawnedInWave == WaveCount && WaveCount == 1 + GameDefs.WaveExtraMonsters;
         int wait2 = 0;
         while (Wave < 2 && wait2 < 750) { await SmokeFlags.WaitPhysicsFrames(this, 1); wait2++; }
         bool wave2Ok = Wave == 2 && Current == Phase.Spawning;
@@ -270,8 +280,10 @@ public partial class NightDirector : Node
         bool relightOk = Night == 2 && Wave == 3 && root.Campfire.Lit;
 
         // 9) 胜利：把波数快进到第 20 波并清场（整夜 20 波真打太久）→ RunWon，不再刷怪，
-        //    篝火熄灭、不弹三选一；GameRoot 置 PlayerWon 后定格回开始页
+        //    篝火熄灭、不弹三选一；GameRoot 置 PlayerWon 后定格回开始页。
+        //    第 20 波有 22 只、每 1.5 秒一只要刷半分多钟：冒烟把刷怪间隔调快（只影响本冒烟的这一个阶段）
         SetWaveForSmoke(GameDefs.NightWaveTotal);
+        _spawnIntervalForSmoke = 0.1f;
         int winWait = 0;
         while (Current != Phase.RunWon && winWait < 600)
         {
@@ -279,8 +291,9 @@ public partial class NightDirector : Node
             await SmokeFlags.WaitPhysicsFrames(this, 1);
             winWait++;
         }
+        _spawnIntervalForSmoke = null;
         bool victoryOk = Current == Phase.RunWon && Wave == GameDefs.NightWaveTotal
-            && _monsters.Active.Count == 0 && root.PlayerWon
+            && _monsters.Active.Count == 0 && _monsters.PendingCount == 0 && root.PlayerWon
             && !root.Campfire.Lit && !(root.CompanionOfferNode?.IsOpen ?? false);
 
         var assertions = new Dictionary<string, bool>
@@ -289,6 +302,7 @@ public partial class NightDirector : Node
             ["night_ignite_ok"] = igniteOk,
             ["night_wave1_spawn_ok"] = wave1SpawnOk,
             ["night_wave1_clear_ok"] = wave1ClearOk,
+            ["night_wave_count_ok"] = waveCountOk,
             ["night_wave2_ok"] = wave2Ok,
             ["night_breather_ok"] = breatherOk,
             ["night_prayer_reset_ok"] = prayerResetOk,

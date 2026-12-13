@@ -76,6 +76,9 @@ public partial class Master : CharacterBody2D, IZoneTarget
 		EmitSignal(SignalName.HealthChanged, Hp);
 	}
 
+	/// <summary>冒烟专用：让主角受一次伤（走正常受伤流程：扣血、无敌帧、受击特效）。无头环境没有怪能稳定撞到。</summary>
+	public void HurtForSmoke(int amount) => TakeDamage(amount);
+
 	/// <summary>冒烟专用：直接设定血量（不触发死亡判定），核对 HUD 与伤害节奏用。</summary>
 	public void SetHpForSmoke(int hp)
 	{
@@ -127,10 +130,15 @@ public partial class Master : CharacterBody2D, IZoneTarget
 		MoveAndSlide();
 		GlobalPosition = GameDefs.ClampToWorld(GlobalPosition, GameDefs.MasterBodyRadius);
 
-		// 受击无敌帧倒计时 + 半透明闪烁反馈（纯视觉，结束恢复原样）
+		// 受击无敌帧倒计时 + 染红闪烁反馈（纯视觉，结束恢复原样）
 		_invulnTimer = Mathf.Max(0f, _invulnTimer - dt);
 		if (_sprite != null)
-			_sprite.Modulate = new Color(1f, 1f, 1f, _invulnTimer > 0f ? 0.45f : 1f);
+		{
+			// FEEL-001：受击后先整段染红，最后 0.3 秒恢复白色并半透明闪烁
+			bool red = _invulnTimer > 0.3f;
+			Color c = red ? GameDefs.MasterHurtTint : Colors.White;
+			_sprite.Modulate = new Color(c.R, c.G, c.B, _invulnTimer > 0f ? 0.45f : 1f);
+		}
 
 		// 朝向：按水平移动方向翻转（player.png 默认朝右）
 		if (Velocity.X > 0.05f) Facing = 1;

@@ -24,6 +24,7 @@ public partial class Monster : CharacterBody2D, IZoneTarget
     private Sprite2D? _sprite;
     private Tween? _fxTween;        // 受击闪烁 / 死亡淡出共用（互斥，后启动的先 Kill 前一个）
     private float _spriteScale = 1f;   // 贴图等比缩放（Ready 计算；死亡淡出改缩放后由 Activate 还原）
+    private CpuParticles2D? _burst;    // 死亡粒子发射器（FEEL-001）
 
     /// <summary>当前血量（随从近战扣减，归零即死亡：停 AI、掉魂魄、淡出回池）。</summary>
     public int Hp { get; private set; } = GameDefs.MonsterHp;
@@ -72,7 +73,31 @@ public partial class Monster : CharacterBody2D, IZoneTarget
             touch.BodyExited += OnTouchExited;
         }
         Deactivate();
+        // FEEL-001 死亡粒子：每只怪自带一个一次性发射器（随池复用，游玩中零 Instantiate），
+        // 平时不发射，死亡那一刻在原地炸开一小团
+        _burst = new CpuParticles2D
+        {
+            Name = "DeathBurst",
+            Emitting = false,
+            OneShot = true,
+            Explosiveness = 1f,
+            Amount = GameDefs.MonsterDeathBurstCount,
+            Lifetime = GameDefs.MonsterDeathBurstLife,
+            Direction = Vector2.Zero,
+            Spread = 180f,
+            Gravity = Vector2.Zero,
+            InitialVelocityMin = 1.6f,
+            InitialVelocityMax = 3.6f,
+            ScaleAmountMin = 0.07f,
+            ScaleAmountMax = 0.15f,
+            Color = GameDefs.MonsterDeathBurstTint,
+            Texture = ArtBank.PlainTexture(),
+        };
+        AddChild(_burst);
     }
+
+    /// <summary>死亡粒子正在发射（冒烟核对死亡特效用）。</summary>
+    public bool DeathBurstEmitting => _burst != null && _burst.Emitting;
 
     /// <summary>池激活：全量重置状态（GodotPrompter 池规范——位置由池先设好），接入追击目标。</summary>
     public void Activate(Master player)
@@ -96,6 +121,7 @@ public partial class Monster : CharacterBody2D, IZoneTarget
         }
         _active = true;
         Visible = true;
+        if (_burst != null) _burst.Emitting = false;   // 上一次死亡的粒子不留到这一条命
         SetPhysicsProcess(true);
     }
 
@@ -135,6 +161,7 @@ public partial class Monster : CharacterBody2D, IZoneTarget
     {
         SetPhysicsProcess(false);
         _fxTween?.Kill();
+        if (_burst != null) _burst.Restart();   // FEEL-001：原地炸开一团粒子
         if (_sprite == null) return;
         _fxTween = CreateTween();
         _fxTween.SetParallel(true);

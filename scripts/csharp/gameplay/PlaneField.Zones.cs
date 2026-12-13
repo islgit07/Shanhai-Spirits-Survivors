@@ -192,6 +192,12 @@ public partial class PlaneField
     /// <summary>第 index 个宝箱。</summary>
     public MapChest? ChestAt(int index) => index >= 0 && index < ChestTotal ? _chests[index] : null;
 
+    /// <summary>Smoke only: fix what every chest gives (random rewards cannot be asserted).</summary>
+    public void ForceChestRewardForSmoke(MapChest.ChestReward? reward)
+    {
+        foreach (MapChest chest in _chests) chest.SetRewardForSmoke(reward);
+    }
+
     /// <summary>两条线段的最短距离（Ericson《Real-Time Collision Detection》3.5 节；线段可以退化成点）。</summary>
     private static float SegSegDist(Vector2 p1, Vector2 q1, Vector2 p2, Vector2 q2)
     {

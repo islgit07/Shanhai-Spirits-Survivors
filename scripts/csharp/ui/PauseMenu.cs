@@ -125,8 +125,17 @@ public partial class PauseMenu : CanvasLayer
             return;
         }
 
-        // UI 先消费自己的导航键；这里只接漏下来的原生 ESC。
-        if (@event is not InputEventKey key || !key.Pressed || key.Echo || key.Keycode != Key.Escape)
+        // YOU DIED 结算层开着时不响应（FEEL-001）：此时游戏已为结算暂停，再叠一个暂停菜单没有意义
+        if (GameRoot.Instance != null && GodotObject.IsInstanceValid(GameRoot.Instance) && GameRoot.Instance.DeathScreenShown)
+        {
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+
+        // UI 先消费自己的导航键；这里只接漏下来的原生 ESC，以及手柄的 Start 键（FEEL-001 手柄适配）
+        bool esc = @event is InputEventKey key && key.Pressed && !key.Echo && key.Keycode == Key.Escape;
+        bool padStart = @event is InputEventJoypadButton pad && pad.Pressed && pad.ButtonIndex == JoyButton.Start;
+        if (!esc && !padStart)
             return;
         HandleEscape();
         GetViewport().SetInputAsHandled();

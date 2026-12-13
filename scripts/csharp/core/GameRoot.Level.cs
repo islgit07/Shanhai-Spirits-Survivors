@@ -54,10 +54,11 @@ public partial class GameRoot
 		if (!_level.AddXp(GameDefs.LevelXpPerKill, out int gained)) return;
 		if (gained > 0)
 		{
-			_pendingLevelOffers += gained;
 			LevelUpsTotal += gained;
+			if (DismissLevelOffersForSmoke) return;   // 冒烟模式：既不弹也不排队（否则会在下一张弹窗关掉时补弹出来）
+			_pendingLevelOffers += gained;
 			GD.Print($"[LEVEL] 升级 → {_level.Level} 级（待弹 {_pendingLevelOffers} 张）");
-			if (!DismissLevelOffersForSmoke) TryOpenLevelOffer();
+			TryOpenLevelOffer();
 		}
 		UpdateLevelHud();
 	}

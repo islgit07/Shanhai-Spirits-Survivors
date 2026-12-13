@@ -38,6 +38,22 @@ public partial class MonsterField : Node2D
     /// <summary>池预实例化总数（冒烟核对）。</summary>
     public int PoolSize => _pool.Count;
 
+    // ---- FEEL-001 刷怪预警：已放出去、还没变成怪的预警叉（倒计时归零才真正生成）
+    private readonly List<SpawnMarker> _markers = new();
+    private readonly List<(SpawnMarker Marker, float Time)> _pending = new();
+
+    /// <summary>正在闪、还没变成怪的预警叉数量（波次系统算「本波刷完 / 场上清空」时要算上它们）。</summary>
+    public int PendingCount => _pending.Count;
+
+    /// <summary>第 index 个预警叉的位置（冒烟核对用）。</summary>
+    public Vector2 PendingPos(int index) => _pending[index].Marker.GlobalPosition;
+
+    /// <summary>第 index 个预警叉是否在场上可见（冒烟核对用）。</summary>
+    public bool PendingVisible(int index) => _pending[index].Marker.Visible;
+
+    /// <summary>Smoke only: current alpha of marker index (proves it blinks).</summary>
+    public float PendingAlpha(int index) => _pending[index].Marker.Modulate.A;
+
     public override void _Ready()
     {
         _monsterScene = GD.Load<PackedScene>(MonsterScenePath);
@@ -55,7 +71,56 @@ public partial class MonsterField : Node2D
             _pool.Add(monster);
             monster.Died += () => OnMonsterDied(monster);   // 死亡链路：掉魂魄 + 淡出回池
         }
+        // FEEL-001：预警叉与怪一一对应（每个池位最多挂一个预警），同样启动期建好
+        for (int i = 0; i < GameDefs.MonsterPoolSize; i++)
+        {
+            var marker = new SpawnMarker { Name = $"Warn_{i}" };
+            AddChild(marker);
+            _markers.Add(marker);
+        }
+        SetPhysicsProcess(true);
         if (SmokeFlags.Has("--monster-smoke")) CallDeferred(new StringName(nameof(RunSmoke)));
+    }
+
+    public override void _PhysicsProcess(double delta)
+    {
+        // 预警倒计时：归零就在叉的位置生成怪；生成被拒（场上满 / 池耗尽）就留着叉下一帧再试
+        float dt = (float)delta;
+        for (int i = _pending.Count - 1; i >= 0; i--)
+        {
+            (SpawnMarker marker, float time) = _pending[i];
+            time -= dt;
+            if (time > 0f)
+            {
+                _pending[i] = (marker, time);
+                continue;
+            }
+            if (SpawnAt(marker.GlobalPosition) != null)
+            {
+                marker.Deactivate();
+                _pending.RemoveAt(i);
+            }
+        }
+    }
+
+    /// <summary>
+    /// 带预警的刷怪（波次系统用）：先在 pos 放一个闪烁的红叉，MonsterSpawnWarnTime 秒后怪才出现。
+    /// 返回 false = 没有空闲的预警叉（理论上不会：与怪池等量）。
+    /// </summary>
+    public bool SpawnWarned(Vector2 pos)
+    {
+        SpawnMarker? marker = _markers.Find(m => !m.IsActive);
+        if (marker == null) return false;
+        marker.Activate(pos);
+        _pending.Add((marker, GameDefs.MonsterSpawnWarnTime));
+        return true;
+    }
+
+    /// <summary>收掉所有还没变成怪的预警叉（天亮消散 / 每局重开：不刷了）。</summary>
+    private void CancelPending()
+    {
+        foreach ((SpawnMarker marker, _) in _pending) marker.Deactivate();
+        _pending.Clear();
     }
 
     /// <summary>绑定追击目标、平面世界与魂魄场（GameRoot 在地图建好后调用一次）。</summary>
@@ -131,6 +196,7 @@ public partial class MonsterField : Node2D
     /// </summary>
     public void DissolveAll()
     {
+        CancelPending();   // 还没刷出来的也不刷了
         for (int i = _active.Count - 1; i >= 0; i--)
         {
             Monster m = _active[i];
@@ -150,14 +216,16 @@ public partial class MonsterField : Node2D
     /// 冒烟用：立刻杀死一只在场怪物并回池（走正常死亡链路——掉魂魄 + 发 MonsterKilled）。
     /// 不等淡出，所以同步连杀几十只也不会把池占满。
     /// </summary>
-    public void KillForSmoke(Monster monster)
+    public void KillForSmoke(Monster monster, bool releaseNow = true)
     {
         monster.TakeDamage(99);
-        Release(monster);
+        if (releaseNow) Release(monster);   // false = 留着看死亡特效，淡出结束后由正常死亡链路回池
     }
 
+    /// <summary>清空场上怪物与没刷出来的预警（每局开始时调用；池实例保留复用）。</summary>
     public void ReleaseAll()
     {
+        CancelPending();
         for (int i = _active.Count - 1; i >= 0; i--) Release(_active[i]);
     }
 

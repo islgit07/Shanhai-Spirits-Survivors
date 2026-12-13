@@ -43,6 +43,7 @@ public partial class PlaneField
         root.SpiritGroup.SetMeleeEnabled(false);   // 关随从攻击：荆棘 / 枯木测试不受随从补刀干扰
         root.DismissLevelOffersForSmoke = true;   // 荆棘会扎死怪：升级三选一不弹（升级弹窗走 --level-smoke）
         int soulsSnapshot = SaveGame.Data.Souls;
+        ForceChestRewardForSmoke(MapChest.ChestReward.Souls);   // FEEL-001: chests are random now; this smoke asserts the souls one
 
         // 1) 预算：每种内容的数量都在 GameDefs 的上下限内
         int rocks = CountOf(ObstacleKind.Rock), ponds = CountOf(ObstacleKind.Pond), woods = CountOf(ObstacleKind.Deadwood);

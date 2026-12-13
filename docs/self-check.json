@@ -1,12 +1,12 @@
 {
   "project": "山海幻灵",
-  "version": "0.0011",
+  "version": "0.0012",
   "result": "PASS",
   "checks": [
     {
-      "name": "GameRoot partial 拆分清单与磁盘一致（等级在 GameRoot.Level.cs，冒烟在 GameRoot.Smoke.cs）",
+      "name": "GameRoot partial 拆分清单与磁盘一致（手感在 GameRoot.Feel.cs，等级在 GameRoot.Level.cs，冒烟在 GameRoot.Smoke.cs）",
       "ok": true,
-      "detail": "GameRoot.Level.cs,GameRoot.Smoke.cs,GameRoot.cs"
+      "detail": "GameRoot.Feel.cs,GameRoot.Level.cs,GameRoot.Smoke.cs,GameRoot.cs"
     },
     {
       "name": "SpiritFollow 已合并为单文件（v0.001 平面化：让路 / 身体规则并回主文件，无 partial 残留）",
@@ -59,7 +59,7 @@
       "detail": ""
     },
     {
-      "name": "config/version = 0.0011",
+      "name": "config/version = 0.0012",
       "ok": true,
       "detail": ""
     },
@@ -69,7 +69,7 @@
       "detail": ""
     },
     {
-      "name": "overview 现行版本与脚本一致（现行 0.0011）",
+      "name": "overview 现行版本与脚本一致（现行 0.0012）",
       "ok": true,
       "detail": ""
     },
@@ -129,9 +129,9 @@
       "detail": ""
     },
     {
-      "name": "C# 脚本数量 = 39",
+      "name": "C# 脚本数量 = 42",
       "ok": true,
-      "detail": "39 个"
+      "detail": "42 个"
     },
     {
       "name": "零 GDScript",
@@ -159,12 +159,12 @@
       "detail": ""
     },
     {
-      "name": "手柄映射：每个 action 的事件数（四向各 3 个：键盘 + 十字键 + 摇杆；交互 1 个）",
+      "name": "手柄映射：每个 action 的事件数（四向各 3 个：键盘 + 十字键 + 摇杆；交互 2 个：E + 手柄 A）",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "手柄映射：事件类型为 Godot 4 joypad button / motion（4 键 + 4 轴）",
+      "name": "手柄映射：事件类型为 Godot 4 joypad button / motion（移动 4 键 4 轴 + 交互 A + 菜单四向 4 键 4 轴）",
       "ok": true,
       "detail": ""
     },
@@ -444,7 +444,7 @@
       "detail": ""
     },
     {
-      "name": "昼夜波次：--night-smoke 十二条断言（白天起步/点燃/波1刷出/清场休整/波2推进/祈祷重置/天亮/消散/三选一/再点燃接第3波/20波胜利）",
+      "name": "昼夜波次：--night-smoke 十三条断言（白天起步/点燃/波1刷出/清场休整/每波只数/波2推进/祈祷重置/天亮/消散/三选一/再点燃接第3波/20波胜利）",
       "ok": true,
       "detail": ""
     },
@@ -869,7 +869,7 @@
       "detail": ""
     },
     {
-      "name": "暂停菜单：ESC 走 _UnhandledInput 原生按键，不改 Input Map / 不抢 UI 导航",
+      "name": "暂停菜单：ESC（v0.0012 起含手柄 Start）走 _UnhandledInput 原生输入，不改 Input Map / 不抢 UI 导航",
       "ok": true,
       "detail": ""
     },
@@ -990,6 +990,71 @@
     },
     {
       "name": "局内等级：--level-smoke 十一条断言（初始 / 击杀经验 / 魂魄分离 / 升级弹窗 / HUD / 关闭 / 三级 / 排队 / 接弹 / 消散无经验 / 曲线）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "手感：GameDefs 常量齐全（预警叉 / 宝箱回血 / 篝火提示 / 受击 / 死亡粒子）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "怪变多：池 12→24、场上上限 8→16、每波 k+WaveExtraMonsters 只、刷怪间隔 1.5 秒、魂魄池 16→32",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "刷怪预警：波次刷怪一律走 SpawnWarned（先出叉，MonsterSpawnWarnTime 秒后才生成）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "刷怪预警：清场与场上上限都把还没变成怪的预警算进去（不会提前判清波 / 超上限）；天亮与重开会收掉预警",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "刷怪预警：预警叉对象池化（启动期建、与怪池等量），闪烁只改 Modulate，外观程序化零 PNG",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "宝箱：随机给魂魄或回血，满血开到回血改给魂魄；仍只有玩家能开",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "篝火提示：在篝火旁显示按键提示，文字按最近使用的设备在 E / A 之间切换，点燃后说明变成祈祷",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "手柄：设备识别没有事件、没有总线（纯静态状态，由 GameRoot._Input 喂原始输入）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "主角受击：掉血才触发（回血不触发）；震屏只改相机 Offset、私有随机源逐帧零分配；主角染红闪烁在 Master",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "怪物死亡特效：每只怪自带一次性粒子发射器（随池复用），死亡瞬间 Restart，复活时停",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "YOU DIED：死亡不再定时自动跳走——压暗 + 暂停 + 晚 DeathRestartDelay 秒出现确认按钮并拿焦点，确认后解除暂停回开始页",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "手感：--feel-smoke 十四条断言（预警×4 / 宝箱×2 / 篝火提示×2 / 受击×2 / 死亡粒子 / YOU DIED×2）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "冒烟适配：会杀怪的冒烟（怪物 / 夜晚 / 地图 / 手感）都关掉升级弹窗；地图冒烟固定宝箱给魂魄",
       "ok": true,
       "detail": ""
     }

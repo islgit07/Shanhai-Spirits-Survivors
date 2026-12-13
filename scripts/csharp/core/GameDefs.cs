@@ -146,9 +146,9 @@ public static class GameDefs
     public const float MonsterSteerTime = 0.8f;     // 每次绕行持续多久（期间不再触发）
     public const float MonsterSpawnMinDist = 4.0f; // 刷怪圆环：与玩家的最小距离（格）
     public const float MonsterSpawnMaxDist = 8.0f; // 刷怪圆环：与玩家的最大距离（格）
-    public const int MonsterPoolSize = 12;         // 对象池预实例化数量（启动期生成，游玩中零 Instantiate）
-    public const int MonsterMaxActive = 8;         // 场上激活上限（达到后拒绝生成，波次系统沿用）
-    public const float DeathRestartDelay = 0.8f;   // 玩家死亡定格时长（秒），之后切回开始页
+    public const int MonsterPoolSize = 24;         // 对象池预实例化数量（启动期生成，游玩中零 Instantiate）；v0.0012：12 → 24（怪变多）
+    public const int MonsterMaxActive = 16;        // 场上激活上限（达到后拒绝生成，波次系统沿用）；v0.0012：8 → 16
+    public const float DeathRestartDelay = 1.0f;   // 玩家死亡后多久出现「确认 · 返回主页」按钮（秒）——先看清 YOU DIED，且防止连按跳过
     public const int MonsterHp = 3;                // 怪物血量（随从近战每次 1 伤，3 次击杀）
     public const float MonsterDeathFadeTime = 0.25f;  // 死亡淡出时长（秒），淡出后回池
     public const int SpiritAttackDamage = 1;       // 随从近战单次伤害（用户指定近战；技能系统由用户后续设计）
@@ -156,17 +156,18 @@ public static class GameDefs
     public const float SpiritAttackCooldown = 1.0f;// 单只随从的攻击间隔（秒）
     public const float SpiritEngageRange = 4.0f;       // 迎击范围：怪在此距离内随从主动贴近（超出则跟队）
     public const float SpiritEngageMaxOffset = 1.2f;   // 迎击时偏离跟随落点的上限（格）
-    public const int SoulPickupPoolSize = 16;      // 魂魄拾取物对象池容量（死亡掉落，原地等玩家捡）
+    public const int SoulPickupPoolSize = 32;      // 魂魄拾取物对象池容量（死亡掉落，原地等玩家捡）；v0.0012：怪变多，16 → 32
     public const int SoulPickupValue = 1;          // 每枚魂魄拾取物加的魂魄数
     public static readonly Vector2 SoulPickupSize = new(0.5f, 0.5f);  // 拾取物贴图等比缩放到的世界尺寸（coin.png 原图很大，必须归一化）
 
     // ---------------------------------------------------------------- 昼夜波次（NIGHT v0.0008）
-    // 节奏循环：白天安静 → 玩家在篝火旁按 E 点燃 → 黑夜 20 波怪一波一波来袭（第 k 波 k 只，
+    // 节奏循环：白天安静 → 玩家在篝火旁按 E 点燃 → 黑夜 20 波怪一波一波来袭（第 k 波 k + WaveExtraMonsters 只，
     // 不断加怪，波间长休整）→ 玩家随时可在篝火旁长按 E 祈祷（需持续不受伤）→ 天亮：
     // 全场怪消散成魂魄 + 随从三选一弹窗（升级）→ 再按 E 点燃 = 下一夜，波次进度不清零
     // （v0.0009：跨夜接着打；第 20 波清完 = 这一局胜利）。
     public const int NightWaveTotal = 20;             // 一局总波数（第 k 波刷 k 只，不断加怪；跨夜不清零，20 波清完 = 胜利）
-    public const float WaveSpawnInterval = 2.0f;      // 波内刷怪间隔（秒）
+    public const float WaveSpawnInterval = 1.5f;      // 波内刷怪间隔（秒）；v0.0012：2.0 → 1.5（怪变多）
+    public const int WaveExtraMonsters = 2;           // 每波在「第 k 波 k 只」之上再加的只数（v0.0012：用户反馈怪太少）；第 20 波 = 22 只
     public const float WaveBreatherTime = 10.0f;      // 波间休整（秒，较长——玩家可趁机去篝火祈祷天亮）
     public const float CampfireHoldTime = 3.0f;       // 祈祷天亮的长按时长（秒），期间受伤即重置
     public const float CampfireRange = 2.0f;          // 篝火交互半径（格，Area2D 感应区）
@@ -178,11 +179,35 @@ public static class GameDefs
     // ---------------------------------------------------------------- 局内等级（RUN-LEVEL，v0.0011 内）
     // 经验与魂魄是两套东西：经验 = 杀怪立刻到手（被随从打死 / 被荆棘扎死）；魂魄 = 掉在地上、走过去捡才算你的。
     // 天亮消散的怪不算杀怪：不掉经验，只掉魂魄。
-    // 一局 20 波共 210 只怪：按下面曲线大约升 10 级（5+8+11+…+32 = 185）。
+    // 一局 20 波共 250 只怪（第 k 波 k + WaveExtraMonsters 只）：按下面曲线大约升 11 级（5+8+…+32 = 185，…+35 = 220）。
     public const int LevelXpPerKill = 1;      // 每杀一只怪的经验
     public const int LevelXpBase = 5;         // 1 → 2 级所需经验
     public const int LevelXpStep = 3;         // 每升一级，下一级所需经验再加多少
     public const int LevelMax = 30;           // 等级上限（到了就不再累积）
+
+    // ---------------------------------------------------------------- 手感与反馈（FEEL-001 v0.0012）
+    // 刷怪预警：怪出现前 MonsterSpawnWarnTime 秒，落点上有一个闪烁的红叉——玩家来得及躲开。
+    public const float MonsterSpawnWarnTime = 0.8f;   // 预警叉停留多久后怪才出现（秒）
+    public const float WarnBlinkRate = 10f;           // 预警叉闪烁速度（弧度 / 秒）
+    public const float WarnMarkerSize = 0.55f;        // 预警叉半边长（格）
+    public static readonly Color WarnTint = new(1.00f, 0.32f, 0.28f, 0.95f);
+    // 宝箱：随机给魂魄（= 金币）或回血
+    public const float ChestHealChance = 0.5f;        // 开到回血的概率（其余给 ChestSouls 魂魄）
+    public const int ChestHealAmount = 2;             // 回血宝箱回几血（满血时开到回血改给魂魄，不浪费）
+    // 篝火交互提示：走进篝火旁，头顶出现按键提示（键鼠 = E，手柄 = A）
+    public static readonly Vector2 CampfirePromptOffset = new(0f, -1.35f);   // 提示离篝火中心的偏移（格）
+    public const string PromptKeyInteract = "E";
+    public const string PromptPadInteract = "A";
+    // 主角受击：屏幕轻震 + 红色闪屏 + 主角染红闪烁
+    public const float PlayerHitShakeTime = 0.25f;    // 震动持续（秒）
+    public const float PlayerHitShakeStrength = 0.16f;// 震动幅度（格，随时间线性衰减）
+    public const float PlayerHitFlashTime = 0.3f;     // 红闪淡出时长（秒）
+    public static readonly Color HurtFlashTint = new(0.90f, 0.12f, 0.12f, 0.38f);
+    public static readonly Color MasterHurtTint = new(1f, 0.40f, 0.40f, 1f);
+    // 怪物死亡：缩小淡出之外，原地炸开一小团粒子
+    public const int MonsterDeathBurstCount = 10;     // 粒子数
+    public const float MonsterDeathBurstLife = 0.35f; // 粒子寿命（秒）
+    public static readonly Color MonsterDeathBurstTint = new(0.62f, 0.94f, 1.00f, 0.95f);
 
     // ---------------------------------------------------------------- 相机
     public const float CameraViewHalfHeight = 6.5f;

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""山海幻灵 v0.0011 工程静态自检（离线，不启动 Godot）
+"""山海幻灵 v0.0012 工程静态自检（离线，不启动 Godot）
 
 检查：工程配置 / 零 autoload / C# 工具链 / 脚本与 UID 配对 /
 保留项完整（移动手感常量、GND-001 地板硬约束、白箱、冒烟）/
@@ -14,13 +14,14 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
-VERSION = "0.0011"
+VERSION = "0.0012"
 # GameRoot 已按职责拆成 partial 文件（P1 重构）。断言按「清单内全部文件拼接」检查，
 # 且校验清单与磁盘一致——新增 partial 必须同步清单，否则自检直接红（防止拆分文件绕过回归网）。
 # v0.001 平面化：BlockField 的五个 partial 已随平台内核删除，SpiritFollow 的三个 partial 已并回主文件。
-EXPECTED_CS = 39
+EXPECTED_CS = 42
 # RUN-LEVEL：等级与经验（击杀 → 经验 → 升级弹三选一 + 血条下方 HUD）单独一分片。
-GAMEROOT_PARTS = ["core/GameRoot.cs", "core/GameRoot.Level.cs", "core/GameRoot.Smoke.cs"]
+# v0.0012：手感与反馈（受击特效 / YOU DIED / --feel-smoke）单独一分片。
+GAMEROOT_PARTS = ["core/GameRoot.cs", "core/GameRoot.Feel.cs", "core/GameRoot.Level.cs", "core/GameRoot.Smoke.cs"]
 # v0.0011：PlaneField 按职责拆分——主文件（地面 / 挡路物池 / 查询）、形态生成、效果区与宝箱摆放、--map-smoke。
 PLANEFIELD_PARTS = ["gameplay/PlaneField.cs", "gameplay/PlaneField.Formations.cs",
                     "gameplay/PlaneField.Zones.cs", "gameplay/PlaneField.Smoke.cs"]
@@ -48,7 +49,7 @@ def glob_names(subdir, pattern):
 
 
 # 拆分一致性：磁盘上的 partial 文件集合必须与清单完全一致
-check("GameRoot partial 拆分清单与磁盘一致（等级在 GameRoot.Level.cs，冒烟在 GameRoot.Smoke.cs）",
+check("GameRoot partial 拆分清单与磁盘一致（手感在 GameRoot.Feel.cs，等级在 GameRoot.Level.cs，冒烟在 GameRoot.Smoke.cs）",
       glob_names("core", "GameRoot*.cs") == sorted(p.split("/")[-1] for p in GAMEROOT_PARTS),
       ",".join(glob_names("core", "GameRoot*.cs")))
 check("SpiritFollow 已合并为单文件（v0.001 平面化：让路 / 身体规则并回主文件，无 partial 残留）",
@@ -161,12 +162,12 @@ check("手柄映射：左右 = 十字键 13/14 + 左摇杆 axis0 ±1",
 check("手柄映射：下/上 = 十字键 12/11 + 左摇杆 axis1 ±1（v0.001 新增上）",
       '"button_index":12' in _ev["move_down"] and '"axis":1' in _ev["move_down"] and '"axis_value":1.0' in _ev["move_down"]
       and '"button_index":11' in _ev["move_up"] and '"axis":1' in _ev["move_up"] and '"axis_value":-1.0' in _ev["move_up"])
-check("手柄映射：每个 action 的事件数（四向各 3 个：键盘 + 十字键 + 摇杆；交互 1 个）",
+check("手柄映射：每个 action 的事件数（四向各 3 个：键盘 + 十字键 + 摇杆；交互 2 个：E + 手柄 A）",
       all(_ev[n].count("Object(InputEvent") == 3 for n in _ev)
-      and _action_events("interact").count("Object(InputEvent") == 1)
-check("手柄映射：事件类型为 Godot 4 joypad button / motion（4 键 + 4 轴）",
-      pg_n.count("Object(InputEventJoypadButton") == 4
-      and pg_n.count("Object(InputEventJoypadMotion") == 4)
+      and _action_events("interact").count("Object(InputEvent") == 2)
+check("手柄映射：事件类型为 Godot 4 joypad button / motion（移动 4 键 4 轴 + 交互 A + 菜单四向 4 键 4 轴）",
+      pg_n.count("Object(InputEventJoypadButton") == 9
+      and pg_n.count("Object(InputEventJoypadMotion") == 8)
 
 # ---------------------------------------------------------------- PLANE-001 俯视平面世界（v0.001 大改）
 defs = cs("core/GameDefs.cs")   # 数值唯一来源
@@ -327,7 +328,7 @@ check("怪物系统：GameDefs 常量段齐全（血量/无敌/追速/卡住绕�
                               "MonsterBodyRadius",
                               "MonsterSpawnMinDist", "MonsterSpawnMaxDist", "MonsterPoolSize",
                               "MonsterMaxActive", "MonsterSize", "DeathRestartDelay"))
-      and "MasterMaxHp = 5" in defs and "MonsterPoolSize = 12" in defs)
+      and "MasterMaxHp = 5" in defs and "MonsterPoolSize = 24" in defs)
 check("怪物系统：平面追击怪场景（CharacterBody2D + 脚底圆 + shambler 贴图 + Touch 感应区 mask=LayerActor）",
       (ROOT / "scenes" / "monsters" / "monster_shambler.tscn").exists()
       and "Monster.cs" in monster_tscn and "enemy_shambler.png" in monster_tscn
@@ -424,10 +425,10 @@ check("昼夜波次：昼夜切换 = 平面世界整体叠色调（夜 NightBack
 check("昼夜波次：HUD（顶部昼夜状态文本缓存去重 + 祈祷进度条）",
       "BuildNightHud" in root_cs and "UpdateNightHud" in root_cs
       and "_lastPhaseText" in root_cs and "_prayerBar" in root_cs)
-check("昼夜波次：--night-smoke 十二条断言（白天起步/点燃/波1刷出/清场休整/波2推进/祈祷重置/天亮/消散/三选一/再点燃接第3波/20波胜利）",
+check("昼夜波次：--night-smoke 十三条断言（白天起步/点燃/波1刷出/清场休整/每波只数/波2推进/祈祷重置/天亮/消散/三选一/再点燃接第3波/20波胜利）",
       "NIGHT_SMOKE_JSON_BEGIN" in night_cs
       and all(k in night_cs for k in ("night_day_start", "night_ignite_ok", "night_wave1_spawn_ok",
-                                      "night_wave1_clear_ok", "night_wave2_ok", "night_breather_ok",
+                                      "night_wave1_clear_ok", "night_wave_count_ok", "night_wave2_ok", "night_breather_ok",
                                       "night_prayer_reset_ok", "night_dawn_ok", "night_dawn_dissolve_ok",
                                       "night_offer_ok", "night_relight_ok", "night_victory_ok"))
       and "Wave == 3 && root.Campfire.Lit" in night_cs and "SetWaveForSmoke" in night_cs)
@@ -660,7 +661,7 @@ check("随从近战：GameDefs 常量段齐全（怪血/死亡淡出/攻击伤�
                               "SpiritAttackRange", "SpiritAttackCooldown",
                               "SpiritEngageRange", "SpiritEngageMaxOffset",
                               "SoulPickupPoolSize", "SoulPickupValue"))
-      and "MonsterHp = 3" in defs and "SoulPickupPoolSize = 16" in defs)
+      and "MonsterHp = 3" in defs and "SoulPickupPoolSize = 32" in defs)
 check("随从近战：--monster-smoke 六条断言（血量/死亡回池/掉魂/随从击杀/追击/拾取加魂）",
       all(k in mfield_cs for k in ("monster_hp_damage_ok", "monster_die_release_ok",
                                    "soul_drop_ok", "companion_attack_ok", "companion_engage_ok",
@@ -756,9 +757,9 @@ check("暂停菜单：场景由 tscn 摆版式并挂进 Main（CanvasLayer + 遮
 check("暂停菜单：ProcessMode=Always 才能在暂停时继续收 UI 输入",
       "process_mode = 3" in pause_tscn
       and "ProcessMode = ProcessModeEnum.Always" in pause_cs)
-check("暂停菜单：ESC 走 _UnhandledInput 原生按键，不改 Input Map / 不抢 UI 导航",
+check("暂停菜单：ESC（v0.0012 起含手柄 Start）走 _UnhandledInput 原生输入，不改 Input Map / 不抢 UI 导航",
       "public override void _UnhandledInput" in pause_cs
-      and "key.Keycode != Key.Escape" in pause_cs
+      and "key.Keycode == Key.Escape" in pause_cs and "pad.ButtonIndex == JoyButton.Start" in pause_cs
       and "SetInputAsHandled" in pause_cs
       and "InputMap." not in pause_cs and '"_input"' not in pause_cs)
 check("暂停菜单：继续=恢复 / 退出=回开始页（不关窗）/ 设置=占位页不越界",
@@ -914,6 +915,73 @@ check("局内等级：--level-smoke 十一条断言（初始 / 击杀经验 / �
                                            "level_up_opens_offer_ok", "level_hud_ok", "level_offer_close_ok",
                                            "level_third_ok", "level_queue_ok", "level_queue_reopen_ok",
                                            "level_dissolve_no_xp_ok", "level_curve_ok")))
+
+# ---------------------------------------------------------------- FEEL-001 手感与反馈（v0.0012）
+feel_cs = cs("core/GameRoot.Feel.cs")
+marker_cs = cs("gameplay/SpawnMarker.cs")
+inputdevice_cs = cs("core/InputDevice.cs")
+pause_cs = cs("ui/PauseMenu.cs")
+check("手感：GameDefs 常量齐全（预警叉 / 宝箱回血 / 篝火提示 / 受击 / 死亡粒子）",
+      all(k in defs for k in ("MonsterSpawnWarnTime", "WarnBlinkRate", "WarnMarkerSize", "WarnTint",
+                              "ChestHealChance", "ChestHealAmount", "CampfirePromptOffset",
+                              "PromptKeyInteract", "PromptPadInteract", "PlayerHitShakeTime",
+                              "PlayerHitShakeStrength", "PlayerHitFlashTime", "HurtFlashTint", "MasterHurtTint",
+                              "MonsterDeathBurstCount", "MonsterDeathBurstLife", "MonsterDeathBurstTint")))
+check("怪变多：池 12→24、场上上限 8→16、每波 k+WaveExtraMonsters 只、刷怪间隔 1.5 秒、魂魄池 16→32",
+      all(x in defs for x in ("MonsterPoolSize = 24", "MonsterMaxActive = 16", "WaveExtraMonsters = 2",
+                              "WaveSpawnInterval = 1.5", "SoulPickupPoolSize = 32"))
+      and "WaveCount => Wave + GameDefs.WaveExtraMonsters" in night_cs
+      and "SpawnedInWave >= WaveCount" in night_cs)
+check("刷怪预警：波次刷怪一律走 SpawnWarned（先出叉，MonsterSpawnWarnTime 秒后才生成）",
+      "_monsters.SpawnWarned(" in night_cs and "SpawnWarned(" in mfield_cs
+      and "marker, GameDefs.MonsterSpawnWarnTime" in mfield_cs
+      and "if (SpawnAt(marker.GlobalPosition) != null)" in mfield_cs)
+check("刷怪预警：清场与场上上限都把还没变成怪的预警算进去（不会提前判清波 / 超上限）；天亮与重开会收掉预警",
+      "_monsters.Active.Count == 0 && _monsters.PendingCount == 0" in night_cs
+      and "_monsters.Active.Count + _monsters.PendingCount < GameDefs.MonsterMaxActive" in night_cs
+      and mfield_cs.count("CancelPending();") == 2)
+check("刷怪预警：预警叉对象池化（启动期建、与怪池等量），闪烁只改 Modulate，外观程序化零 PNG",
+      "new SpawnMarker" in mfield_cs and "Instantiate(" not in marker_cs and "QueueFree(" not in marker_cs
+      and "Mathf.Sin(_clock * GameDefs.WarnBlinkRate)" in marker_cs
+      and marker_cs.count("DrawLine(") == 2 and ".png" not in marker_cs)
+check("宝箱：随机给魂魄或回血，满血开到回血改给魂魄；仍只有玩家能开",
+      "GD.Randf() < GameDefs.ChestHealChance" in chest_cs and "player.Heal(GameDefs.ChestHealAmount)" in chest_cs
+      and "player.Hp >= GameDefs.MasterMaxHp) reward = ChestReward.Souls" in chest_cs
+      and "body is not Master" in chest_cs)
+check("篝火提示：在篝火旁显示按键提示，文字按最近使用的设备在 E / A 之间切换，点燃后说明变成祈祷",
+      "PromptVisible" in campfire_cs and "InputDevice.InteractPrompt" in campfire_cs
+      and "GameDefs.CampfirePromptOffset" in campfire_cs and "UpdatePrompt(_playerInZone)" in campfire_cs
+      and "_lit ? \"长按 · 祈祷天亮\" : \"点燃 · 开战\"" in campfire_cs)
+check("手柄：设备识别没有事件、没有总线（纯静态状态，由 GameRoot._Input 喂原始输入）",
+      "public static bool UsingPad" in inputdevice_cs and " event " not in inputdevice_cs
+      and "Action<" not in inputdevice_cs and "delegate" not in inputdevice_cs
+      and "public override void _Input(InputEvent @event) => InputDevice.Note(@event);" in root_cs
+      and "JoyButton.Start" in pause_cs and "GameRoot.Instance.DeathScreenShown" in pause_cs)
+check("主角受击：掉血才触发（回血不触发）；震屏只改相机 Offset、私有随机源逐帧零分配；主角染红闪烁在 Master",
+      "if (newHp < _lastHp) PlayHurtFx();" in root_cs and "_camera.Offset" in root_cs
+      and "_camera.Offset = Vector2.Zero;" in root_cs and "Random _shakeRandom" in root_cs
+      and "RandRange" not in root_cs and "GameDefs.MasterHurtTint" in master_cs)
+check("怪物死亡特效：每只怪自带一次性粒子发射器（随池复用），死亡瞬间 Restart，复活时停",
+      "CpuParticles2D" in monster_cs and "OneShot = true" in monster_cs
+      and "GameDefs.MonsterDeathBurstCount" in monster_cs and "_burst.Restart();" in monster_cs
+      and "_burst.Emitting = false;" in monster_cs)
+check("YOU DIED：死亡不再定时自动跳走——压暗 + 暂停 + 晚 DeathRestartDelay 秒出现确认按钮并拿焦点，确认后解除暂停回开始页",
+      "\"YOU DIED\"" in root_cs and "ShowDeathScreen();" in root_cs
+      and "tree.CreateTimer(GameDefs.DeathRestartDelay).Timeout += () =>" not in root_cs
+      and "ProcessMode = ProcessModeEnum.Always" in feel_cs and "Tween.TweenPauseMode.Process" in feel_cs
+      and "_deathButton.GrabFocus();" in feel_cs
+      and "GetTree().Paused = false;\n\t\tif (SkipSceneChangeForSmoke) return;\n\t\tGetTree().ChangeSceneToFile(StartScenePath);" in feel_cs)
+check("手感：--feel-smoke 十四条断言（预警×4 / 宝箱×2 / 篝火提示×2 / 受击×2 / 死亡粒子 / YOU DIED×2）",
+      "FEEL_SMOKE_JSON_BEGIN" in feel_cs and 'SmokeFlags.Has("--feel-smoke")' in root_cs
+      and all(k in feel_cs for k in ("feel_spawn_warn_ok", "feel_spawn_warn_blinks_ok", "feel_spawn_after_warn_ok",
+                                     "feel_spawn_warn_cancel_ok", "feel_chest_heals_ok", "feel_chest_full_hp_gives_souls_ok",
+                                     "feel_campfire_prompt_ok", "feel_campfire_prompt_pad_ok", "feel_campfire_prompt_far_ok",
+                                     "feel_player_hit_fx_ok", "feel_heal_no_hit_fx_ok", "feel_monster_death_burst_ok",
+                                     "feel_you_died_ok", "feel_you_died_confirm_ok")))
+check("冒烟适配：会杀怪的冒烟（怪物 / 夜晚 / 地图 / 手感）都关掉升级弹窗；地图冒烟固定宝箱给魂魄",
+      "DismissLevelOffersForSmoke = true;" in feel_cs
+      and "if (DismissLevelOffersForSmoke) return;" in root_level_cs   # 不弹也不排队
+      and "ForceChestRewardForSmoke(MapChest.ChestReward.Souls)" in map_smoke_cs)
 
 # ---------------------------------------------------------------- 输出
 ok_all = all(c["ok"] for c in checks)

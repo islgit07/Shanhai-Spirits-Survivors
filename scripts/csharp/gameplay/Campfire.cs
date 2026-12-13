@@ -73,6 +73,62 @@ public partial class Campfire : Node2D
         AddChild(zone);
         zone.BodyEntered += OnZoneEntered;
         zone.BodyExited += OnZoneExited;
+
+        // FEEL-001 交互提示：走进篝火旁，头顶出现按键提示（键鼠 = E，手柄 = A，按最近使用的设备切换）
+        _promptRoot = new Node2D { Name = "Prompt", Position = GameDefs.CampfirePromptOffset };
+        AddChild(_promptRoot);
+        var keyBox = ArtBank.MakeBlock(new Vector2(0.62f, 0.62f), UiSkin.InkAlpha(0.88f));
+        keyBox.Position = new Vector2(-0.31f, -0.31f);
+        keyBox.MouseFilter = Control.MouseFilterEnum.Ignore;
+        _promptRoot.AddChild(keyBox);
+        _promptKey = UiSkin.MakeLabel(GameDefs.PromptKeyInteract, 26, UiSkin.Gold);
+        _promptKey.Position = new Vector2(-0.31f, -0.36f);
+        _promptKey.Size = new Vector2(0.62f, 0.62f);
+        _promptKey.HorizontalAlignment = HorizontalAlignment.Center;
+        _promptKey.VerticalAlignment = VerticalAlignment.Center;
+        _promptKey.MouseFilter = Control.MouseFilterEnum.Ignore;
+        _promptRoot.AddChild(_promptKey);
+        _promptHint = UiSkin.MakeLabel("", 15, UiSkin.Text);
+        _promptHint.Position = new Vector2(-1.2f, 0.36f);
+        _promptHint.Size = new Vector2(2.4f, 0.3f);
+        _promptHint.HorizontalAlignment = HorizontalAlignment.Center;
+        _promptHint.MouseFilter = Control.MouseFilterEnum.Ignore;
+        _promptRoot.AddChild(_promptHint);
+        _promptRoot.Visible = false;
+    }
+
+    private Node2D _promptRoot = null!;
+    private Label _promptKey = null!;
+    private Label _promptHint = null!;
+    private string _lastPromptText = "";
+
+    /// <summary>交互提示是否正在显示（玩家在篝火旁且活着；冒烟断言锚点）。</summary>
+    public bool PromptVisible => _promptRoot != null && _promptRoot.Visible;
+
+    /// <summary>提示里的按键文字（E / A；冒烟断言锚点）。</summary>
+    public string PromptKeyText => _promptKey != null ? _promptKey.Text : "";
+
+    /// <summary>提示的说明文字（点燃 / 长按祈祷；冒烟断言锚点）。</summary>
+    public string PromptHintText => _promptHint != null ? _promptHint.Text : "";
+
+    /// <summary>刷新提示：显示与否由「玩家在不在篝火旁」决定，文字由「白天 / 黑夜 + 最近使用的设备」决定。</summary>
+    private void UpdatePrompt(bool playerNear)
+    {
+        bool show = playerNear && _player != null && IsInstanceValid(_player) && !_player.Dead;
+        _promptRoot.Visible = show;
+        if (!show)
+        {
+            _lastPromptText = "";
+            return;
+        }
+        string key = InputDevice.InteractPrompt;
+        string hint = _lit ? "长按 · 祈祷天亮" : "点燃 · 开战";
+        if (key != _promptKey.Text) _promptKey.Text = key;
+        if (hint != _lastPromptText)
+        {
+            _promptHint.Text = hint;
+            _lastPromptText = hint;
+        }
     }
 
     /// <summary>绑定交互主体（GameRoot 调用；受伤重置监听接在 Master.HealthChanged 上）。</summary>
@@ -99,8 +155,10 @@ public partial class Campfire : Node2D
         if (_player == null || !IsInstanceValid(_player) || _player.Dead)
         {
             _holdTime = 0f;
+            UpdatePrompt(false);
             return;
         }
+        UpdatePrompt(_playerInZone);   // FEEL-001：在篝火旁就显示按键提示
         if (!_playerInZone)
         {
             _holdTime = 0f;

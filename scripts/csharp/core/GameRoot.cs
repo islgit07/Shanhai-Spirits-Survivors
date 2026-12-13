@@ -62,7 +62,7 @@ public partial class GameRoot : Node2D
 	private string _lastPhaseText = "";
 	// 魂魄拾取物对象池：怪物死亡原地掉落，玩家走过去捡（SaveGame.AddSouls 同一份货币）。
 	private SoulField _soulField = null!;
-	// 死亡处理：血量归零 → Master 发 Died → 这里定格 DeathRestartDelay 秒后回开始页（冒烟断言锚点）。
+	// 死亡处理：血量归零 → Master 发 Died → 这里弹 YOU DIED，确认后回开始页（冒烟断言锚点；表现见 GameRoot.Feel）。
 	public bool PlayerDiedSeen { get; private set; }
 	// 胜利处理（v0.0009）：NightDirector 清完第 NightWaveTotal 波发 RunWon → 这里定格回开始页（冒烟断言锚点）。
 	public bool PlayerWon { get; private set; }
@@ -106,6 +106,7 @@ public partial class GameRoot : Node2D
 		BuildHpHud();   // MONSTER-001：左上角生命显示（HealthChanged 时重绘）
 		BuildNightHud();   // NIGHT-001：顶部昼夜状态 + 祈祷进度
 		BuildLevelHud();   // RUN-LEVEL：血条下方的等级 / 经验
+		BuildFeelHud();    // FEEL-001：受击红闪 + YOU DIED 结算层
 		GD.Print($"[BOOT] seed_ui=on seed={_currentSeed}");
 
 		GD.Print($"[BOOT] 山海幻灵 v{ProjectSettings.GetSetting("application/config/version", "dev").AsString()} · 开始页 + 最小骨架（平面移动 + 种子障碍地图）");
@@ -141,6 +142,7 @@ public partial class GameRoot : Node2D
 		if (SmokeFlags.Has("--shot"))
 			CallDeferred(new StringName(nameof(CaptureShot)));
 		if (SmokeFlags.Has("--level-smoke")) CallDeferred(new StringName(nameof(RunLevelSmoke)));
+		if (SmokeFlags.Has("--feel-smoke")) CallDeferred(new StringName(nameof(FeelSmoke)));
 	}
 
 	/// <summary>仅截图自检用：--shot 时存图并退出（实现与 SmokeFlags.Capture 共用）。</summary>
@@ -199,7 +201,11 @@ public partial class GameRoot : Node2D
 		_camera.GlobalPosition = _camera.GlobalPosition.Lerp(target,
 			Mathf.Clamp((float)delta * GameDefs.CameraSmooth, 0.0f, 1.0f));
 		UpdateNightHud();   // NIGHT-001：昼夜状态 / 祈祷进度
+		UpdateHurtShake((float)delta);   // FEEL-001：受击震屏
 	}
+
+	/// <summary>FEEL-001：把原始输入交给设备识别（手柄 / 键鼠），提示文字据此切换 E / A。</summary>
+	public override void _Input(InputEvent @event) => InputDevice.Note(@event);
 
 	// ---------------------------------------------------------------- 昼夜 HUD 与状态切换（NIGHT-001）
 	/// <summary>顶部昼夜状态 + 祈祷进度条（文本缓存去重，避免每帧字符串分配）。</summary>
@@ -300,22 +306,22 @@ public partial class GameRoot : Node2D
 		return "生命 " + new string('♥', hp) + new string('♡', GameDefs.MasterMaxHp - hp);
 	}
 
-	private void OnHealthChanged(int newHp) => _hpLabel.Text = HpHudText(newHp);
+	private void OnHealthChanged(int newHp)
+	{
+		_hpLabel.Text = HpHudText(newHp);
+		if (newHp < _lastHp) PlayHurtFx();   // FEEL-001：掉血才有受击特效（回血不算）
+		_lastHp = newHp;
+	}
 
 	/// <summary>
-	/// 玩家死亡：先置 PlayerDiedSeen（冒烟断言锚点），定格 DeathRestartDelay 秒让玩家看清自己倒了，
-	/// 再切回开始页。定时器回调加存活防护——避免极端时序下打到已释放节点（同 SpawnDust 教训）。
+	/// 玩家死亡：先置 PlayerDiedSeen（冒烟断言锚点），再弹 YOU DIED 结算层，玩家确认后回开始页（见 GameRoot.Feel）。
 	/// </summary>
 	private void OnPlayerDied()
 	{
 		PlayerDiedSeen = true;
 		DropPendingLevelOffers();   // 对局已结束：没弹的升级三选一作废
-		GD.Print("[GAME] 玩家倒下 → 即将回开始页");
-		var tree = GetTree();
-		tree.CreateTimer(GameDefs.DeathRestartDelay).Timeout += () =>
-		{
-			if (IsInstanceValid(this)) tree.ChangeSceneToFile(StartScenePath);
-		};
+		GD.Print("[GAME] 玩家倒下 → YOU DIED");
+		ShowDeathScreen();   // FEEL-001：不再定时自动跳走，玩家确认后才回开始页
 	}
 
 }
