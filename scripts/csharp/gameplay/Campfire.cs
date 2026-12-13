@@ -74,30 +74,34 @@ public partial class Campfire : Node2D
         zone.BodyEntered += OnZoneEntered;
         zone.BodyExited += OnZoneExited;
 
-        // FEEL-001 交互提示：走进篝火旁，头顶出现按键提示（键鼠 = E，手柄 = A，按最近使用的设备切换）
-        _promptRoot = new Node2D { Name = "Prompt", Position = GameDefs.CampfirePromptOffset };
-        AddChild(_promptRoot);
-        var keyBox = ArtBank.MakeBlock(new Vector2(0.62f, 0.62f), UiSkin.InkAlpha(0.88f));
-        keyBox.Position = new Vector2(-0.31f, -0.31f);
-        keyBox.MouseFilter = Control.MouseFilterEnum.Ignore;
+        // FEEL-001 交互提示：走进篝火旁，头顶出现按键提示（键鼠 = E，手柄 = A，按最近使用的设备切换）。
+        // 必须画在屏幕层：世界坐标里的文字会被镜头缩放放大几十倍（曾把一个「E」变成糊满半个屏幕的白块）。
+        // 每帧把提示挪到「篝火头顶」换算到屏幕上的位置。
+        var layer = new CanvasLayer { Name = "CampfirePrompt", Layer = 2 };
+        AddChild(layer);
+        _promptRoot = new Control { Name = "Prompt", MouseFilter = Control.MouseFilterEnum.Ignore };
+        layer.AddChild(_promptRoot);
+        var keyBox = UiSkin.MakePanel(new Rect2(Vector2.Zero, new Vector2(PromptBoxSize, PromptBoxSize)), UiSkin.InkAlpha(0.88f));
         _promptRoot.AddChild(keyBox);
-        _promptKey = UiSkin.MakeLabel(GameDefs.PromptKeyInteract, 26, UiSkin.Gold);
-        _promptKey.Position = new Vector2(-0.31f, -0.36f);
-        _promptKey.Size = new Vector2(0.62f, 0.62f);
+        _promptKey = UiSkin.MakeLabel(GameDefs.PromptKeyInteract, 20, UiSkin.Gold);
+        _promptKey.Position = Vector2.Zero;
+        _promptKey.Size = new Vector2(PromptBoxSize, PromptBoxSize);
         _promptKey.HorizontalAlignment = HorizontalAlignment.Center;
         _promptKey.VerticalAlignment = VerticalAlignment.Center;
         _promptKey.MouseFilter = Control.MouseFilterEnum.Ignore;
         _promptRoot.AddChild(_promptKey);
         _promptHint = UiSkin.MakeLabel("", 15, UiSkin.Text);
-        _promptHint.Position = new Vector2(-1.2f, 0.36f);
-        _promptHint.Size = new Vector2(2.4f, 0.3f);
+        _promptHint.Position = new Vector2(-PromptHintWidth * 0.5f, PromptBoxSize + 4f);
+        _promptHint.Size = new Vector2(PromptHintWidth, 22f);
         _promptHint.HorizontalAlignment = HorizontalAlignment.Center;
         _promptHint.MouseFilter = Control.MouseFilterEnum.Ignore;
         _promptRoot.AddChild(_promptHint);
         _promptRoot.Visible = false;
     }
 
-    private Node2D _promptRoot = null!;
+    private const float PromptBoxSize = 34f;     // 按键框边长（屏幕像素）
+    private const float PromptHintWidth = 240f;  // 说明文字宽度（屏幕像素）
+    private Control _promptRoot = null!;
     private Label _promptKey = null!;
     private Label _promptHint = null!;
     private string _lastPromptText = "";
@@ -111,7 +115,10 @@ public partial class Campfire : Node2D
     /// <summary>提示的说明文字（点燃 / 长按祈祷；冒烟断言锚点）。</summary>
     public string PromptHintText => _promptHint != null ? _promptHint.Text : "";
 
-    /// <summary>刷新提示：显示与否由「玩家在不在篝火旁」决定，文字由「白天 / 黑夜 + 最近使用的设备」决定。</summary>
+    /// <summary>
+    /// 刷新提示：显示与否由「玩家在不在篝火旁」决定，文字由「白天 / 黑夜 + 最近使用的设备」决定。
+    /// 提示框的左上角对到「篝火头顶那一点」换算到屏幕上的位置（随镜头移动）。
+    /// </summary>
     private void UpdatePrompt(bool playerNear)
     {
         bool show = playerNear && _player != null && IsInstanceValid(_player) && !_player.Dead;
@@ -121,6 +128,8 @@ public partial class Campfire : Node2D
             _lastPromptText = "";
             return;
         }
+        Vector2 anchor = GetViewport().GetCanvasTransform() * (GlobalPosition + GameDefs.CampfirePromptOffset);
+        _promptRoot.Position = new Vector2(anchor.X - PromptBoxSize * 0.5f, anchor.Y - PromptBoxSize);
         string key = InputDevice.InteractPrompt;
         string hint = _lit ? "长按 · 祈祷天亮" : "点燃 · 开战";
         if (key != _promptKey.Text) _promptKey.Text = key;
