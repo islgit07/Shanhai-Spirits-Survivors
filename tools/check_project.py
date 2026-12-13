@@ -18,8 +18,9 @@ VERSION = "0.0011"
 # GameRoot 已按职责拆成 partial 文件（P1 重构）。断言按「清单内全部文件拼接」检查，
 # 且校验清单与磁盘一致——新增 partial 必须同步清单，否则自检直接红（防止拆分文件绕过回归网）。
 # v0.001 平面化：BlockField 的五个 partial 已随平台内核删除，SpiritFollow 的三个 partial 已并回主文件。
-EXPECTED_CS = 37
-GAMEROOT_PARTS = ["core/GameRoot.cs", "core/GameRoot.Smoke.cs"]
+EXPECTED_CS = 39
+# RUN-LEVEL：等级与经验（击杀 → 经验 → 升级弹三选一 + 血条下方 HUD）单独一分片。
+GAMEROOT_PARTS = ["core/GameRoot.cs", "core/GameRoot.Level.cs", "core/GameRoot.Smoke.cs"]
 # v0.0011：PlaneField 按职责拆分——主文件（地面 / 挡路物池 / 查询）、形态生成、效果区与宝箱摆放、--map-smoke。
 PLANEFIELD_PARTS = ["gameplay/PlaneField.cs", "gameplay/PlaneField.Formations.cs",
                     "gameplay/PlaneField.Zones.cs", "gameplay/PlaneField.Smoke.cs"]
@@ -47,7 +48,7 @@ def glob_names(subdir, pattern):
 
 
 # 拆分一致性：磁盘上的 partial 文件集合必须与清单完全一致
-check("GameRoot partial 拆分清单与磁盘一致（冒烟在 GameRoot.Smoke.cs）",
+check("GameRoot partial 拆分清单与磁盘一致（等级在 GameRoot.Level.cs，冒烟在 GameRoot.Smoke.cs）",
       glob_names("core", "GameRoot*.cs") == sorted(p.split("/")[-1] for p in GAMEROOT_PARTS),
       ",".join(glob_names("core", "GameRoot*.cs")))
 check("SpiritFollow 已合并为单文件（v0.001 平面化：让路 / 身体规则并回主文件，无 partial 残留）",
@@ -866,6 +867,53 @@ for p in ROOT.rglob("*"):
     if b"\r\n" in p.read_bytes():
         crlf_files.append(str(p.relative_to(ROOT)))
 check("工作区文本文件无 CRLF 残留", not crlf_files, ",".join(crlf_files[:3]))
+
+# ---------------------------------------------------------------- RUN-LEVEL 局内等级（v0.0011 内，未升版）
+monster_field_cs = cs("gameplay/MonsterField.cs")
+level_cs = cs("gameplay/RunLevel.cs")
+root_level_cs = cs("core/GameRoot.Level.cs")
+check("局内等级：GameDefs 常量齐全（每杀经验 / 曲线起点 / 步长 / 等级上限）",
+      all(x in defs for x in ("LevelXpPerKill = 1", "LevelXpBase = 5", "LevelXpStep = 3", "LevelMax = 30")))
+check("局内等级：RunLevel 纯 C# 数值类——曲线 Base + (L−1)×Step、逐级结算、满级封顶、不写存档",
+      "GameDefs.LevelXpBase + (Level - 1) * GameDefs.LevelXpStep" in level_cs
+      and "while (!IsMax && Xp >= XpToNext)" in level_cs and "public bool IsMax" in level_cs
+      and "SaveGame" not in level_cs and "class RunLevel" in level_cs and ": GameObject" not in level_cs)
+check("局内等级：经验唯一入口 = 怪物池的 MonsterKilled 信号（信号向上），DissolveAll 消散不发",
+      "MonsterKilledEventHandler(Vector2 pos)" in monster_field_cs
+      and "_monsterField.MonsterKilled += OnMonsterKilled;" in root_cs
+      and "EmitSignal(SignalName.MonsterKilled" in monster_field_cs
+      and monster_field_cs.index("EmitSignal(SignalName.MonsterKilled") > monster_field_cs.index("private void OnMonsterDied")
+      and "monsters.KillForSmoke(m);" in root_level_cs and "TakeDamage" not in root_level_cs
+      and "AddXp(GameDefs.LevelXpPerKill" in root_level_cs
+      and root_level_cs.count("AddXp(") == 2)   # 一处结算、一处纯数值曲线自检；别处不许再发经验
+check("局内等级：经验与魂魄两套——等级文件不碰魂魄，魂魄仍只有拾取才入账",
+      "AddSouls" not in root_level_cs and "_soulField" not in root_level_cs
+      and "level_souls_separate_ok" in root_level_cs and "level_dissolve_no_xp_ok" in root_level_cs)
+check("局内等级：升级复用随从三选一（弹窗 Closed 信号回到根节点），连升排队、死亡 / 胜利时丢弃",
+      "ClosedEventHandler(bool picked)" in cs("ui/CompanionOffer.cs")
+      and "_companionOffer.Closed += OnOfferClosed;" in root_cs
+      and "private void OnOfferClosed(bool picked) => TryOpenLevelOffer();" in root_level_cs
+      and "if (_pendingLevelOffers <= 0 || _companionOffer.IsOpen) return;" in root_level_cs
+      and "DropPendingLevelOffers();" in root_cs and "NightDirector.Phase.RunWon) return;" in root_level_cs)
+check("局内等级：每局从 1 级 0 经验开始，不写存档",
+      "ResetLevelState();" in root_cs and "public void Reset()" in level_cs
+      and "SaveGame" not in root_level_cs.replace("SaveGame.Data.Souls", "").replace("SaveGame.SetSoulsForSmoke", "")
+      and "_level.Reset();" in root_level_cs)
+check("局内等级：临时 HUD 在血条下方（血条面板 y=14 高 34 → 等级面板 y=52），只在经验变化时重绘",
+      "new Rect2(new Vector2(14f, 52f), new Vector2(150f, 38f))" in root_level_cs
+      and "UiSkin.MakeBar(new Vector2(24f, 79f), new Vector2(130f, 6f), UiSkin.Blue)" in root_level_cs
+      and "if (text != _lastLevelText)" in root_level_cs
+      and "_PhysicsProcess" not in root_level_cs and "_Process" not in root_level_cs)
+check("局内等级：会杀怪的旧冒烟关掉升级弹窗（否则暂停打断它们的时序）",
+      all("DismissLevelOffersForSmoke = true;" in c
+          for c in (monster_field_cs, cs("gameplay/NightDirector.cs"), map_smoke_cs)))
+check("局内等级：--level-smoke 十一条断言（初始 / 击杀经验 / 魂魄分离 / 升级弹窗 / HUD / 关闭 / 三级 / 排队 / 接弹 / 消散无经验 / 曲线）",
+      "LEVEL_SMOKE_JSON_BEGIN" in root_level_cs
+      and 'SmokeFlags.Has("--level-smoke")' in root_cs
+      and all(k in root_level_cs for k in ("level_reset_ok", "level_kill_xp_ok", "level_souls_separate_ok",
+                                           "level_up_opens_offer_ok", "level_hud_ok", "level_offer_close_ok",
+                                           "level_third_ok", "level_queue_ok", "level_queue_reopen_ok",
+                                           "level_dissolve_no_xp_ok", "level_curve_ok")))
 
 # ---------------------------------------------------------------- 输出
 ok_all = all(c["ok"] for c in checks)

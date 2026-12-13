@@ -98,11 +98,14 @@ public partial class GameRoot : Node2D
 		_campfire.IgniteRequested += OnIgniteRequested;
 		_campfire.DawnPrayerCompleted += OnDawnPrayerCompleted;
 		_night.RunWon += OnRunWon;
+		_monsterField.MonsterKilled += OnMonsterKilled;   // RUN-LEVEL：杀怪得经验
+		_companionOffer.Closed += OnOfferClosed;           // RUN-LEVEL：三选一关掉后接着弹排队的升级
 
 		BeginRun(SmokeMode ? SmokeFixedSeed : TimeSeed());
 		_seedLabel = UiSkin.MakeSeedBadge(this, _currentSeed);   // 开发用：常驻显示当前地图种子，便于复现
 		BuildHpHud();   // MONSTER-001：左上角生命显示（HealthChanged 时重绘）
 		BuildNightHud();   // NIGHT-001：顶部昼夜状态 + 祈祷进度
+		BuildLevelHud();   // RUN-LEVEL：血条下方的等级 / 经验
 		GD.Print($"[BOOT] seed_ui=on seed={_currentSeed}");
 
 		GD.Print($"[BOOT] 山海幻灵 v{ProjectSettings.GetSetting("application/config/version", "dev").AsString()} · 开始页 + 最小骨架（平面移动 + 种子障碍地图）");
@@ -137,6 +140,7 @@ public partial class GameRoot : Node2D
 		// 仅截图自检用：--shot 时 1.5 秒后存图并退出
 		if (SmokeFlags.Has("--shot"))
 			CallDeferred(new StringName(nameof(CaptureShot)));
+		if (SmokeFlags.Has("--level-smoke")) CallDeferred(new StringName(nameof(RunLevelSmoke)));
 	}
 
 	/// <summary>仅截图自检用：--shot 时存图并退出（实现与 SmokeFlags.Capture 共用）。</summary>
@@ -161,6 +165,8 @@ public partial class GameRoot : Node2D
 		_soulField?.ReleaseAll();      // 地上魂魄同样清空（捡了的不追回）
 		_night?.ResetToDay();          // NIGHT-001：每局从白天开始，篝火未点燃
 		_campfire?.ResetToDay();
+		ResetLevelState();   // RUN-LEVEL：每局从 1 级 0 经验开始
+		SetWorldNight(false);
 		float z = ZoomValue();
 		_camera.Zoom = new Vector2(z, z);
 		_camera.Enabled = true;
@@ -262,6 +268,7 @@ public partial class GameRoot : Node2D
 	private void OnRunWon()
 	{
 		PlayerWon = true;
+		DropPendingLevelOffers();   // 对局已结束：没弹的升级三选一作废
 		GD.Print("[GAME] 20 波坚持下来 → 胜利，即将回开始页");
 		_campfire.SetLit(false);
 		SetWorldNight(false);
@@ -302,6 +309,7 @@ public partial class GameRoot : Node2D
 	private void OnPlayerDied()
 	{
 		PlayerDiedSeen = true;
+		DropPendingLevelOffers();   // 对局已结束：没弹的升级三选一作废
 		GD.Print("[GAME] 玩家倒下 → 即将回开始页");
 		var tree = GetTree();
 		tree.CreateTimer(GameDefs.DeathRestartDelay).Timeout += () =>

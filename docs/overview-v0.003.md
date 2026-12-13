@@ -24,7 +24,7 @@
 | 引擎 | Godot 4.8.0-stable_mono（Steam 版，`F:\SteamLibrary\steamapps\common\Godot Engine`），`gl_compatibility`，1280×720 / `canvas_items` / `expand` |
 | 语言 | 全量 C#，`net10.0`，`Godot.NET.Sdk/4.8.0`，程序集与 namespace `ShanhaiSpiritsSurvivors` |
 | 版本 | `0.0011`（2026-12-13 由 `0.001` 升版，用户指定版本号；`project.godot` / README / 静态自检 / 启动日志一致），附注 tag `v0.0011`；本次更新内容：**丰富地图随机内容（PLANE-002：障碍形态组合、四种效果区、宝箱、可撞碎枯木）**。上一版 0.001 为俯视平面化（PLANE-001）。升版流程见 `docs/versioning.md` |
-| 规模 | 37 个 `.cs`（`scripts/csharp/` 36 个 + `tools/` 1 个探针）约 6.2k 行；11 个 `.tscn`；零 GDScript、零 autoload、零第三方插件 |
+| 规模 | 39 个 `.cs`（`scripts/csharp/` 38 个 + `tools/` 1 个探针）约 6.6k 行；11 个 `.tscn`；零 GDScript、零 autoload、零第三方插件 |
 | 主场景 | `res://scenes/StartPage.tscn`；游戏 `res://scenes/Main.tscn` |
 | 架构 | **无静态状态类、无事件总线**：节点间靠 `+=` 信号与直接方法调用；对象池（怪物 / 魂魄 / 障碍）预实例化，游玩中零 Instantiate |
 | 构建/导出 | 构建 `dotnet build ShanhaiSpiritsSurvivors.sln`；**导出必须有 `.sln`**，否则 C# 程序集不会被编译打包；预设 `export_presets.cfg` 已入库（Windows Desktop / `embed_pck` 单 exe / 只启 OpenGL3）；导出自包含，产物 `data_*/` 自带 .NET 运行时 |
@@ -33,9 +33,10 @@
 
 | 文件 | 行数 | 职责 |
 |---|---:|---|
-| `core/GameDefs.cs` | 196 | 唯一数值表：平面世界、地图内容、碰撞层、主角移动、随从跟随、怪物、昼夜波次、相机、局外成长 |
-| `core/GameRoot.cs` | 313 | 主场景自举：节点装配、开局（铺地图 + 主角复位）、相机两轴跟随、生命 / 昼夜 HUD、死亡与胜利结算 |
+| `core/GameDefs.cs` | 205 | 唯一数值表：平面世界、地图内容、局内等级、碰撞层、主角移动、随从跟随、怪物、昼夜波次、相机、局外成长 |
+| `core/GameRoot.cs` | 321 | 主场景自举：节点装配、开局（铺地图 + 主角复位）、相机两轴跟随、生命 / 昼夜 HUD、死亡与胜利结算 |
 | `core/GameRoot.Smoke.cs` | 269 | `--smoke` 冒烟注入与断言（GameRoot 的 partial，17 条断言） |
+| `core/GameRoot.Level.cs` | 228 | **RUN-LEVEL 局内等级**：击杀 → 经验 → 升级弹三选一（连升排队）、血条下方等级 / 经验条 HUD、`--level-smoke` 十一条断言（partial） |
 | `core/SmokeFlags.cs` | 43 | 冒烟开关统一查询 + `--shot` 存图 + 共享 JSON 配置 + 等帧协程 |
 | `core/ArtBank.cs` | 67 | PNG 缓存 + 运行时 2×2 纯白纹理（`PlainTexture` / `MakeBox`） |
 | `core/Rng.cs` | 57 | `Stream(seed, domain)` 分域随机流；障碍地图走独立流，同种子必然同图 |
@@ -47,7 +48,7 @@
 | `gameplay/MapChest.cs` | 76 | **宝箱**：玩家走过去自动开启得魂魄（对象池） |
 | `gameplay/Master.cs` | 140 | 主角：八方向移动（加减速 + 夹边界）、朝向翻转、**血量 / 接触伤害 / 回血 / 死亡信号**、地图效果区（泥地 / 疾风） |
 | `gameplay/Monster.cs` | 195 | **平面追击怪**：二维直追、被障碍挡住沿切线绕行、接触伤害、受击闪烁、死亡淡出、地图效果区（泥地 / 疾风）；由对象池管理 |
-| `gameplay/MonsterField.cs` | 374 | **怪物对象池与刷怪口**：预实例化 12 只、上限拒绝、回收屏外、圆环刷怪落点、`--monster-smoke` 十五条断言 |
+| `gameplay/MonsterField.cs` | 389 | **怪物对象池与刷怪口**：预实例化 12 只、上限拒绝、回收屏外、圆环刷怪落点、`--monster-smoke` 十五条断言 |
 | `gameplay/SoulField.cs` / `SoulPickup.cs` | 78 / 97 | 魂魄拾取物对象池（16 个）：怪死原地掉落，玩家走过去捡（Area2D 感应） |
 | `gameplay/SpiritFollow.cs` | 214 | **随从跟随（平面版）**：环绕落点、闲逛、越远越快、二维让路、战斗位移叠加、圆分离、掉队召回 |
 | `gameplay/SpiritFollowGroup.cs` | 290 | 随从实体队伍：生成 / 同步 / 槽位重排，`--follow-smoke` 十条断言 |
@@ -64,10 +65,10 @@
 | `ui/SpiritSelect.cs` | 156 | 本命选择页（动态生成卡片，写 SceneTree meta） |
 | `ui/UpgradeScreen.cs` | 304 | 养成界面：主角树 + 局外成长 + `--smoke` 断言 |
 | `ui/PauseMenu.cs` | 316 | ESC 双栏暂停菜单：继续 / 设置 / 退出 + 队伍列表 + `--pause-smoke` 十四条断言 |
-| `ui/CompanionOffer.cs` | 192 | 三选一弹窗：领取 / 合成，`--offer-smoke` 六条断言 |
+| `ui/CompanionOffer.cs` | 198 | 三选一弹窗：领取 / 合成，`--offer-smoke` 六条断言 |
 | `ui/CompanionHud.cs` | 35 | 调试 HUD：模拟升级按钮 + 刷一只怪按钮 |
 | `tools/CSharpToolchainProbe.cs` | — | C# / Godot 运行时探针 `ok=1 engine=<引擎版本串>` |
-| `tools/check_project.py` | — | 离线静态自检，输出 `docs/self-check.json`（189 条） |
+| `tools/check_project.py` | — | 离线静态自检，输出 `docs/self-check.json`（198 条） |
 
 ## 3. 场景结构
 
@@ -131,6 +132,22 @@
 效果区是不挡路的 `Area2D`，在 `BodyEntered / BodyExited` 时对进入者调 `IZoneTarget.ApplyZone`；
 `Master` 与 `Monster` 只维护「在几片泥地里」和「风向」两个状态。数值全部在 `GameDefs` 的「地图内容」段。
 
+### 5.2 局内等级（v0.0011 内，RUN-LEVEL，未升版）
+
+经验和魂魄是两套：**经验是杀死怪就立刻到账**（被随从打死、被荆棘扎死都算；天亮消散不算），
+**魂魄是怪死后掉在地上、走过去捡到才算你的**。两者互不影响。
+
+| 项 | 值（`GameDefs` 的「局内等级」段） |
+|---|---|
+| 每杀一只 | 1 经验 |
+| 升下一级要 | 5、8、11、14 …（5 + (等级−1) × 3） |
+| 等级上限 | 30（20 波大约能升到 10 级出头） |
+| 升级奖励 | 复用现成的随从三选一弹窗；连升几级就连弹几张 |
+| 临时界面 | 血条下方一行「等级 N　经验 x/y」加一条蓝色经验条 |
+
+每局从 1 级重新开始，不写存档。实现：`MonsterField` 只发 `MonsterKilled` 信号（信号向上），
+`GameRoot.Level.cs` 记账、决定何时弹窗；`RunLevel` 是纯 C# 数值类。
+
 ## 6. 平面移动与 AI
 
 | 对象 | 做法 |
@@ -149,7 +166,7 @@
 
 ## 8. 验证链（`docs/verification-2026-11-15.md`）
 
-`dotnet build`（0 警告 0 错误）→ `tools/check_project.py`（**189/189 PASS**）→ 8 条无头冒烟：
+`dotnet build`（0 警告 0 错误）→ `tools/check_project.py`（**198/198 PASS**）→ 9 条无头冒烟：
 
 | 冒烟 | 断言数 | 覆盖 |
 |---|---:|---|
@@ -161,6 +178,7 @@
 | `--night-smoke` | 12 | 白天起步到点燃、波次推进、祈祷重置、天亮、三选一、跨夜接第 3 波、20 波胜利 |
 | `--pause-smoke` | 14 | 暂停菜单 |
 | `--offer-smoke` | 6 | 三选一弹窗 |
+| `--level-smoke` | 11 | 开局 1 级 0 经验、击杀加经验、经验与魂魄分离、升级即弹三选一并暂停、HUD 文字与经验条、关闭恢复、连升排队与接弹、天亮消散不给经验、经验曲线 |
 
 **引擎注意**：4.8 下无头启动编辑器（`--headless --editor`）对本工程必崩（引擎侧问题）；
 需要让编辑器扫工程（如新增脚本生成 `.uid`）时用窗口方式 `--editor --quit`。

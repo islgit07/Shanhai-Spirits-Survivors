@@ -29,6 +29,9 @@ public partial class MonsterField : Node2D
     /// <summary>当前场上激活的怪物（顺序 = 激活顺序，冒烟 / 波次读取）。</summary>
     public IReadOnlyList<Monster> Active => _active;
 
+    /// <summary>有怪被杀死了（随从打死 / 荆棘扎死；天亮消散不走这里）。GameRoot 监听后给经验。</summary>
+    [Signal] public delegate void MonsterKilledEventHandler(Vector2 pos);
+
     /// <summary>魂魄场引用（冒烟核对掉落数量用）。</summary>
     public SoulField? Souls => _souls;
 
@@ -143,6 +146,16 @@ public partial class MonsterField : Node2D
     }
 
     /// <summary>清空场上怪物（每局开始时调用；池实例保留复用）。</summary>
+    /// <summary>
+    /// 冒烟用：立刻杀死一只在场怪物并回池（走正常死亡链路——掉魂魄 + 发 MonsterKilled）。
+    /// 不等淡出，所以同步连杀几十只也不会把池占满。
+    /// </summary>
+    public void KillForSmoke(Monster monster)
+    {
+        monster.TakeDamage(99);
+        Release(monster);
+    }
+
     public void ReleaseAll()
     {
         for (int i = _active.Count - 1; i >= 0; i--) Release(_active[i]);
@@ -162,6 +175,7 @@ public partial class MonsterField : Node2D
         {
             if (IsInstanceValid(monster) && IsInstanceValid(this)) Release(monster);
         };
+        EmitSignal(SignalName.MonsterKilled, monster.GlobalPosition);   // RUN-LEVEL：杀怪才算（消散不发）
     }
 
     // ---------------------------------------------------------------- 无头冒烟
@@ -191,6 +205,7 @@ public partial class MonsterField : Node2D
             return;
         }
         root.SpiritGroup.SetMeleeEnabled(false);   // 冒烟期间关闭随从攻击：接触 / 死亡测试时序不受随从补刀干扰
+        root.DismissLevelOffersForSmoke = true;   // 本冒烟会杀怪：升级三选一不弹（升级弹窗走 --level-smoke）
 
         // 1) 池就绪：预实例化数量与空场起步
         bool poolOk = PoolSize == GameDefs.MonsterPoolSize && _active.Count == 0;

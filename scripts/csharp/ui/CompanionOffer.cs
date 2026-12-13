@@ -9,6 +9,7 @@ namespace ShanhaiSpiritsSurvivors;
 /// <summary>
 /// @trace RUN-ROSTER 局内「模拟升级」三选一弹窗（第四块 UI，v0.0005）。
 /// 由 CompanionHud 的调试按钮打开：暂停游戏 → 抽 3 张占位卡 → 点一张 → 写 RunRoster → 恢复。
+/// v0.0011：天亮（NightDirector）与局内升级（GameRoot.Level）也走这同一个弹窗。
 /// 卡片全是占位文案（随从 A / 等级 1），不创造技能名或属性效果。
 /// 同一随从再次被选中时走合成分支（资质 +1），逻辑在 RunRoster.TryApply。
 /// --offer-smoke 用固定 A/B/C 跑开启 / 领取 / 合成 / 占位文案断言并输出 OFFER_SMOKE_JSON。
@@ -23,6 +24,10 @@ public partial class CompanionOffer : CanvasLayer
     private bool _isOpen;
 
     public bool IsOpen => IsInstanceValid(_root) && _root.Visible;
+
+    /// <summary>弹窗关掉了（picked = 是否选了卡；取消为 false）。GameRoot 监听：接着弹排队的升级奖励。</summary>
+    [Signal] public delegate void ClosedEventHandler(bool picked);
+
 
     public override void _Ready()
     {
@@ -116,19 +121,20 @@ public partial class CompanionOffer : CanvasLayer
         bool ok = roster != null && roster.TryApply(id, out message);
         GD.Print($"[OFFER] choose id={id} ok={ok} msg={message} roster={roster?.Count ?? -1}");
         if (ok) GameRoot.Instance?.RefreshCompanions();   // 场上实体立刻跟上（加人 / 合成重排槽位）
-        Close();
+        Close(ok);
     }
 
     /// <summary>外部取消（例如冒烟复位）；不写队伍，只恢复游戏。</summary>
-    public void Cancel() => Close();
+    public void Cancel() => Close(false);
 
-    private void Close()
+    private void Close(bool picked)
     {
         if (!_isOpen) return;
         _isOpen = false;
         _root.Visible = false;
         GetTree().Paused = false;
-        GD.Print("[OFFER] close paused=false");
+        GD.Print($"[OFFER] close picked={picked} paused=false");
+        EmitSignal(SignalName.Closed, picked);
     }
 
     // ---------------------------------------------------------------- 无头冒烟

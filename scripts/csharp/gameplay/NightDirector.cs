@@ -202,6 +202,8 @@ public partial class NightDirector : Node
             return;
         }
 
+        root.DismissLevelOffersForSmoke = true;   // 本冒烟会杀怪：升级三选一不弹（升级弹窗走 --level-smoke）
+
         // 1) 开局白天：无怪、篝火未点燃
         bool dayStartOk = Current == Phase.Day && Night == 0 && Wave == 0 && _monsters.Active.Count == 0;
 

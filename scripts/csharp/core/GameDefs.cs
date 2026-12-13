@@ -175,6 +175,15 @@ public static class GameDefs
     public static readonly Color NightBackdropTint = new(0.72f, 0.72f, 0.86f);   // 黑夜世界整体压暗偏冷
     public const float VictoryRestartDelay = 3.0f;   // 胜利定格时长（秒），之后切回开始页
 
+    // ---------------------------------------------------------------- 局内等级（RUN-LEVEL，v0.0011 内）
+    // 经验与魂魄是两套东西：经验 = 杀怪立刻到手（被随从打死 / 被荆棘扎死）；魂魄 = 掉在地上、走过去捡才算你的。
+    // 天亮消散的怪不算杀怪：不掉经验，只掉魂魄。
+    // 一局 20 波共 210 只怪：按下面曲线大约升 10 级（5+8+11+…+32 = 185）。
+    public const int LevelXpPerKill = 1;      // 每杀一只怪的经验
+    public const int LevelXpBase = 5;         // 1 → 2 级所需经验
+    public const int LevelXpStep = 3;         // 每升一级，下一级所需经验再加多少
+    public const int LevelMax = 30;           // 等级上限（到了就不再累积）
+
     // ---------------------------------------------------------------- 相机
     public const float CameraViewHalfHeight = 6.5f;
     public const float CameraSmooth = 6.0f;
