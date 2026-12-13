@@ -107,10 +107,10 @@ public partial class SpiritFollowGroup : Node2D
         // 5) 穿障碍（平面版新增）：随从不参与碰撞——把全部随从放到第一个障碍的一侧、
         //    主角放到另一侧，直线必须穿过障碍圆；随从应在 45 帧内全部到达主角身边。
         bool throughOk = false;
-        if (root.Plane.TryObstacleApproach(0, out Vector2 approach, out Vector2 dir))
+        if (root.Plane.TryObstacleApproach(0, out int obstacle, out Vector2 approach, out Vector2 dir))
         {
-            Vector2 center = root.Plane.ObstaclePos(0);
-            float radius = root.Plane.ObstacleRadius(0);
+            Vector2 center = root.Plane.ObstaclePos(obstacle);
+            float radius = root.Plane.ObstacleRadius(obstacle);
             Vector2 farSide = center + dir * (radius + 0.6f);   // 障碍另一侧、圆边外 0.6 格
             _player.GlobalPosition = approach;
             _player.ResetMotion();

@@ -19,6 +19,7 @@ public partial class GameRoot
     private Vector2 _smokeStartPos;
     private Vector2 _posAfterRight, _posAfterUp, _posAfterDiag;   // 各移动阶段的终点
     private bool _obstacleSet;            // 已传送到障碍旁并注入朝障碍方向
+    private int _obstacleIndex;
     private Vector2 _obstacleStart, _obstacleDir, _obstacleCenter;
     private float _obstacleTravel = -1f, _obstacleGap = -1f;
     private bool _clampSet;
@@ -32,7 +33,8 @@ public partial class GameRoot
     }
 
     // ---------------------------------------------------------------- 无头冒烟
-    // 注入项只在 --smoke 生效：固定种子 + 模拟输入（右 → 上 → 右上斜走 → 朝障碍走 → 朝世界边走）。
+    // 注入项只在 --smoke 生效：固定种子 + 模拟输入（右 → 上 → 左上斜走 → 朝挡路物走 → 朝世界边走）。
+    // 三段移动测试全程留在篝火净空圈内（半径 5，圈里没有任何挡路物和效果区），测的是纯移速。
     private void BeginSmoke()
     {
         _smokeStartPos = Player != null && IsInstanceValid(Player)
@@ -49,37 +51,38 @@ public partial class GameRoot
         _smokeTimer += (float)delta;
         bool hasPlayer = Player != null && IsInstanceValid(Player);
 
-        // 0~0.8s：向右走
-        if (_smokeTimer > 0.8f && _posAfterRight == Vector2.Zero && hasPlayer)
+        // 0~0.5s：向右走（0,1.5 → 约 3.5,1.5）
+        if (_smokeTimer > 0.5f && _posAfterRight == Vector2.Zero && hasPlayer)
         {
             _posAfterRight = Player!.GlobalPosition;
             Input.ActionRelease("move_right");
             Input.ActionPress("move_up");
             GD.Print("[SMOKE] move_up 注入");
         }
-        // 0.8~1.4s：向上走
-        if (_smokeTimer > 1.4f && _posAfterUp == Vector2.Zero && hasPlayer)
+        // 0.5~1.0s：向上走（→ 约 3.5,-1.9）
+        if (_smokeTimer > 1.0f && _posAfterUp == Vector2.Zero && hasPlayer)
         {
             _posAfterUp = Player!.GlobalPosition;
             Input.ActionRelease("move_up");
-            Input.ActionPress("move_right");
+            Input.ActionPress("move_left");
             Input.ActionPress("move_up");
-            GD.Print("[SMOKE] 右上斜走注入");
+            GD.Print("[SMOKE] 左上斜走注入");
         }
-        // 1.4~1.9s：右上斜走（验证斜向速度归一化：位移与单轴同量级，不是 √2 倍）
-        if (_smokeTimer > 1.9f && _posAfterDiag == Vector2.Zero && hasPlayer)
+        // 1.0~1.5s：左上斜走（→ 约 0.6,-5.0... 仍在圈内；验证斜向速度归一化：位移与单轴同量级，不是 √2 倍）
+        if (_smokeTimer > 1.5f && _posAfterDiag == Vector2.Zero && hasPlayer)
         {
             _posAfterDiag = Player!.GlobalPosition;
-            Input.ActionRelease("move_right");
+            Input.ActionRelease("move_left");
             Input.ActionRelease("move_up");
         }
         // 2.1s：传送到第一个障碍旁，朝障碍方向走（起点离障碍圆边 1.2 格，走 0.9s 本应冲出 7 格）
         if (_smokeTimer > 2.1f && !_obstacleSet && hasPlayer)
         {
             _obstacleSet = true;
-            if (_plane.TryObstacleApproach(0, out _obstacleStart, out _obstacleDir))
+            // 从第一个挡路物起找一个四面至少有一面站得下、且不在效果区里的（效果区会改变移速）
+            if (_plane.TryObstacleApproach(0, out _obstacleIndex, out _obstacleStart, out _obstacleDir))
             {
-                _obstacleCenter = _plane.ObstaclePos(0);
+                _obstacleCenter = _plane.ObstaclePos(_obstacleIndex);
                 SmokeTeleport(_obstacleStart);
                 if (_obstacleDir.X > 0f) Input.ActionPress("move_right");
                 else if (_obstacleDir.X < 0f) Input.ActionPress("move_left");
@@ -99,11 +102,23 @@ public partial class GameRoot
             _obstacleTravel = moved.Dot(_obstacleDir);   // 朝障碍方向实际走过的距离
             if (_obstacleDir != Vector2.Zero) _obstacleGap = Player.GlobalPosition.DistanceTo(_obstacleCenter);
         }
-        // 3.2s：传送到世界右边界附近，继续向右走 0.8s（应被夹在世界内）
+        // 3.2s：传送到世界右边界附近，继续向右走 0.8s（应被夹在世界内）。
+        //        沿途可能正好有水塘 / 效果区：逐行试，挑一条从起点到边界全程畅通的行。
         if (_smokeTimer > 3.2f && !_clampSet && hasPlayer)
         {
             _clampSet = true;
-            SmokeTeleport(new Vector2(GameDefs.WorldHalfSize - 1.0f, 0f));
+            float clampX = GameDefs.WorldHalfSize - 1.0f;
+            float clampY = 0f;
+            foreach (float y in new[] { 0f, 10f, -10f, 20f, -20f, 5f, -5f, 15f, -15f })
+            {
+                if (_plane.IsFree(new Vector2(clampX, y), 0.6f) && _plane.IsFree(new Vector2(clampX + 0.7f, y), 0.6f)
+                    && !_plane.IsInAnyZone(new Vector2(clampX, y)) && !_plane.IsInAnyZone(new Vector2(clampX + 0.6f, y)))
+                {
+                    clampY = y;
+                    break;
+                }
+            }
+            SmokeTeleport(new Vector2(clampX, clampY));
             Input.ActionPress("move_right");
             GD.Print("[SMOKE] 世界边界验证：move_right 注入");
         }
@@ -122,16 +137,6 @@ public partial class GameRoot
         bool hasPlayer = Player != null && IsInstanceValid(Player);
         Vector2 now = hasPlayer ? Player!.GlobalPosition : Vector2.Zero;
 
-        // 地图口径：障碍够数、都不进篝火净空圈、彼此留空隙
-        bool obstaclesOk = _plane.ObstacleCount >= GameDefs.PlaneObstacleCount / 2;
-        for (int i = 0; obstaclesOk && i < _plane.ObstacleCount; i++)
-        {
-            if (_plane.ObstaclePos(i).Length() < GameDefs.PlaneClearRadius) obstaclesOk = false;
-            for (int j = i + 1; obstaclesOk && j < _plane.ObstacleCount; j++)
-                if (_plane.ObstaclePos(i).DistanceTo(_plane.ObstaclePos(j))
-                    < (GameDefs.PlaneObstacleRadiusMin * 2f + GameDefs.PlaneObstacleSpacing) * 0.95f)
-                    obstaclesOk = false;
-        }
         // 种子稳定：同一种子再铺一次，障碍位置逐个一致
         var layout = new List<Vector2>();
         for (int i = 0; i < _plane.ObstacleCount; i++) layout.Add(_plane.ObstaclePos(i));
@@ -140,7 +145,7 @@ public partial class GameRoot
         bool seedStable = _plane.ObstacleCount == countBefore
                           && layout.Select((pos, i) => pos == _plane.ObstaclePos(i)).All(same => same);
 
-        // 移动口径（每段 0.5~0.6s × 8 格/秒）
+        // 移动口径（每段 0.5s × 8 格/秒 ≈ 3.5 格，扣除起步加速）
         Vector2 dRight = _posAfterRight - _smokeStartPos;
         Vector2 dUp = _posAfterUp - _posAfterRight;
         Vector2 dDiag = _posAfterDiag - _posAfterUp;
@@ -150,15 +155,16 @@ public partial class GameRoot
         var assertions = new Dictionary<string, bool>
         {
             // PLANE-001 平面世界
-            ["plane_obstacles_ok"] = obstaclesOk,
+            // 与 --map-smoke 同一判据：两两空隙满足规则、都不在篝火净空圈
+            ["plane_obstacles_ok"] = _plane.ObstacleCount > 0 && _plane.MinGapMargin() >= 0f,
             ["plane_seed_stable"] = seedStable,
             ["monster_field_ready"] = _monsterField.PoolSize == GameDefs.MonsterPoolSize && _monsterField.Active.Count == 0,
             ["night_day_start"] = _night.Current == NightDirector.Phase.Day && _night.Wave == 0 && !_campfire.Lit,
-            ["player_moved_right"] = dRight.X > 3.0f && Mathf.Abs(dRight.Y) < 0.05f,
+            ["player_moved_right"] = dRight.X > 2.0f && Mathf.Abs(dRight.Y) < 0.05f,
             // （横向允许 <0.6 的刹车漂移：松开右键后速度要 ~0.07s 才归零，这段是正常的减速度）
-            ["player_moved_up"] = dUp.Y < -3.0f && Mathf.Abs(dUp.X) < 0.6f,
+            ["player_moved_up"] = dUp.Y < -2.0f && Mathf.Abs(dUp.X) < 0.6f,
             // 斜走：两轴都动了，且直线位移与单轴位移同量级（斜走不加速）
-            ["player_diagonal_ok"] = dDiag.X > 2.0f && dDiag.Y < -2.0f
+            ["player_diagonal_ok"] = dDiag.X < -2.0f && dDiag.Y < -2.0f
                                      && diagLen < singleAxis * 1.15f,
             // 被障碍挡住：朝障碍走 0.9s 却只走了不到 1.5 格，且没穿进障碍圆
             ["obstacle_blocks_ok"] = _obstacleTravel >= 0.3f && _obstacleTravel < 1.5f

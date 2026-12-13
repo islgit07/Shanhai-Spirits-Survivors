@@ -11,7 +11,7 @@ namespace ShanhaiSpiritsSurvivors;
 /// 实例由 MonsterField 对象池管理：激活时全量重置状态，回收时隐藏并移出屏外，
 /// 正常游玩绝不 Instantiate / QueueFree（GodotPrompter 池化规范）。
 /// </summary>
-public partial class Monster : CharacterBody2D
+public partial class Monster : CharacterBody2D, IZoneTarget
 {
     private Master? _player;
     private bool _active;
@@ -19,6 +19,8 @@ public partial class Monster : CharacterBody2D
     private float _stuckTime;       // 想走却走不动的累计时长
     private float _steerTime;       // 剩余绕行时长（> 0 时沿切线走）
     private float _steerSide = 1f;  // 绕行方向：+1 逆时针 / -1 顺时针
+    private int _slowZones;       // 正身处几片泥地里（效果区，与主角同口径）
+    private Vector2 _wind;        // 所在疾风带的风向和
     private Sprite2D? _sprite;
     private Tween? _fxTween;        // 受击闪烁 / 死亡淡出共用（互斥，后启动的先 Kill 前一个）
     private float _spriteScale = 1f;   // 贴图等比缩放（Ready 计算；死亡淡出改缩放后由 Activate 还原）
@@ -31,6 +33,16 @@ public partial class Monster : CharacterBody2D
 
     /// <summary>血量归零（MonsterField 监听：移出 Active、掉魂魄、淡出后回池）。</summary>
     [Signal] public delegate void DiedEventHandler();
+
+    /// <summary>是否正处在泥地里（移动 ×MudSpeedMul）。</summary>
+    public bool InMud => _slowZones > 0;
+
+    /// <summary>效果区进出通知（MapZone 调用）：与 Master 同口径，只维护计数与风向和。</summary>
+    public void ApplyZone(ZoneKind kind, Vector2 windDir, bool enter)
+    {
+        if (kind == ZoneKind.Mud) _slowZones = Mathf.Max(0, _slowZones + (enter ? 1 : -1));
+        else if (kind == ZoneKind.Wind) _wind += enter ? windDir : -windDir;
+    }
 
     /// <summary>是否处于激活（场上追击）状态（池诊断 / 冒烟读取）。</summary>
     public bool Active => _active;
@@ -69,6 +81,8 @@ public partial class Monster : CharacterBody2D
         _touchingPlayer = false;
         _stuckTime = 0f;
         _steerTime = 0f;
+        _slowZones = 0;     // 效果区状态全量重置（池规范）
+        _wind = Vector2.Zero;
         Velocity = Vector2.Zero;
         Hp = GameDefs.MonsterHp;
         Dead = false;
@@ -139,7 +153,10 @@ public partial class Monster : CharacterBody2D
         Vector2 chase = toPlayer.LengthSquared() > 0.01f ? toPlayer.Normalized() : Vector2.Zero;
         _steerTime = Mathf.Max(0f, _steerTime - dt);
         Vector2 dir = _steerTime > 0f ? chase.Orthogonal() * _steerSide : chase;
-        Velocity = dir * GameDefs.MonsterMoveSpeed;
+        // 泥地减速；疾风带按自身速度的百分比叠加（怪 +0.9 / −0.9，逆风仍能慢慢挪进来，不会卡在波次外）
+        float speed = GameDefs.MonsterMoveSpeed * (InMud ? GameDefs.MudSpeedMul : 1f);
+        Velocity = dir * speed;
+        if (dir != Vector2.Zero && _wind != Vector2.Zero) Velocity += _wind * (GameDefs.WindSpeedMul * speed);
         MoveAndSlide();
         GlobalPosition = GameDefs.ClampToWorld(GlobalPosition, GameDefs.MonsterBodyRadius);
 

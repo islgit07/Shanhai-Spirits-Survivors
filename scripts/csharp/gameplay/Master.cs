@@ -6,10 +6,12 @@ namespace ShanhaiSpiritsSurvivors;
 /// @trace PLANE-001 山海谷幻灵师（v0.001 俯视平面版）：WASD / 方向键八方向自由移动，
 /// 无重力 / 无跳跃——移动只有「朝输入方向加减速 + MoveAndSlide + 夹回世界内」三步。
 /// 被障碍和怪物挡住，不被随从挡住（层规则见 GameDefs.LayerActor / LayerSpirit）。
+/// @trace PLANE-002 v0.0011 地图效果区：泥地减速、疾风带顺风逆风（IZoneTarget，由 MapZone 在进出时调用）；
+/// 灵泉回血走 Heal（全图唯一的回血手段），荆棘走 TakeDamage。
 /// @trace MONSTER-001 v0.0007 接入生命与接触伤害：怪物碰到扣血（无敌窗口内忽略），
 /// 血量归零即死亡定格，由 GameRoot 延迟切回开始页；伤害数值统一在 GameDefs。
 /// </summary>
-public partial class Master : CharacterBody2D
+public partial class Master : CharacterBody2D, IZoneTarget
 {
 	private static readonly StringName ActLeft = new("move_left");
 	private static readonly StringName ActRight = new("move_right");
@@ -81,6 +83,30 @@ public partial class Master : CharacterBody2D
 		EmitSignal(SignalName.HealthChanged, Hp);
 	}
 
+	// ---------------------------------------------------------------- 地图效果区（PLANE-002）
+	private int _slowZones;      // 正身处几片泥地里（> 0 即减速）
+	private Vector2 _wind;       // 所在疾风带的风向和（没有风 = Zero）
+
+	/// <summary>是否正处在泥地里（移动 ×MudSpeedMul）。</summary>
+	public bool InMud => _slowZones > 0;
+
+	/// <summary>效果区进出通知（MapZone 调用）：只维护计数与风向和，移动时读，逐帧零分配。</summary>
+	public void ApplyZone(ZoneKind kind, Vector2 windDir, bool enter)
+	{
+		if (kind == ZoneKind.Mud) _slowZones = Mathf.Max(0, _slowZones + (enter ? 1 : -1));
+		else if (kind == ZoneKind.Wind) _wind += enter ? windDir : -windDir;
+	}
+
+	/// <summary>
+	/// 回血唯一入口（灵泉调用）。已死亡 / 非正数忽略；不超过上限；HUD 经 HealthChanged 重绘。
+	/// </summary>
+	public void Heal(int amount)
+	{
+		if (Dead || amount <= 0 || Hp >= GameDefs.MasterMaxHp) return;
+		Hp = Mathf.Min(GameDefs.MasterMaxHp, Hp + amount);
+		EmitSignal(SignalName.HealthChanged, Hp);
+	}
+
 	/// <summary>当前朝向：+1 右 / -1 左 / 0 未定（冒烟与表现层读取）。</summary>
 	public int Facing { get; private set; }
 
@@ -91,9 +117,13 @@ public partial class Master : CharacterBody2D
 
 		// 八方向输入（GetVector 自带归一化：斜走不会更快）
 		Vector2 input = Input.GetVector(ActLeft, ActRight, ActUp, ActDown);
-		bool braking = input == Vector2.Zero;
+		// 泥地减速；疾风带按自身速度的百分比叠加到输入方向上——站着不动（无输入）不会被吹走
+		float speed = GameDefs.MasterMoveSpeed * (InMud ? GameDefs.MudSpeedMul : 1f);
+		Vector2 drive = input;
+		if (input != Vector2.Zero && _wind != Vector2.Zero) drive += _wind * GameDefs.WindSpeedMul;
+		bool braking = drive == Vector2.Zero;
 		float rate = braking ? GameDefs.MasterGroundDecel : GameDefs.MasterGroundAccel;
-		Velocity = Velocity.MoveToward(input * GameDefs.MasterMoveSpeed, rate * dt);
+		Velocity = Velocity.MoveToward(drive * speed, rate * dt);
 		MoveAndSlide();
 		GlobalPosition = GameDefs.ClampToWorld(GlobalPosition, GameDefs.MasterBodyRadius);
 

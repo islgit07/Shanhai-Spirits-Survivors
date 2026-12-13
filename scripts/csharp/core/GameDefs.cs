@@ -15,7 +15,7 @@ public static class GameDefs
     // ---------------------------------------------------------------- 俯视平面世界（PLANE-001 v0.001）
     // 以篝火为原点的有界正方形地面；按种子散布圆形障碍。无重力 / 无跳跃 / 无平台层。
     public const float WorldHalfSize = 28.0f;          // 世界半宽（格）：可活动范围 [-28, +28]²
-    public const int PlaneObstacleCount = 60;          // 障碍对象池容量 = 一张图的障碍上限
+    public const int PlaneObstacleCount = 80;          // 障碍对象池容量 = 一张图的挡路物上限（石头 / 水塘 / 枯木共用）
     public const float PlaneObstacleRadiusMin = 0.6f;  // 障碍半径下限（格）
     public const float PlaneObstacleRadiusMax = 1.3f;  // 障碍半径上限（格）
     public const float PlaneObstacleSpacing = 2.0f;    // 障碍之间的最小空隙（格）——主角怪随从都钻得过
@@ -35,6 +35,61 @@ public static class GameDefs
         float limit = WorldHalfSize - margin;
         return new Vector2(Mathf.Clamp(pos.X, -limit, limit), Mathf.Clamp(pos.Y, -limit, limit));
     }
+
+    // ---------------------------------------------------------------- 地图内容（PLANE-002 v0.0011）
+    // 「预算 + 规则」保证多而不杂：
+    //   ① 每种内容都有数量上下限（下面各 *CountMin / *CountMax）；
+    //   ② 篝火净空圈（PlaneClearRadius）内什么都不放；
+    //   ③ 挡路物两两留空隙：同一形态内 ≥ FormationStoneGap，其余 ≥ PlaneObstacleSpacing——人不会被围死。
+    public const int FormationCountMin = 4;           // 每张图的形态数量下限 = 4：石环 / 断墙 / 巨石阵 / 水塘四种各至少一个
+    public const int FormationCountMax = 5;           // 上限
+    public const float FormationMinDist = 6.0f;       // 形态中心之间的最小距离（格）；实际还要加上两边的自身半径
+    public const float FormationStoneGap = 1.0f;      // 同一形态内石头的最小空隙（格）：> 主角直径 0.7，钻得过
+    public const float RingRadius = 3.4f;             // 石环半径
+    public const float RingOpening = 3.0f;            // 石环开口弧长
+    public const int WallStoneCountMin = 4;           // 断墙石头数下限
+    public const int WallStoneCountMax = 6;           // 上限
+    public const float WallStoneStep = 2.6f;          // 断墙石头间距
+    public const int BoulderCountMin = 3;             // 巨石阵石头数下限
+    public const int BoulderCountMax = 4;             // 上限
+    public const float BoulderSpread = 2.6f;          // 巨石阵石头离簇中心的距离
+    public const float PondRadiusMin = 2.0f;          // 水塘半径下限
+    public const float PondRadiusMax = 3.0f;          // 上限
+    public const int DeadwoodCountMin = 6;            // 可撞碎枯木数量下限
+    public const int DeadwoodCountMax = 10;           // 上限
+    public const float DeadwoodRadius = 0.7f;         // 枯木碰撞圆半径（格）
+    public const float DeadwoodBreakPad = 0.15f;      // 枯木破碎感应区比碰撞圆大多少（撞上就碎，不用顶住）
+    public const int ZoneMudCountMin = 3;             // 泥地片数下限
+    public const int ZoneMudCountMax = 5;             // 上限
+    public const float ZoneMudRadiusMin = 2.0f;
+    public const float ZoneMudRadiusMax = 3.5f;
+    public const float MudSpeedMul = 0.7f;            // 泥地里的移动倍率（主角与怪一样）
+    public const int ZoneSpringCount = 2;             // 灵泉数量（固定 2 个：全图唯一的回血点）
+    public const float ZoneSpringRadius = 1.5f;
+    public const float SpringHealInterval = 3.0f;     // 灵泉回血间隔（秒），每次回 1
+    public const int ZoneThornsCountMin = 3;          // 荆棘片数下限
+    public const int ZoneThornsCountMax = 5;          // 上限
+    public const float ZoneThornsRadiusMin = 1.2f;
+    public const float ZoneThornsRadiusMax = 2.0f;
+    public const int ThornsDamage = 1;                // 荆棘每次伤害（主角与怪一样）
+    public const float ThornsInterval = 1.0f;         // 荆棘扣血间隔（秒），进入即扣一次
+    public const int ZoneWindCountMin = 1;            // 疾风带条数下限
+    public const int ZoneWindCountMax = 2;            // 上限
+    public const float ZoneWindLengthMin = 8.0f;
+    public const float ZoneWindLengthMax = 12.0f;
+    public const float ZoneWindWidth = 2.5f;
+    public const float WindSpeedMul = 0.4f;           // 疾风带：顺风 +40% / 逆风 −40%（按自身速度算，站着不漂）
+    public const float ZoneGap = 0.5f;                // 效果区之间的最小间隔（泥地除外，泥地可以挨着别的）
+    public const int ChestCountMin = 2;               // 宝箱数量下限
+    public const int ChestCountMax = 3;               // 上限
+    public const int ChestSouls = 30;                 // 每个宝箱的魂魄
+    public static readonly Vector2 ChestSize = new(0.9f, 0.72f);   // 宝箱贴图归一化到的世界尺寸（chest.png 原图很大）
+    public static readonly Color PlanePondTint = new(0.30f, 0.50f, 0.66f);       // 水塘
+    public static readonly Color PlaneDeadwoodTint = new(0.50f, 0.36f, 0.20f);  // 枯木
+    public static readonly Color ZoneMudTint = new(0.36f, 0.27f, 0.16f, 0.85f);
+    public static readonly Color ZoneSpringTint = new(0.40f, 0.85f, 0.90f, 0.55f);
+    public static readonly Color ZoneThornsTint = new(0.55f, 0.16f, 0.20f, 0.80f);
+    public static readonly Color ZoneWindTint = new(0.85f, 0.95f, 1.00f, 0.28f);
 
     // ---------------------------------------------------------------- 碰撞层
     // 平面口径（2026-12-13 平面化）：地形 / 角色 / 幻灵三层。
