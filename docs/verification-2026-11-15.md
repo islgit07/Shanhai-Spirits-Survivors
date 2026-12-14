@@ -1911,3 +1911,14 @@ GameRoot 仍是枢纽（HUD / 死亡 / 相机结算都在它的分片里）；Co
 - 本命灵兽只有一只（开局 `SpiritSelect` 选定，决定玩家升级树）；商城只卖普通灵兽（进 `RunRoster`，不是本命）。
 - 右上角开发用种子徽章改为魂魄数量显示（`UiSkin.MakeSoulBadge`，随魂魄变化刷新）。
 - 新增 `--merchant-smoke` 专项冒烟（在场/提示 E·A/对话/4 件货/购买扣魂/限购/天黑跑走/天亮回来 10 项 PASS）；night-smoke 天亮断言改为不再自动弹选宠且商人回摊；全量自检 249/249；smoke / map / monster / night / level / feel / pause / offer / new-monsters / follow / audio / settings / library / upgrade 冒烟 PASS。
+
+## 2026-12-14 · v0.0020 修复商人贴图 Bug + 二次元古风山海美术升级
+
+- **修复商人贴图巨大化 Bug**：原 `scenes/gameplay/merchant.tscn` 使用 32×32 `block_white.png` 并设 `scale = (0.43, 0.56)`（实际 13.76×17.92 格，比主角大十余倍）；改为重绘透明底二次元古风行脚灵商 `assets/art/merchant.png`（315×512），`offset = (0, -256)`、`scale = (0.00255, 0.00255)`，脚底落原点并加接触阴影与提灯柔光；修正 `Merchant.FacePlayer()` 朝向翻转与 `PromptOffset`（`-1.45`）。
+- **二次元中国古风 / 山海仙灵美术升级**：
+  - 新增 `assets/art/merchant_portrait.png`（600×800）半身立绘；`MerchantDialogue.tscn` 升级为左立绘金框 + 右对话/选项双栏，`MerchantDialogue.cs` 同步节点路径（保留手柄焦点链与 `ui_cancel` 返回）。
+  - 重绘 `assets/art/player.png`（364×512，山海幻灵师，保持 `offset = (0, -256)`）与 `assets/art/pet.png`（512×508，青岚幼灵兽，替换旧蒸汽齿轮狐狸）。
+  - 升级 `Moon.tres`、`Hud.tscn`、`PauseMenu.tscn` 的玉石青蓝 + 描金圆角样式与柔影；优化 `GameDefs.cs` 昼夜古风色调与 `PlaneField.cs` 篝火净空法阵双环刻度；篝火粒子调暖。
+- 构建：`dotnet build ShanhaiSpiritsSurvivors.sln` 0 警告 0 错误。
+- 自检：`python tools/check_project.py` **249/249 PASS**（版本 `0.0020`）。
+- 无头冒烟：`--merchant-smoke`、`--smoke`、`--pause-smoke`、`--feel-smoke`、`--settings-smoke` 全 PASS（注：本机 `--headless --editor --quit` 未生成新 PNG 的 `.import`，打开 Godot 编辑器会自动完成导入）。

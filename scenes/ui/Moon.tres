@@ -8,32 +8,36 @@ font_names = PackedStringArray("KaiTi", "STKaiti", "Noto Serif CJK SC", "Microso
 font_weight = 700
 
 [sub_resource type="StyleBoxFlat" id="Rest"]
-bg_color = Color(0.075, 0.135, 0.23, 0.94)
+bg_color = Color(0.068, 0.125, 0.225, 0.94)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.43, 0.7, 0.83, 0.46)
-corner_radius_top_left = 12
-corner_radius_bottom_right = 12
+border_width_bottom = 2
+border_color = Color(0.50, 0.78, 0.88, 0.56)
+corner_radius_top_left = 14
+corner_radius_bottom_right = 14
 corner_radius_top_right = 3
 corner_radius_bottom_left = 3
-content_margin_top = 6.0
-content_margin_bottom = 6.0
-content_margin_left = 12.0
-content_margin_right = 12.0
+shadow_color = Color(0.02, 0.05, 0.12, 0.32)
+shadow_size = 5
+content_margin_top = 7.0
+content_margin_bottom = 7.0
+content_margin_left = 14.0
+content_margin_right = 14.0
 
 [sub_resource type="StyleBoxFlat" id="Hover"]
-bg_color = Color(0.11, 0.31, 0.37, 1)
+bg_color = Color(0.11, 0.33, 0.40, 0.98)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.52, 0.94, 0.88, 1)
-corner_radius_top_left = 12
-corner_radius_bottom_right = 12
+border_width_bottom = 2
+border_color = Color(0.56, 0.96, 0.88, 1)
+corner_radius_top_left = 14
+corner_radius_bottom_right = 14
 corner_radius_top_right = 3
 corner_radius_bottom_left = 3
+shadow_color = Color(0.42, 0.92, 0.84, 0.22)
+shadow_size = 8
 
 [sub_resource type="StyleBoxFlat" id="Pressed"]
 bg_color = Color(0.12, 0.41, 0.42, 1)
@@ -64,18 +68,18 @@ shadow_color = Color(1, 0.72, 0.29, 0.2)
 shadow_size = 6
 
 [sub_resource type="StyleBoxFlat" id="Surface"]
-bg_color = Color(0.037, 0.067, 0.143, 0.95)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.88, 0.72, 0.44, 0.68)
-corner_radius_top_left = 20
-corner_radius_top_right = 5
-corner_radius_bottom_left = 5
-corner_radius_bottom_right = 20
-shadow_color = Color(0, 0, 0.05, 0.32)
-shadow_size = 14
+bg_color = Color(0.032, 0.06, 0.138, 0.95)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.92, 0.76, 0.46, 0.78)
+corner_radius_top_left = 22
+corner_radius_top_right = 6
+corner_radius_bottom_left = 6
+corner_radius_bottom_right = 22
+shadow_color = Color(0.02, 0.03, 0.09, 0.46)
+shadow_size = 18
 content_margin_left = 30.0
 content_margin_top = 26.0
 content_margin_right = 30.0

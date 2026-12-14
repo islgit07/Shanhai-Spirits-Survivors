@@ -20,4 +20,4 @@ shape = SubResource("CircleShape2D_player")
 [node name="Visual" type="Sprite2D" parent="CharacterBody2D"]
 offset = Vector2(0, -256)
 texture = ExtResource("2_player_tex")
-scale = Vector2(0.002144, 0.002344)
+scale = Vector2(0.002344, 0.002344)

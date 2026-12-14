@@ -39,10 +39,10 @@ public partial class MerchantDialogue : CanvasLayer
     {
         ProcessMode = ProcessModeEnum.Always;
         _root = GetNode<Control>("DialogueRoot");
-        _title = _root.GetNode<Label>("Center/Panel/VBox/Title");
-        _souls = _root.GetNode<Label>("Center/Panel/VBox/Souls");
-        _body = _root.GetNode<Label>("Center/Panel/VBox/Body");
-        _options = _root.GetNode<VBoxContainer>("Center/Panel/VBox/Options");
+        _title = _root.GetNode<Label>("Center/Panel/Columns/VBox/Header/Title");
+        _souls = _root.GetNode<Label>("Center/Panel/Columns/VBox/Header/Souls");
+        _body = _root.GetNode<Label>("Center/Panel/Columns/VBox/Body");
+        _options = _root.GetNode<VBoxContainer>("Center/Panel/Columns/VBox/Options");
         _root.Visible = false;
         if (SmokeFlags.Has("--merchant-smoke")) CallDeferred(new StringName(nameof(RunSmoke)));
     }

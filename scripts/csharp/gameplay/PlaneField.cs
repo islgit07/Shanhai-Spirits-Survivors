@@ -330,8 +330,22 @@ public partial class PlaneField : Node2D
                 DrawLine(new Vector2(v, -half), new Vector2(v, half), color);
                 DrawLine(new Vector2(-half, v), new Vector2(half, v), color);
             }
-            // 世界边框：粗一点的线，标出可活动范围
-            DrawRect(new Rect2(-half, -half, half * 2f, half * 2f), GameDefs.PlaneOutsideTint, false, 0.12f);
+            // 古风篝火净空法阵：双层细金同心圆 + 八方刻度（零贴图，仅装饰不挡路）
+            var ringOuter = new Color(0.96f, 0.82f, 0.46f, 0.24f);
+            var ringInner = new Color(0.56f, 0.90f, 0.86f, 0.18f);
+            DrawArc(GameDefs.CampfirePos, GameDefs.PlaneClearRadius, 0f, Mathf.Tau, 72, ringOuter, 0.08f, true);
+            DrawArc(GameDefs.CampfirePos, GameDefs.PlaneClearRadius - 0.55f, 0f, Mathf.Tau, 64, ringInner, 0.045f, true);
+            DrawArc(GameDefs.CampfirePos, GameDefs.CampfireRange, 0f, Mathf.Tau, 48, new Color(1.0f, 0.78f, 0.36f, 0.22f), 0.05f, true);
+            for (int i = 0; i < 8; i++)
+            {
+                Vector2 dir = Vector2.FromAngle(i * Mathf.Pi * 0.25f);
+                DrawLine(GameDefs.CampfirePos + dir * (GameDefs.PlaneClearRadius - 0.55f),
+                    GameDefs.CampfirePos + dir * GameDefs.PlaneClearRadius, ringOuter, 0.05f, true);
+            }
+            // 世界边框：双层描金界线，标出可活动范围
+            DrawRect(new Rect2(-half, -half, half * 2f, half * 2f), GameDefs.PlaneOutsideTint, false, 0.28f);
+            DrawRect(new Rect2(-half + 0.32f, -half + 0.32f, (half - 0.32f) * 2f, (half - 0.32f) * 2f),
+                new Color(0.92f, 0.76f, 0.44f, 0.32f), false, 0.06f);
         }
     }
 }

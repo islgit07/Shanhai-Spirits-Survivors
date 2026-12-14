@@ -8,13 +8,13 @@ radius = 2.0
 
 [sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_flame"]
 direction = Vector3(0, -1, 0)
-spread = 18.0
-initial_velocity_min = 0.4
-initial_velocity_max = 1.1
-gravity = Vector3(0, -90, 0)
-scale_min = 0.003125
-scale_max = 0.0075
-color = Color(1, 0.62, 0.18, 0.9)
+spread = 22.0
+initial_velocity_min = 0.55
+initial_velocity_max = 1.35
+gravity = Vector3(0, -85, 0)
+scale_min = 0.004
+scale_max = 0.0095
+color = Color(1, 0.72, 0.24, 0.92)
 
 [node name="Campfire" type="Node2D"]
 script = ExtResource("1_campfire")

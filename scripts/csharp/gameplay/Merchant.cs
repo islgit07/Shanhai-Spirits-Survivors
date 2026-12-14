@@ -13,7 +13,7 @@ namespace ShanhaiSpiritsSurvivors;
 /// </summary>
 public partial class Merchant : Node2D
 {
-    [Export] public Vector2 PromptOffset { get; set; } = new(0f, -1.05f);
+    [Export] public Vector2 PromptOffset { get; set; } = new(0f, -1.45f);
     [Export] public Control? PromptRoot { get; set; }
 
     private Master? _player;
@@ -134,7 +134,7 @@ public partial class Merchant : Node2D
         if (_player != null && IsInstanceValid(_player))
         {
             float dx = _player.GlobalPosition.X - GlobalPosition.X;
-            if (_visual != null) _visual.Scale = new Vector2(dx >= 0f ? 1f : -1f, 1f);
+            if (_visual != null) _visual.Scale = new Vector2(dx >= 0f ? -1f : 1f, 1f);
         }
         if (_nameLabel != null) _nameLabel.Text = Localization.T("merchant_name");
     }

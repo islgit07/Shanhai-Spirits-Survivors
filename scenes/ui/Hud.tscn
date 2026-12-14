@@ -1,29 +1,45 @@
 [gd_scene format=3]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
-bg_color = Color(0.035, 0.06, 0.13, 0.94)
+bg_color = Color(0.032, 0.058, 0.132, 0.92)
 border_width_left = 3
-border_color = Color(0.48, 0.8, 0.86, 1)
-corner_radius_top_right = 8
-corner_radius_bottom_right = 8
+border_width_bottom = 1
+border_color = Color(0.56, 0.88, 0.86, 0.92)
+corner_radius_top_right = 12
+corner_radius_bottom_right = 4
+shadow_color = Color(0.01, 0.03, 0.08, 0.35)
+shadow_size = 6
 content_margin_left = 15.0
 content_margin_top = 8.0
-content_margin_right = 14.0
+content_margin_right = 16.0
 content_margin_bottom = 8.0
 
 [sub_resource type="StyleBoxFlat" id="Phase"]
-bg_color = Color(0.035, 0.06, 0.13, 0.93)
+bg_color = Color(0.032, 0.058, 0.132, 0.93)
+border_width_left = 1
+border_width_right = 1
 border_width_bottom = 2
-border_color = Color(0.84, 0.68, 0.35, 1)
-corner_radius_top_left = 16
-corner_radius_bottom_right = 16
+border_color = Color(0.92, 0.76, 0.42, 0.92)
+corner_radius_top_left = 18
+corner_radius_bottom_right = 18
+corner_radius_top_right = 4
+corner_radius_bottom_left = 4
+shadow_color = Color(0.95, 0.74, 0.32, 0.16)
+shadow_size = 8
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_keybox"]
-bg_color = Color(0.07, 0.08, 0.13, 0.88)
+bg_color = Color(0.06, 0.085, 0.16, 0.94)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
 border_width_bottom = 2
-border_color = Color(1, 0.84, 0.46, 1)
-corner_radius_top_left = 5
-corner_radius_bottom_right = 5
+border_color = Color(1, 0.84, 0.46, 0.95)
+corner_radius_top_left = 8
+corner_radius_bottom_right = 8
+corner_radius_top_right = 2
+corner_radius_bottom_left = 2
+shadow_color = Color(1, 0.78, 0.34, 0.25)
+shadow_size = 6
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bar_bg"]
 bg_color = Color(0.07, 0.08, 0.13, 0.9)

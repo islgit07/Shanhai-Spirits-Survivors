@@ -23,11 +23,11 @@ public static class GameDefs
     public const float PlaneEdgeMargin = 1.5f;         // 障碍与刷怪点离世界边的最小距离（格）
     public const float PlaneGridStep = 2.0f;           // 地面格线间距（格）
     public const int PlaneSpotAttempts = 12;           // 找空位最多试几次
-    public static readonly Color PlaneGroundTint = new(0.80f, 0.78f, 0.68f);     // 地面色
-    public static readonly Color PlaneGridTint = new(1f, 1f, 1f, 0.10f);        // 格线（淡）
-    public static readonly Color PlaneObstacleTint = new(0.42f, 0.46f, 0.40f);  // 障碍（岩石灰绿）
-    public static readonly Color PlaneOutsideTint = new(0.20f, 0.20f, 0.22f);   // 世界之外
-    public static readonly Color PlaneDayTint = new(1.00f, 0.95f, 0.84f);       // 白天：世界整体叠的暖色
+    public static readonly Color PlaneGroundTint = new(0.76f, 0.80f, 0.72f);     // 地面色（青岚宣纸草庭）
+    public static readonly Color PlaneGridTint = new(0.95f, 0.90f, 0.74f, 0.14f);  // 格线（淡金丝）
+    public static readonly Color PlaneObstacleTint = new(0.32f, 0.39f, 0.37f);   // 障碍（黛青灵石）
+    public static readonly Color PlaneOutsideTint = new(0.08f, 0.11f, 0.16f);    // 世界之外（幽墨）
+    public static readonly Color PlaneDayTint = new(1.00f, 0.97f, 0.90f);        // 白天：世界整体叠的清透日光
 
     /// <summary>把坐标夹回世界内（留 margin 给身体半径）。边界不做碰撞体，各移动体移动后自己调。</summary>
     public static Vector2 ClampToWorld(Vector2 pos, float margin)
@@ -86,12 +86,12 @@ public static class GameDefs
     public const int ChestCountMax = 3;               // 上限
     public const int ChestSouls = 30;                 // 每个宝箱的魂魄
     public static readonly Vector2 ChestSize = new(0.9f, 0.72f);   // 宝箱贴图归一化到的世界尺寸（chest.png 原图很大）
-    public static readonly Color PlanePondTint = new(0.30f, 0.50f, 0.66f);       // 水塘
-    public static readonly Color PlaneDeadwoodTint = new(0.50f, 0.36f, 0.20f);  // 枯木
-    public static readonly Color ZoneMudTint = new(0.36f, 0.27f, 0.16f, 0.85f);
-    public static readonly Color ZoneSpringTint = new(0.40f, 0.85f, 0.90f, 0.55f);
-    public static readonly Color ZoneThornsTint = new(0.55f, 0.16f, 0.20f, 0.80f);
-    public static readonly Color ZoneWindTint = new(0.85f, 0.95f, 1.00f, 0.28f);
+    public static readonly Color PlanePondTint = new(0.22f, 0.52f, 0.68f);       // 水塘（碧玉寒潭）
+    public static readonly Color PlaneDeadwoodTint = new(0.48f, 0.32f, 0.22f);  // 枯木（沉香古木）
+    public static readonly Color ZoneMudTint = new(0.34f, 0.25f, 0.18f, 0.78f);
+    public static readonly Color ZoneSpringTint = new(0.36f, 0.90f, 0.92f, 0.58f);
+    public static readonly Color ZoneThornsTint = new(0.66f, 0.18f, 0.28f, 0.78f);
+    public static readonly Color ZoneWindTint = new(0.82f, 0.96f, 1.00f, 0.32f);
 
     // ---------------------------------------------------------------- 碰撞层
     // 平面口径（2026-12-13 平面化）：地形 / 角色 / 幻灵三层。
@@ -234,7 +234,7 @@ public static class GameDefs
     public const float CampfireRange = 2.0f;          // 篝火交互半径（格，Area2D 感应区）
     public static readonly Vector2 CampfirePos = Vector2.Zero;      // 篝火位置 = 世界原点（平面净空圈中心）
     public static readonly Vector2 PlayerSpawnPos = new(0f, 1.5f); // 主角出生点：篝火正下方 1.5 格
-    public static readonly Color NightBackdropTint = new(0.72f, 0.72f, 0.86f);   // 黑夜世界整体压暗偏冷
+    public static readonly Color NightBackdropTint = new(0.58f, 0.62f, 0.84f);   // 黑夜世界整体压暗偏月蓝
     public const float VictoryRestartDelay = 3.0f;   // 胜利定格时长（秒），之后切回开始页
 
     // ---------------------------------------------------------------- 局内等级（RUN-LEVEL，v0.0011 内）

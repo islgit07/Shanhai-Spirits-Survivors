@@ -1,43 +1,40 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/csharp/gameplay/Merchant.cs" id="1_merchant"]
-[ext_resource type="Texture2D" path="res://assets/art/block_white.png" id="2_white"]
+[ext_resource type="Texture2D" path="res://assets/art/merchant.png" id="2_merchant_tex"]
 
-[sub_resource type="CircleShape2D" id="CircleShape2D_missing"]
-radius = 0.4
+[sub_resource type="Gradient" id="Gradient_glow"]
+offsets = PackedFloat32Array(0, 0.45, 1)
+colors = PackedColorArray(1, 0.85, 0.48, 0.42, 1, 0.72, 0.28, 0.16, 1, 0.62, 0.18, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_glow"]
+gradient = SubResource("Gradient_glow")
+width = 64
+height = 64
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
 
 [node name="Merchant" type="Node2D"]
+y_sort_enabled = true
 script = ExtResource("1_merchant")
+
+[node name="Shadow" type="Polygon2D" parent="."]
+z_index = -1
+position = Vector2(0, -0.02)
+color = Color(0.04, 0.06, 0.12, 0.34)
+polygon = PackedVector2Array(-0.42, 0, -0.34, -0.1, -0.18, -0.15, 0, -0.16, 0.18, -0.15, 0.34, -0.1, 0.42, 0, 0.34, 0.1, 0.18, 0.15, 0, 0.16, -0.18, 0.15, -0.34, 0.1)
+antialiased = true
 
 [node name="Visual" type="Node2D" parent="."]
 
+[node name="LanternGlow" type="Sprite2D" parent="Visual"]
+z_index = -1
+position = Vector2(-0.28, -0.62)
+scale = Vector2(0.018, 0.018)
+texture = SubResource("GradientTexture2D_glow")
+
 [node name="Body" type="Sprite2D" parent="Visual"]
-modulate = Color(0.22, 0.42, 0.66, 1)
-scale = Vector2(0.34, 0.44)
-texture = ExtResource("2_white")
-
-[node name="Head" type="Sprite2D" parent="Visual"]
-position = Vector2(0, -0.62)
-modulate = Color(0.95, 0.78, 0.58, 1)
-scale = Vector2(0.16, 0.16)
-texture = ExtResource("2_white")
-
-[node name="Pack" type="Sprite2D" parent="Visual"]
-position = Vector2(-0.34, -0.08)
-modulate = Color(0.62, 0.38, 0.2, 1)
-scale = Vector2(0.16, 0.3)
-texture = ExtResource("2_white")
-
-[node name="Hat" type="Sprite2D" parent="Visual"]
-position = Vector2(0, -0.82)
-modulate = Color(0.32, 0.2, 0.12, 1)
-scale = Vector2(0.3, 0.07)
-texture = ExtResource("2_white")
-
-[node name="NameLabel" type="Label" parent="."]
-offset_left = -90.0
-offset_top = -1.75
-offset_right = 90.0
-offset_bottom = -1.45
-text = "商人"
-horizontal_alignment = 1
+offset = Vector2(0, -256)
+scale = Vector2(0.00255, 0.00255)
+texture = ExtResource("2_merchant_tex")

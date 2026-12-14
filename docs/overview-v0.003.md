@@ -1,4 +1,4 @@
-# 山海幻灵 · 项目现状全景（0.0003 回退后基线 · 现行 0.0019）
+# 山海幻灵 · 项目现状全景（0.0003 回退后基线 · 现行 0.0020）
 
 > 复核日期 2026-12-14（v0.0013 怪物扩展）。
 > **文件名沿用历史命名 `overview-v0.003.md`，内容已按现行代码整体重写。**
@@ -25,7 +25,7 @@ v0.0012：怪出现前落点先闪红色预警叉；宝箱随机给魂魄或回�
 |---|---|
 | 引擎 | Godot 4.8.0-stable_mono（Steam 版，`F:\SteamLibrary\steamapps\common\Godot Engine`），`gl_compatibility`，1280×720 / `canvas_items` / `expand` |
 | 语言 | 全量 C#，`net10.0`，`Godot.NET.Sdk/4.8.0`，程序集与 namespace `ShanhaiSpiritsSurvivors` |
-| 版本 | `0.0019`（2026-12-14，附注 tag `v0.0019`）商人 NPC 对话/每日 4 件商城/新手引导/天黑跑走；右上角显示魂魄数量 |
+| 版本 | `0.0020`（2026-12-14，附注 tag `v0.0020`）修复商人巨大占位贴图 bug；二次元古风山海美术升级（商人立绘与对话面板/主角/幼灵兽/界面与古庭法阵） |
 | 规模 | 44 个 `.cs`（`scripts/csharp/` 43 个 + `tools/` 1 个探针）约 7.3k 行；20 个 `.tscn`；零 GDScript、零 autoload、零第三方插件 |
 | 主场景 | `res://scenes/StartPage.tscn`；游戏 `res://scenes/Main.tscn` |
 | 架构 | **无静态状态类、无事件总线**：节点间靠 `+=` 信号与直接方法调用；对象池（怪物 / 魂魄 / 障碍）预实例化，游玩中零 Instantiate |
