@@ -35,6 +35,10 @@ public partial class Setting : Control
     private CheckButton _reduced = null!;
     private HSlider _volume = null!;
     private Label _volumeValue = null!;
+    private HSlider _effectsVolume = null!;
+    private Label _effectsValue = null!;
+    private HSlider _musicVolume = null!;
+    private Label _musicValue = null!;
     private OptionButton _windowMode = null!;
     private OptionButton _contentScale = null!;
     private OptionButton _language = null!;
@@ -54,16 +58,16 @@ public partial class Setting : Control
         BuildHeader();
         BuildReducedMotion();
         BuildVolume();
+        BuildEffectsVolume();
+        BuildMusicVolume();
         BuildWindowMode();
         BuildContentScale();
         BuildLanguage();
-        BuildControlsHelp();
-        BuildAbout();
 
         _back.Pressed += OnBack;
         UiSkin.StyleButton(_back);
         UiSkin.StyleLabel(_hint, 15, UiSkin.SubtleText);
-        _hint.Text = Localization.T("settings_hint");
+        _hint.Text = "";
 
         // 焦点链：所有可交互控件（含返回）串成上下环，键盘/手柄通用。
         _focusables.Add(_back);
@@ -100,13 +104,6 @@ public partial class Setting : Control
     private void BuildHeader()
     {
         Label l = UiSkin.MakeLabel(Localization.T("settings_header"), 21, UiSkin.Gold);
-        l.MouseFilter = Control.MouseFilterEnum.Ignore;
-        _rows.AddChild(l);
-    }
-
-    private void SectionTitle(string text)
-    {
-        Label l = UiSkin.MakeLabel(text, 19, UiSkin.Blue);
         l.MouseFilter = Control.MouseFilterEnum.Ignore;
         _rows.AddChild(l);
     }
@@ -164,6 +161,46 @@ public partial class Setting : Control
         _rows.AddChild(row);
     }
 
+    private void BuildEffectsVolume()
+    {
+        HBoxContainer row = MakeRow(Localization.T("effects_volume"), out _);
+        _effectsVolume = MakeVolumeSlider(SettingsService.EffectsVolume, SettingsService.SetEffectsVolume, out _effectsValue);
+        _focusables.Add(_effectsVolume);
+        row.AddChild(_effectsVolume);
+        row.AddChild(_effectsValue);
+        _rows.AddChild(row);
+    }
+
+    private void BuildMusicVolume()
+    {
+        HBoxContainer row = MakeRow(Localization.T("music_volume"), out _);
+        _musicVolume = MakeVolumeSlider(SettingsService.MusicVolume, SettingsService.SetMusicVolume, out _musicValue);
+        _focusables.Add(_musicVolume);
+        row.AddChild(_musicVolume);
+        row.AddChild(_musicValue);
+        _rows.AddChild(row);
+    }
+
+    private HSlider MakeVolumeSlider(float initial, System.Action<float> setter, out Label valueLabel)
+    {
+        var slider = new HSlider
+        {
+            MinValue = 0f, MaxValue = 100f, Step = 1f, Value = initial * 100f,
+            CustomMinimumSize = new Vector2(360f, 0f),
+        };
+        slider.FocusMode = Control.FocusModeEnum.All;
+        valueLabel = UiSkin.MakeLabel($"{slider.Value:0}%", 18, UiSkin.Gold);
+        valueLabel.CustomMinimumSize = new Vector2(64f, 0f);
+        valueLabel.VerticalAlignment = VerticalAlignment.Center;
+        Label captured = valueLabel;
+        slider.ValueChanged += v =>
+        {
+            setter((float)v / 100f);
+            captured.Text = $"{v:0}%";
+        };
+        return slider;
+    }
+
     private void BuildWindowMode()
     {
         HBoxContainer row = MakeRow(Localization.T("window_mode"), out _);
@@ -180,11 +217,11 @@ public partial class Setting : Control
 
     private void BuildContentScale()
     {
-        HBoxContainer row = MakeRow(Localization.T("content_scale"), out _);
+        HBoxContainer row = MakeRow(Localization.T("resolution"), out _);
         _contentScale = new OptionButton { CustomMinimumSize = new Vector2(360f, 0f) };
         _contentScale.FocusMode = Control.FocusModeEnum.All;
-        for (int i = 0; i < SettingsService.ScaleLabels.Length; i++)
-            _contentScale.AddItem(Localization.T($"scale_{i}"), i);
+        for (int i = 0; i < SettingsService.ResolutionLabels.Length; i++)
+            _contentScale.AddItem(SettingsService.ResolutionLabels[i], i);
         _contentScale.Selected = SettingsService.ContentScaleIndex;
         _contentScale.ItemSelected += index => SettingsService.SetContentScale((int)index);
         _focusables.Add(_contentScale);
@@ -205,42 +242,12 @@ public partial class Setting : Control
         _language.ItemSelected += index =>
         {
             SettingsService.SetLanguage((int)index);
-            // 语言切换后需要重建本页文本：直接重新载入设置页。
-            ReloadAfterLanguage();
+            // 语言切换后重建本页文本：独立模式回到开始页（下次进入设置即新语言）。
+            if (!OverlayMode) GetTree().ChangeSceneToFile(StartScenePath);
         };
         _focusables.Add(_language);
         row.AddChild(_language);
         _rows.AddChild(row);
-    }
-
-    private void ReloadAfterLanguage()
-    {
-        if (OverlayMode)
-        {
-            // overlay 下不切场景：发 Closed 让暂停菜单重建设置页即可（下次打开即新语言）。
-            _hint.Text = Localization.T("language") + " ✓";
-            return;
-        }
-        GetTree().ChangeSceneToFile(StartScenePath);
-    }
-
-    private void BuildControlsHelp()
-    {
-        SectionTitle(Localization.T("controls_title"));
-        var help = UiSkin.MakeLabel(Localization.T("controls_text"), 17, UiSkin.SubtleText);
-        help.MouseFilter = Control.MouseFilterEnum.Ignore;
-        help.AutowrapMode = TextServer.AutowrapMode.Word;
-        _rows.AddChild(help);
-    }
-
-    private void BuildAbout()
-    {
-        SectionTitle(Localization.T("about_title"));
-        string version = ProjectSettings.GetSetting("application/config/version", "dev").AsString();
-        var about = UiSkin.MakeLabel(Localization.T("about_text", version), 17, UiSkin.SubtleText);
-        about.MouseFilter = Control.MouseFilterEnum.Ignore;
-        about.AutowrapMode = TextServer.AutowrapMode.Word;
-        _rows.AddChild(about);
     }
 
     // ---------------------------------------------------------------- 返回
@@ -261,18 +268,24 @@ public partial class Setting : Control
         SettingsService.ResetToDefault();
         bool defaultsOk = !SettingsService.ReducedMotion
                           && Mathf.IsEqualApprox(SettingsService.MasterVolume, 1f)
+                          && Mathf.IsEqualApprox(SettingsService.EffectsVolume, 1f)
+                          && Mathf.IsEqualApprox(SettingsService.MusicVolume, 1f)
                           && SettingsService.WindowModeIndex == 0
-                          && SettingsService.ContentScaleIndex == 1
+                          && SettingsService.ContentScaleIndex == 2
                           && SettingsService.LanguageIndex == 0;
 
         // 逐项改 → 落盘 → 清缓存重读，验证 ConfigFile 往返。
         SettingsService.SetReducedMotion(true);
         SettingsService.SetMasterVolume(0.4f);
+        SettingsService.SetEffectsVolume(0.55f);
+        SettingsService.SetMusicVolume(0.7f);
         SettingsService.SetWindowMode(2);
         SettingsService.SetContentScale(3);
         SettingsService.SetLanguage(1);
         _reduced.ButtonPressed = SettingsService.ReducedMotion;
         _volume.Value = SettingsService.MasterVolume * 100f;
+        _effectsVolume.Value = SettingsService.EffectsVolume * 100f;
+        _musicVolume.Value = SettingsService.MusicVolume * 100f;
         _windowMode.Selected = SettingsService.WindowModeIndex;
         _contentScale.Selected = SettingsService.ContentScaleIndex;
         _language.Selected = SettingsService.LanguageIndex;
@@ -280,18 +293,25 @@ public partial class Setting : Control
 
         bool roundTripOk = SettingsService.ReducedMotion
                            && Mathf.IsEqualApprox(SettingsService.MasterVolume, 0.4f, 0.01f)
+                           && Mathf.IsEqualApprox(SettingsService.EffectsVolume, 0.55f, 0.01f)
+                           && Mathf.IsEqualApprox(SettingsService.MusicVolume, 0.7f, 0.01f)
                            && SettingsService.WindowModeIndex == 2
                            && SettingsService.ContentScaleIndex == 3
                            && SettingsService.LanguageIndex == 1;
         bool uiReflectOk = _reduced.ButtonPressed && Mathf.IsEqualApprox(_volume.Value, 40f, 1f)
+                           && Mathf.IsEqualApprox(_effectsVolume.Value, 55f, 1f)
+                           && Mathf.IsEqualApprox(_musicVolume.Value, 70f, 1f)
                            && _windowMode.Selected == 2 && _contentScale.Selected == 3
                            && _language.Selected == 1;
 
-        bool focusOk = _focusables.Count == 6
+        bool focusOk = _focusables.Count == 8
                        && _focusables.All(c => c.FocusMode == Control.FocusModeEnum.All)
                        && _focusables.All(c => c.FocusNeighborBottom != c.GetPath())
                        && _focusables.All(c => c.FocusNeighborTop != c.GetPath());
-        bool controlsOk = _rows.GetChildCount() >= 8;   // 标题 + 4 设置行 + 2 分区说明 + 2 文本
+        bool controlsOk = _rows.GetChildCount() == 8   // 标题 + 7 设置行（无控制说明/关于）
+                          && _rows.GetChildren().All(c => !(c is Label l && l.Text.Contains("控制")));
+        bool resolutionOk = _contentScale.GetItemText(2) == "1920×1080"
+                            && _contentScale.GetItemText(3) == "2560×1440";
         bool backOk = FileAccess.FileExists(StartScenePath);
 
         // overlay 模式（暂停菜单嵌入）：实例化一份设 OverlayMode，断言暂停下仍可处理输入且有 Closed 信号。
@@ -306,13 +326,16 @@ public partial class Setting : Control
 
         // 还原默认值，冒烟不留脏配置。
         SettingsService.ResetToDefault();
-        bool restoredOk = !SettingsService.ReducedMotion && Mathf.IsEqualApprox(SettingsService.MasterVolume, 1f);
+        bool restoredOk = !SettingsService.ReducedMotion
+                          && Mathf.IsEqualApprox(SettingsService.MasterVolume, 1f)
+                          && Mathf.IsEqualApprox(SettingsService.EffectsVolume, 1f)
+                          && Mathf.IsEqualApprox(SettingsService.MusicVolume, 1f);
 
         var assertions = new Dictionary<string, bool>
         {
             ["defaults"] = defaultsOk,
             ["config_round_trip"] = roundTripOk,
-            ["ui_reflects_settings"] = uiReflectOk,
+            ["ui_reflects_settings"] = uiReflectOk && resolutionOk,
             ["focus_chain"] = focusOk,
             ["all_sections_present"] = controlsOk,
             ["back_targets_exist"] = backOk,
@@ -326,7 +349,7 @@ public partial class Setting : Control
             ["version"] = ProjectSettings.GetSetting("application/config/version", "dev").AsString(),
             ["scene"] = "Setting",
             ["result"] = ok ? "PASS" : "FAIL",
-            ["settings"] = "控制说明 / 减弱动效 / 主音量 / 窗口模式 / 画面大小 / 关于",
+            ["settings"] = "减弱动效 / 主音量 / 音效音量 / 音乐音量 / 窗口模式 / 分辨率 / 语言",
             ["persistence"] = "ConfigFile → user://shanhai_settings.cfg",
             ["assertions"] = assertions,
         };

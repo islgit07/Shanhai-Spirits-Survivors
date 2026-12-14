@@ -33,7 +33,7 @@ public partial class GameAudio : Node
 
     public override void _Ready()
     {
-        SettingsService.ApplyAudio();
+        SettingsService.Apply();
         foreach (string id in new[] { "mist", "hearth", "siege", "tap", "hit", "hurt", "pet", "night", "dawn", "soul", "fall" })
         {
             string path = $"res://assets/audio/{id}.ogg";
@@ -42,14 +42,14 @@ public partial class GameAudio : Node
             clip.Loop = id is "mist" or "hearth" or "siege";
             _clips[id] = clip;
         }
-        _front = Player(); _back = Player();
-        for (int i = 0; i < _voices.Length; i++) _voices[i] = Player();
+        _front = Player("Music"); _back = Player("Music");
+        for (int i = 0; i < _voices.Length; i++) _voices[i] = Player("Effects");
         if (SmokeFlags.Has("--audio-smoke")) Callable.From(TestAudio).CallDeferred();
     }
 
-    private AudioStreamPlayer Player()
+    private AudioStreamPlayer Player(string bus)
     {
-        var p = new AudioStreamPlayer();
+        var p = new AudioStreamPlayer { Bus = bus };
         AddChild(p);
         return p;
     }

@@ -1888,3 +1888,10 @@ GameRoot 仍是枢纽（HUD / 死亡 / 相机结算都在它的分片里）；Co
 - 血盘（灵泉）改一次性吸收：`MapZone.TickSpring` 进度 0→1（约 3 秒）渐变回血、离开快速倒退、吸满回满血后 `Deactivate` 消失；`MapZoneVisual` 进度内圈；`Master.HealTo` / `NoteZone` / `IsInsideZone`。`--map-smoke` 的 `map_spring_heals_ok` 改为吸收 + 倒退 + 消失断言。
 - 中英双语：`Localization` 静态表 + `SettingsService.LanguageIndex`（0 中文 / 1 English，ConfigFile 持久化）；设置页新增语言下拉；开始页、设置页、图鉴、暂停菜单、HUD、本命选择、三选一、养成、死亡屏文本按语言切换。`--settings-smoke` 增语言往返断言（`_focusables` 6 项）。
 - 构建 0 警告 0 错误；自检 244/244；smoke / map / monster / night / level / feel / pause / offer / new-monsters / settings / library 冒烟全 PASS。
+
+### v0.0018 设置页与三路音量（不升版本）
+
+- 画面大小改为分辨率下拉直显 `1280×720 / 1600×900 / 1920×1080 / 2560×1440`，窗口模式按所选分辨率开窗；删除控制说明与关于两个分区及整页提示。
+- 音量拆为音效音量 / 背景音乐音量 / 主音量（`SettingsService` 新增 Music、Effects 两条总线与 `MusicVolume` / `EffectsVolume`，`GameAudio` 配乐走 Music、短音效走 Effects；主音量走 Master，三者独立持久化）。
+- 新增本地化键 `resolution` / `effects_volume` / `music_volume`；设置页 `--settings-smoke` 覆盖三路音量与分辨率断言、焦点链 8 项、无说明文字，PASS。
+- 构建 0 警告 0 错误；自检 244/244；smoke / pause-smoke / audio-smoke（clips=11）PASS。

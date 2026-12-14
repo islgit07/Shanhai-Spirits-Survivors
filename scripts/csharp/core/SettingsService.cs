@@ -3,14 +3,8 @@ using Godot;
 namespace ShanhaiSpiritsSurvivors;
 
 /// <summary>
-/// @trace SET-001 游戏设置（用户拍板：控制说明 / 减弱动效 / 音量 / 画面大小，ConfigFile 持久化）。
-/// 沿用项目 public static 工具范式（ArtBank / SaveGame / SpiritCatalog）：零 autoload、零静态可变游戏状态，
-/// 只有一份「设置缓存」+ 立即落盘（与 SaveGame 同口径）。
-///
-/// 写入路径 user://shanhai_settings.cfg（导出构建 res:// 只读）；
-/// 音量走 Godot 内置 Master bus——当前项目无音频资源，但滑条真实改总线 dB，将来接音频即生效，不是空壳。
-/// 窗口模式 / 画面缩放只在本机生效，不动 project.godot（避免污染工程配置与自检）。
-/// headless 冒烟下 DisplayServer 无窗口，Apply() 自动跳过窗口类 API，只写配置，不报错。
+/// SET-001 游戏设置：减弱动效 / 主音量 / 音效 / 音乐 / 窗口模式 / 实际分辨率 / 语言。
+/// 使用 ConfigFile 持久化到 user://，无 autoload。设置逻辑不写 res://。
 /// </summary>
 public static class SettingsService
 {
@@ -18,20 +12,24 @@ public static class SettingsService
     private const string Section = "audio_visual";
     private const string KeyReducedMotion = "reduced_motion";
     private const string KeyMasterVolume = "master_volume";
+    private const string KeyMusicVolume = "music_volume";
+    private const string KeyEffectsVolume = "effects_volume";
     private const string KeyWindowMode = "window_mode";
     private const string KeyContentScale = "content_scale";
     private const string KeyLanguage = "language";
 
-    /// <summary>画面缩放档位（索引 → 倍率），设置页 OptionButton 与之一一对应。</summary>
-    public static readonly float[] ScaleSteps = { 0.75f, 1.0f, 1.25f, 1.5f };
-    public static readonly string[] ScaleLabels = { "小 (75%)", "标准 (100%)", "大 (125%)", "特大 (150%)" };
+    /// <summary>画面分辨率档位：窗口模式下同时设置窗口尺寸；全屏下设置内容分辨率。</summary>
+    public static readonly Vector2I[] ResolutionOptions =
+    {
+        new(1280, 720), new(1600, 900), new(1920, 1080), new(2560, 1440),
+    };
+    public static readonly string[] ResolutionLabels = { "1280×720", "1600×900", "1920×1080", "2560×1440" };
     public static readonly string[] WindowModeLabels = { "窗口", "最大化", "全屏" };
-    /// <summary>语言选项（索引 → 显示名）；文案在设置页按当前语言本地化。</summary>
     public static readonly string[] LanguageLabelsZh = { "简体中文", "English" };
     public static readonly string[] LanguageLabelsEn = { "Simplified Chinese", "English" };
+    private static readonly string[] AudioBuses = { "Music", "Effects" };
 
     private static ConfigFile? _cache;
-
     private static ConfigFile Data => _cache ??= LoadOrCreate();
 
     private static ConfigFile LoadOrCreate()
@@ -39,20 +37,22 @@ public static class SettingsService
         var cfg = new ConfigFile();
         if (cfg.Load(SettingsPath) == Error.Ok)
         {
-            // 已存在：缺字段用默认值补齐，不覆盖用户已有选择。
             cfg.SetValue(Section, KeyReducedMotion, cfg.GetValue(Section, KeyReducedMotion, SystemDefaultReducedMotion()));
             cfg.SetValue(Section, KeyMasterVolume, cfg.GetValue(Section, KeyMasterVolume, 1.0f));
+            cfg.SetValue(Section, KeyMusicVolume, cfg.GetValue(Section, KeyMusicVolume, 1.0f));
+            cfg.SetValue(Section, KeyEffectsVolume, cfg.GetValue(Section, KeyEffectsVolume, 1.0f));
             cfg.SetValue(Section, KeyWindowMode, cfg.GetValue(Section, KeyWindowMode, 0));
-            cfg.SetValue(Section, KeyContentScale, cfg.GetValue(Section, KeyContentScale, 1));
+            cfg.SetValue(Section, KeyContentScale, cfg.GetValue(Section, KeyContentScale, 2));
             cfg.SetValue(Section, KeyLanguage, cfg.GetValue(Section, KeyLanguage, 0));
         }
         else
         {
-            // 首次进入：减弱动效跟随系统无障碍开关，其余为默认值。
             cfg.SetValue(Section, KeyReducedMotion, SystemDefaultReducedMotion());
             cfg.SetValue(Section, KeyMasterVolume, 1.0f);
+            cfg.SetValue(Section, KeyMusicVolume, 1.0f);
+            cfg.SetValue(Section, KeyEffectsVolume, 1.0f);
             cfg.SetValue(Section, KeyWindowMode, 0);
-            cfg.SetValue(Section, KeyContentScale, 1);
+            cfg.SetValue(Section, KeyContentScale, 2);
             cfg.SetValue(Section, KeyLanguage, 0);
         }
         return cfg;
@@ -62,19 +62,27 @@ public static class SettingsService
 
     // ---------------------------------------------------------------- 读
     public static bool ReducedMotion => Data.GetValue(Section, KeyReducedMotion, false).AsBool();
-    public static float MasterVolume => Mathf.Clamp(Data.GetValue(Section, KeyMasterVolume, 1.0f).AsSingle(), 0f, 1f);
+    public static float MasterVolume => ReadVolume(KeyMasterVolume);
+    public static float MusicVolume => ReadVolume(KeyMusicVolume);
+    public static float EffectsVolume => ReadVolume(KeyEffectsVolume);
+
+    private static float ReadVolume(string key)
+        => Mathf.Clamp(Data.GetValue(Section, key, 1.0f).AsSingle(), 0f, 1f);
 
     /// <summary>窗口模式索引：0=窗口 1=最大化 2=全屏。</summary>
     public static int WindowModeIndex => Mathf.Clamp(Data.GetValue(Section, KeyWindowMode, 0).AsInt32(), 0, 2);
 
-    /// <summary>画面缩放档位索引（对应 ScaleSteps / ScaleLabels）。</summary>
-    public static int ContentScaleIndex => Mathf.Clamp(Data.GetValue(Section, KeyContentScale, 1).AsInt32(), 0, ScaleSteps.Length - 1);
+    /// <summary>画面分辨率档位索引（100% 内容比例的历史字段名保持兼容）。</summary>
+    public static int ContentScaleIndex
+        => Mathf.Clamp(Data.GetValue(Section, KeyContentScale, 2).AsInt32(), 0, ResolutionOptions.Length - 1);
+
+    public static Vector2I SelectedResolution => ResolutionOptions[ContentScaleIndex];
 
     /// <summary>语言索引：0=简体中文，1=English。</summary>
     public static int LanguageIndex => Mathf.Clamp(Data.GetValue(Section, KeyLanguage, 0).AsInt32(), 0, 1);
     public static bool IsEnglish => LanguageIndex == 1;
 
-    // ---------------------------------------------------------------- 写（每次立即落盘）
+    // ---------------------------------------------------------------- 写
     public static void SetReducedMotion(bool value)
     {
         Data.SetValue(Section, KeyReducedMotion, value);
@@ -88,16 +96,31 @@ public static class SettingsService
         ApplyAudio();
     }
 
+    public static void SetMusicVolume(float value)
+    {
+        Data.SetValue(Section, KeyMusicVolume, Mathf.Clamp(value, 0f, 1f));
+        Save();
+        ApplyAudio();
+    }
+
+    public static void SetEffectsVolume(float value)
+    {
+        Data.SetValue(Section, KeyEffectsVolume, Mathf.Clamp(value, 0f, 1f));
+        Save();
+        ApplyAudio();
+    }
+
     public static void SetWindowMode(int index)
     {
         Data.SetValue(Section, KeyWindowMode, Mathf.Clamp(index, 0, 2));
         Save();
         ApplyWindow();
+        ApplyScale();
     }
 
     public static void SetContentScale(int index)
     {
-        Data.SetValue(Section, KeyContentScale, Mathf.Clamp(index, 0, ScaleSteps.Length - 1));
+        Data.SetValue(Section, KeyContentScale, Mathf.Clamp(index, 0, ResolutionOptions.Length - 1));
         Save();
         ApplyScale();
     }
@@ -115,51 +138,79 @@ public static class SettingsService
         if (err != Error.Ok) GD.PushError($"[SETTINGS] 写盘失败 path={SettingsPath} err={err}");
     }
 
-    // ---------------------------------------------------------------- 应用（启动 / 改动时调用）
+    // ---------------------------------------------------------------- 应用
     public static void Apply()
     {
+        EnsureAudioBuses();
         ApplyAudio();
         ApplyWindow();
         ApplyScale();
     }
 
+    private static void EnsureAudioBuses()
+    {
+        foreach (string busName in AudioBuses)
+        {
+            if (AudioServer.GetBusIndex(busName) >= 0) continue;
+            int master = AudioServer.GetBusIndex("Master");
+            if (master < 0) continue;
+            AudioServer.AddBus();
+            int added = AudioServer.BusCount - 1;
+            AudioServer.SetBusName(added, busName);
+            AudioServer.SetBusSend(added, "Master");
+            AudioServer.SetBusVolumeDb(added, 0f);
+        }
+    }
+
     internal static void ApplyAudio()
     {
-        // Master bus 是 Godot 内置总线，永远存在；无音频资源时改它无害，将来接音频自动生效。
-        int bus = AudioServer.GetBusIndex("Master");
+        SetBusVolume("Master", MasterVolume);
+        SetBusVolume("Music", MusicVolume);
+        SetBusVolume("Effects", EffectsVolume);
+    }
+
+    private static void SetBusVolume(string busName, float linear)
+    {
+        int bus = AudioServer.GetBusIndex(busName);
         if (bus < 0) return;
-        float linear = MasterVolume;
-        // 0 → 静音（Godot dB 下限 -80）；其余按线性→dB 换算，避免直接把 0~1 当 dB。
         float db = linear <= 0f ? -80f : Mathf.LinearToDb(linear);
         AudioServer.SetBusVolumeDb(bus, db);
+        AudioServer.SetBusMute(bus, linear <= 0f);
     }
 
     private static void ApplyWindow()
     {
-        if (Headless) return;   // 无头冒烟无窗口可设
-        DisplayServer.WindowSetMode(WindowModeIndex switch
+        if (Headless) return;
+        DisplayServer.WindowMode mode = WindowModeIndex switch
         {
             1 => DisplayServer.WindowMode.Maximized,
             2 => DisplayServer.WindowMode.Fullscreen,
             _ => DisplayServer.WindowMode.Windowed,
-        });
+        };
+        DisplayServer.WindowSetMode(mode);
+        if (WindowModeIndex == 0)
+            DisplayServer.WindowSetSize(SelectedResolution);
     }
 
     private static void ApplyScale()
     {
         if (Headless) return;
-        // 根节点 content_scale_factor：只缩放 UI 布局，不改逻辑分辨率；窗口/全屏下都生效。
-        // 由设置页在 _Ready 调用 Apply（此时场景树已就绪），启动时机同理。
-        if (Engine.GetMainLoop() is SceneTree tree && tree.Root != null)
-            tree.Root.ContentScaleFactor = ScaleSteps[ContentScaleIndex];
+        // 逻辑画布固定 1280×720（canvas_items + expand 自适应）：分辨率只改窗口尺寸，
+        // 不破坏世界坐标与 HUD 排版。全屏下由系统按屏幕自适应；窗口模式按所选分辨率开窗。
+        Vector2I resolution = SelectedResolution;
+        if (WindowModeIndex != 0)
+        {
+            // 最大化 / 全屏：由窗口模式接管尺寸；恢复内容基准，避免之前窗口模式的缩放残留。
+            if (Engine.GetMainLoop() is SceneTree full && full.Root != null)
+                full.Root.ContentScaleFactor = 1f;
+            return;
+        }
+        DisplayServer.WindowSetSize(resolution);
     }
 
     private static bool Headless => DisplayServer.GetName() == "headless";
-
-    /// <summary>冒烟/测试用：丢弃缓存并强制下次重新读档（验证落盘往返）。</summary>
     public static void ResetCache() => _cache = null;
 
-    /// <summary>冒烟用：写入一份默认配置并立即落盘，保证每次冒烟从确定状态起步。</summary>
     public static void ResetToDefault()
     {
         _cache = new ConfigFile();

@@ -1189,7 +1189,7 @@
       "detail": ""
     },
     {
-      "name": "设置·场景与脚本齐备：Setting.tscn + Setting.cs，控制说明/音量/窗口/画面大小/关于五类控件",
+      "name": "设置·场景与脚本齐备：Setting.tscn + Setting.cs，减弱动效/主音效音乐音量/窗口/分辨率/语言（无控制说明与关于）",
       "ok": true,
       "detail": ""
     },

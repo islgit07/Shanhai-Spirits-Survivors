@@ -1174,11 +1174,12 @@ check("设置·ConfigFile 持久化：user:// 路径 + 四项真实生效设置�
       and "class SettingsService" in settings_cs)
 check("设置·UiSkin 减弱动效改读游戏内设置（统一开关，不再只读系统无障碍）",
       "bool ReducedMotion => SettingsService.ReducedMotion" in cs("ui/UiSkin.cs"))
-check("设置·场景与脚本齐备：Setting.tscn + Setting.cs，控制说明/音量/窗口/画面大小/关于五类控件",
+check("设置·场景与脚本齐备：Setting.tscn + Setting.cs，减弱动效/主音效音乐音量/窗口/分辨率/语言（无控制说明与关于）",
       'path="res://scripts/csharp/ui/Setting.cs"' in setting_tscn
-      and all(x in setting_ui_cs for x in ("BuildReducedMotion", "BuildVolume", "BuildWindowMode",
-                                            "BuildContentScale", "BuildControlsHelp", "BuildAbout"))
-      and "WindowModeLabels" in settings_cs and "ScaleLabels" in settings_cs)
+      and all(x in setting_ui_cs for x in ("BuildReducedMotion", "BuildVolume", "BuildEffectsVolume",
+                                            "BuildMusicVolume", "BuildWindowMode", "BuildContentScale", "BuildLanguage"))
+      and "BuildControlsHelp" not in setting_ui_cs and "BuildAbout" not in setting_ui_cs
+      and "WindowModeLabels" in settings_cs and "ResolutionLabels" in settings_cs)
 check("设置·overlay 模式：暂停菜单内嵌不切场景（保住当局进度），ProcessMode=Always + Closed 信号",
       "public bool OverlayMode" in setting_ui_cs
       and "ProcessMode = ProcessModeEnum.Always" in setting_ui_cs
