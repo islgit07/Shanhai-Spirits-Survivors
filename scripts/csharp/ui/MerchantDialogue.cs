@@ -6,26 +6,33 @@ using Godot;
 namespace ShanhaiSpiritsSurvivors;
 
 /// <summary>
-/// @trace SHOP-001 商人对话 + 每日商城界面（v0.0019）。
-/// 白天靠近商人按 E / 手柄 A 打开；暂停游戏，左右两栏：左 = 商人问候 + 快捷选项（新手引导 / 领取本命灵兽 / 离开），
-/// 右 = 今日货物 4 件（价格、库存、可买与否）；普通模式买卖不切场景，键盘 / 鼠标 / 手柄通用。
-/// 本命只有一只（开局由引导选），商城里卖的只是普通灵兽；玩家的升级依旧走本命升级树。
-/// 每日货单由 MerchantCatalog.ForDate(当天) 固定 4 件（见 MerchantStock.cs）。
+/// @trace SHOP-001 商人 Galgame 式对话 + 每昼商城界面（v0.0019+）。
+/// 布局仿二次元视觉小说（Galgame）：左侧透明底行脚灵商大立绘、底部横贯式描金对话框 + 左上角悬浮角色名牌、
+/// 右上悬浮「第 N 昼 / 魂魄」徽章、中右侧悬浮分支选项条；台词带逐字打字机演出（支持减弱动效与点击瞬显）。
+/// 货单按局内昼夜轮转（每经历一次天黑→天亮换新 4 件货，不再挂钩现实日历时间）。
 /// </summary>
 public partial class MerchantDialogue : CanvasLayer
 {
     public enum Page { Menu, Backstory, Guide, Shop, Beast, BuyResult }
     private Page _page = Page.Menu;
+    private int _guideStep;
     private bool _isOpen;
     private Control _root = null!;
+    private Control _tachie = null!;
+    private PanelContainer _dialogueBar = null!;
     private Label _title = null!;
+    private Label _dayBadge = null!;
     private Label _souls = null!;
     private Label _body = null!;
+    private Label _hint = null!;
+    private Label _nextMark = null!;
     private VBoxContainer _options = null!;
     private readonly List<Button> _optionButtons = new();
     private readonly List<ShopGood> _today = new();
     private string _message = "";
     private string _dateKey = "";
+    private Tween? _typeTween;
+    private float _pulseClock;
 
     public bool IsOpen => IsInstanceValid(_root) && _root.Visible;
     public Page CurrentPage => _page;
@@ -39,18 +46,71 @@ public partial class MerchantDialogue : CanvasLayer
     {
         ProcessMode = ProcessModeEnum.Always;
         _root = GetNode<Control>("DialogueRoot");
-        _title = _root.GetNode<Label>("Center/Panel/Columns/VBox/Header/Title");
-        _souls = _root.GetNode<Label>("Center/Panel/Columns/VBox/Header/Souls");
-        _body = _root.GetNode<Label>("Center/Panel/Columns/VBox/Body");
-        _options = _root.GetNode<VBoxContainer>("Center/Panel/Columns/VBox/Options");
+        _tachie = _root.GetNode<Control>("Tachie");
+        _dialogueBar = _root.GetNode<PanelContainer>("DialogueBar");
+        _title = _root.GetNode<Label>("NamePlate/Title");
+        _dayBadge = _root.GetNode<Label>("Badges/DayBadge");
+        _souls = _root.GetNode<Label>("Badges/Souls");
+        _body = _root.GetNode<Label>("DialogueBar/VBox/Body");
+        _hint = _root.GetNode<Label>("DialogueBar/VBox/FooterRow/Hint");
+        _nextMark = _root.GetNode<Label>("DialogueBar/VBox/FooterRow/NextMark");
+        _options = _root.GetNode<VBoxContainer>("ChoiceArea/Options");
+        _dialogueBar.GuiInput += OnDialogueBarInput;
+        UiSkin.Reveal(_tachie);
+        UiSkin.Reveal(_dialogueBar, 0.04);
         _root.Visible = false;
-        if (SmokeFlags.Has("--merchant-smoke")) CallDeferred(new StringName(nameof(RunSmoke)));
+        SetProcess(false);
+        if (SmokeFlags.Has("--merchant-smoke") && GetParent() is not GameRoot)
+            CallDeferred(new StringName(nameof(RunSmoke)));
+    }
+
+    public override void _Process(double delta)
+    {
+        if (!_isOpen || !IsInstanceValid(_nextMark)) return;
+        _pulseClock += (float)delta;
+        float alpha = UiSkin.ReducedMotion ? 0.9f : 0.45f + 0.5f * (0.5f + 0.5f * Mathf.Sin(_pulseClock * 5.2f));
+        _nextMark.Modulate = new Color(1f, 1f, 1f, alpha);
     }
 
     private void RefreshHeader()
     {
-        _title.Text = Localization.T("merchant_title");
+        _title.Text = "❖  " + Localization.T("merchant_title");
+        _dayBadge.Text = Localization.T("merchant_day_badge", MerchantDay.CurrentDayNumber());
         _souls.Text = Localization.T("merchant_souls", SaveGame.Data.Souls);
+        _hint.Text = Localization.T("merchant_gal_hint");
+    }
+
+    private void Speak(string line)
+    {
+        _typeTween?.Kill();
+        _body.Text = line;
+        if (UiSkin.ReducedMotion || line.Length == 0 || !IsInsideTree())
+        {
+            _body.VisibleRatio = 1f;
+            return;
+        }
+        _body.VisibleRatio = 0f;
+        double duration = Mathf.Clamp(line.Length / GameDefs.GalgameTypewriterSpeed, 0.14f, 0.75f);
+        _typeTween = CreateTween().SetPauseMode(Tween.TweenPauseMode.Process).SetIgnoreTimeScale(true);
+        _typeTween.TweenProperty(_body, "visible_ratio", 1f, duration);
+    }
+
+    private void OnDialogueBarInput(InputEvent @event)
+    {
+        if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
+        {
+            if (_body.VisibleRatio < 0.99f)
+            {
+                _typeTween?.Kill();
+                _body.VisibleRatio = 1f;
+            }
+            else if (_page == Page.Guide && _guideStep < 2)
+            {
+                _guideStep++;
+                RenderPage();
+                CallDeferred(new StringName(nameof(FocusFirstOption)));
+            }
+        }
     }
 
     public void Open(bool firstTimeTutorial = false)
@@ -58,24 +118,28 @@ public partial class MerchantDialogue : CanvasLayer
         if (_isOpen) return;
         _isOpen = true;
         _message = "";
+        _guideStep = 0;
         _dateKey = MerchantDay.TodayKey();
         _today.Clear();
         _today.AddRange(MerchantCatalog.ForDate(_dateKey));
         MerchantDay.EnsureToday(SaveGame.Data, _dateKey);
         _page = firstTimeTutorial ? Page.Guide : Page.Menu;
         _root.Visible = true;
+        SetProcess(true);
         GetTree().Paused = true;
         RefreshHeader();
         RenderPage();
         CallDeferred(new StringName(nameof(FocusFirstOption)));
-        GD.Print($"[SHOP] open page={_page} stock={string.Join(",", _today.Select(g => g.Id))} souls={SaveGame.Data.Souls}");
+        GD.Print($"[SHOP] open page={_page} cycle={_dateKey} stock={string.Join(",", _today.Select(g => g.Id))} souls={SaveGame.Data.Souls}");
     }
 
     public void Close()
     {
         if (!_isOpen) return;
+        _typeTween?.Kill();
         _isOpen = false;
         _root.Visible = false;
+        SetProcess(false);
         GetTree().Paused = false;
         EmitSignal(SignalName.Closed);
     }
@@ -83,6 +147,7 @@ public partial class MerchantDialogue : CanvasLayer
     private void SetPage(Page page)
     {
         _page = page;
+        if (page == Page.Guide) _guideStep = 0;
         RenderPage();
         CallDeferred(new StringName(nameof(FocusFirstOption)));
     }
@@ -98,13 +163,19 @@ public partial class MerchantDialogue : CanvasLayer
         _optionButtons.Clear();
     }
 
-    private Button AddOption(string text, System.Action onPressed, bool disabled = false)
+    private Button AddOption(string text, System.Action onPressed, bool disabled = false, System.Action? onInspect = null)
     {
         Button b = UiSkin.MakeButton(text, 18);
-        b.CustomMinimumSize = new Vector2(0f, 46f);
+        b.CustomMinimumSize = new Vector2(0f, 48f);
+        b.Alignment = HorizontalAlignment.Left;
         b.FocusMode = Control.FocusModeEnum.All;
         b.Disabled = disabled;
         b.Pressed += onPressed;
+        if (onInspect != null)
+        {
+            b.FocusEntered += onInspect;
+            b.MouseEntered += onInspect;
+        }
         _options.AddChild(b);
         _optionButtons.Add(b);
         return b;
@@ -137,7 +208,8 @@ public partial class MerchantDialogue : CanvasLayer
 
     private void RenderMenu()
     {
-        _body.Text = Localization.T("merchant_menu_body") + (_message.Length > 0 ? "\n\n" + _message : "");
+        Speak(_message.Length > 0 ? _message : Localization.T("merchant_menu_body"));
+        _message = "";
         AddOption(Localization.T("merchant_opt_shop"), () => SetPage(Page.Shop));
         AddOption(Localization.T("merchant_opt_beast"), () => SetPage(Page.Beast));
         AddOption(Localization.T("merchant_opt_guide"), () => SetPage(Page.Guide));
@@ -146,13 +218,28 @@ public partial class MerchantDialogue : CanvasLayer
 
     private void RenderGuide()
     {
-        _body.Text = Localization.T("merchant_guide") + (_message.Length > 0 ? "\n\n" + _message : "");
+        string key = _guideStep switch
+        {
+            0 => "merchant_guide_1",
+            1 => "merchant_guide_2",
+            _ => "merchant_guide",
+        };
+        Speak(Localization.T(key));
+        if (_guideStep < 2)
+        {
+            AddOption(Localization.T("merchant_opt_next"), () =>
+            {
+                _guideStep++;
+                RenderPage();
+                CallDeferred(new StringName(nameof(FocusFirstOption)));
+            });
+        }
         AddOption(Localization.T("merchant_opt_guide_ok"), () => SetPage(Page.Menu));
     }
 
     private void RenderBackstory()
     {
-        _body.Text = Localization.T("merchant_backstory");
+        Speak(Localization.T("merchant_backstory"));
         AddOption(Localization.T("merchant_opt_back"), () => SetPage(Page.Menu));
     }
 
@@ -161,15 +248,19 @@ public partial class MerchantDialogue : CanvasLayer
         SpiritDef? fate = GameRoot.Instance?.ChosenSpirit;
         string fateName = fate == null ? "—"
             : (Localization.IsEnglish ? Localization.T($"spirit_{fate.Id}") : fate.DisplayName);
-        _body.Text = Localization.T("merchant_beast_body") + "\n\n"
-                     + Localization.T("merchant_fate_line", fateName);
+        Speak(Localization.T("merchant_beast_body") + "\n" + Localization.T("merchant_fate_line", fateName));
         AddOption(Localization.T("merchant_opt_back"), () => SetPage(Page.Menu));
     }
 
     private void RenderShop()
     {
-        _souls.Text = Localization.T("merchant_souls", SaveGame.Data.Souls);
-        _body.Text = Localization.T("merchant_shop_body", _dateKey) + (_message.Length > 0 ? "\n\n" + _message : "");
+        RefreshHeader();
+        string dayLabel = Localization.T("merchant_day_badge", MerchantDay.CurrentDayNumber());
+        string openingLine = _message.Length > 0 ? _message : Localization.T("merchant_shop_body", dayLabel);
+        _message = "";
+        Speak(openingLine);
+
+        bool suppressFirstFocusOverwrite = openingLine != Localization.T("merchant_shop_body", dayLabel);
         for (int i = 0; i < _today.Count; i++)
         {
             ShopGood good = _today[i];
@@ -178,21 +269,43 @@ public partial class MerchantDialogue : CanvasLayer
             string name = Localization.IsEnglish ? good.NameEn : good.Name;
             string desc = Localization.IsEnglish ? good.DescEn : good.Desc;
             string status = sold ? Localization.T("merchant_sold_out") : Localization.T("merchant_buy_btn", good.Price);
-            string label = Localization.T("merchant_good_row", name, status, desc);
+            string label = Localization.T("merchant_good_row", name, status) + $"  ({desc})";
             int idx = i;
-            AddOption(label, () => Buy(idx), sold || !canAfford);
+            AddOption(label, () => Buy(idx), sold || !canAfford, () =>
+            {
+                if (suppressFirstFocusOverwrite)
+                {
+                    suppressFirstFocusOverwrite = false;
+                    return;
+                }
+                InspectGood(good);
+            });
         }
         AddOption(Localization.T("merchant_opt_back"), () => SetPage(Page.Menu));
     }
 
+    private void InspectGood(ShopGood good)
+    {
+        bool sold = MerchantDay.IsSoldOut(SaveGame.Data, good, _dateKey);
+        bool canAfford = SaveGame.Data.Souls >= good.Price;
+        string name = Localization.IsEnglish ? good.NameEn : good.Name;
+        string desc = Localization.IsEnglish ? good.DescEn : good.Desc;
+        if (sold)
+            Speak(Localization.T("merchant_shop_inspect_sold", name));
+        else if (!canAfford)
+            Speak(Localization.T("merchant_shop_inspect_poor", name, desc, good.Price));
+        else
+            Speak(Localization.T("merchant_shop_inspect", name, desc, good.Price));
+    }
+
     private void RenderBuyResult()
     {
-        _body.Text = _message;
+        Speak(_message);
         AddOption(Localization.T("merchant_opt_shop"), () => SetPage(Page.Shop));
         AddOption(Localization.T("merchant_opt_back"), () => SetPage(Page.Menu));
     }
 
-    /// <summary>购买第 idx 件今日货：扣魂魄、当天限购 +1、应用效果。</summary>
+    /// <summary>购买第 idx 件当昼货：扣魂魄、本昼限购 +1、应用效果。</summary>
     public bool Buy(int index)
     {
         if (index < 0 || index >= _today.Count) return false;
@@ -263,7 +376,7 @@ public partial class MerchantDialogue : CanvasLayer
         }
     }
 
-    // ---------------------------------------------------------------- 冒烟
+    // ---------------------------------------------------------------- 单场景冒烟（MerchantDialogue.tscn 独立启动时）
     private void RunSmoke()
     {
         var tree = GetTree();
@@ -276,30 +389,27 @@ public partial class MerchantDialogue : CanvasLayer
         bool openOk = IsOpen && tree.Paused && _today.Count == GameDefs.MerchantDailyStock
                       && _today.Select(g => g.Id).Distinct().Count() == GameDefs.MerchantDailyStock;
 
-        // 同一天货单固定；换一天换单（至少不同或以日期为种子固定）
-        string today = MerchantDay.TodayKey();
-        bool stableOk = MerchantCatalog.ForDate(today).Select(g => g.Id)
-            .SequenceEqual(MerchantCatalog.ForDate(today).Select(g => g.Id));
-        bool changedNextDay = !MerchantCatalog.ForDate(today).Select(g => g.Id)
-            .SequenceEqual(MerchantCatalog.ForDate("2000-01-01").Select(g => g.Id));
+        string day1 = MerchantDay.CycleKey(20261113, 1);
+        string day2 = MerchantDay.CycleKey(20261113, 2);
+        bool stableOk = MerchantCatalog.ForDate(day1).Select(g => g.Id)
+            .SequenceEqual(MerchantCatalog.ForDate(day1).Select(g => g.Id));
+        bool changedNextDay = !MerchantCatalog.ForDate(day1).Select(g => g.Id)
+            .SequenceEqual(MerchantCatalog.ForDate(day2).Select(g => g.Id));
 
-        // 买到第一件货（以第一件为准：调整足额魂魄即可），库存扣减、当日售罄
         ShopGood first = _today[0];
         int before = SaveGame.Data.Souls;
-        bool buyOk = Buy(0) && SaveGame.Data.Souls == before - first.Price
+        int expectedSouls = before - first.Price + (first.Kind == ShopGoodKind.SoulBag ? first.Amount : 0);
+        bool buyOk = Buy(0) && SaveGame.Data.Souls == expectedSouls
                      && MerchantDay.IsSoldOut(SaveGame.Data, first, _dateKey);
-        bool soldOutAgain = !Buy(0);   // 当日限购：再买失败
-        // 换天恢复库存
-        bool nextDayReset = !MerchantDay.IsSoldOut(SaveGame.Data, first, "2000-01-01");
+        bool soldOutAgain = !Buy(0);
+        bool nextDayReset = !MerchantDay.IsSoldOut(SaveGame.Data, first, day2);
 
-        // 关掉恢复时间流；B/ESC 返回关闭
         Close();
         bool closeOk = !IsOpen && !tree.Paused;
         Open(false);
         _UnhandledInput(new InputEventAction { Action = "ui_cancel", Pressed = true });
         bool cancelOk = !IsOpen;
 
-        SaveGame.SetSoulsForSmoke(soulsSnapshot);
         SaveGame.ResetToDefault();
         SaveGame.SetSoulsForSmoke(soulsSnapshot);
 
@@ -320,7 +430,7 @@ public partial class MerchantDialogue : CanvasLayer
             ["version"] = ProjectSettings.GetSetting("application/config/version", "dev").AsString(),
             ["scene"] = "MerchantDialogue",
             ["result"] = ok ? "PASS" : "FAIL",
-            ["today"] = today,
+            ["cycle"] = _dateKey,
             ["today_goods"] = string.Join(",", _today.Select(g => g.Id)),
             ["assertions"] = assertions,
         };

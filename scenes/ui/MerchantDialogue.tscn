@@ -1,53 +1,82 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Theme" path="res://scenes/ui/Moon.tres" id="theme_moon"]
 [ext_resource type="Script" path="res://scripts/csharp/ui/MerchantDialogue.cs" id="1_shop"]
 [ext_resource type="Texture2D" path="res://assets/art/merchant_portrait.png" id="2_portrait"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_portrait_frame"]
-bg_color = Color(0.025, 0.048, 0.11, 0.96)
+[sub_resource type="Gradient" id="Gradient_shade"]
+offsets = PackedFloat32Array(0, 0.42, 1)
+colors = PackedColorArray(0.01, 0.02, 0.06, 0, 0.012, 0.028, 0.075, 0.42, 0.008, 0.018, 0.055, 0.88)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_shade"]
+gradient = SubResource("Gradient_shade")
+width = 8
+height = 512
+fill_to = Vector2(0, 1)
+
+[sub_resource type="Gradient" id="Gradient_halo"]
+offsets = PackedFloat32Array(0, 0.5, 1)
+colors = PackedColorArray(1, 0.82, 0.42, 0.22, 0.36, 0.82, 0.82, 0.09, 0.05, 0.1, 0.2, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_halo"]
+gradient = SubResource("Gradient_halo")
+width = 256
+height = 256
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_gal_box"]
+bg_color = Color(0.026, 0.052, 0.122, 0.93)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
-border_color = Color(0.95, 0.79, 0.44, 0.85)
-corner_radius_top_left = 18
-corner_radius_top_right = 6
-corner_radius_bottom_right = 18
-corner_radius_bottom_left = 6
-shadow_color = Color(0.96, 0.74, 0.3, 0.18)
-shadow_size = 10
-content_margin_left = 6.0
-content_margin_top = 6.0
-content_margin_right = 6.0
-content_margin_bottom = 6.0
+border_color = Color(0.93, 0.78, 0.46, 0.86)
+corner_radius_top_left = 4
+corner_radius_top_right = 22
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 22
+shadow_color = Color(0.01, 0.02, 0.07, 0.55)
+shadow_size = 18
+content_margin_left = 34.0
+content_margin_top = 34.0
+content_margin_right = 34.0
+content_margin_bottom = 18.0
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_soul_pill"]
-bg_color = Color(0.09, 0.16, 0.28, 0.92)
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_nameplate"]
+bg_color = Color(0.075, 0.145, 0.26, 0.98)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.98, 0.84, 0.5, 0.95)
+corner_radius_top_left = 14
+corner_radius_top_right = 4
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 4
+shadow_color = Color(0.98, 0.78, 0.34, 0.22)
+shadow_size = 8
+content_margin_left = 22.0
+content_margin_top = 5.0
+content_margin_right = 24.0
+content_margin_bottom = 5.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_badge"]
+bg_color = Color(0.055, 0.115, 0.22, 0.96)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.48, 0.88, 0.84, 0.58)
+border_color = Color(0.52, 0.9, 0.86, 0.72)
 corner_radius_top_left = 12
 corner_radius_top_right = 12
 corner_radius_bottom_right = 12
 corner_radius_bottom_left = 12
 content_margin_left = 16.0
-content_margin_top = 4.0
+content_margin_top = 5.0
 content_margin_right = 16.0
-content_margin_bottom = 4.0
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_body_box"]
-bg_color = Color(0.055, 0.095, 0.19, 0.78)
-border_width_left = 3
-border_color = Color(0.92, 0.76, 0.42, 0.7)
-corner_radius_top_right = 10
-corner_radius_bottom_right = 10
-content_margin_left = 16.0
-content_margin_top = 12.0
-content_margin_right = 16.0
-content_margin_bottom = 12.0
+content_margin_bottom = 5.0
 
 [node name="MerchantDialogue" type="CanvasLayer"]
 process_mode = 3
@@ -72,73 +101,149 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 0
-color = Color(0.012, 0.028, 0.075, 0.78)
+color = Color(0.012, 0.026, 0.068, 0.56)
 
-[node name="Center" type="CenterContainer" parent="DialogueRoot"]
+[node name="BottomShade" type="TextureRect" parent="DialogueRoot"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("GradientTexture2D_shade")
+expand_mode = 1
 
-[node name="Panel" type="PanelContainer" parent="DialogueRoot/Center"]
-custom_minimum_size = Vector2(960, 480)
-layout_mode = 2
+[node name="TachieHalo" type="TextureRect" parent="DialogueRoot"]
+layout_mode = 1
+anchor_left = 0.02
+anchor_top = 0.08
+anchor_right = 0.44
+anchor_bottom = 0.96
+mouse_filter = 2
+texture = SubResource("GradientTexture2D_halo")
+expand_mode = 1
+stretch_mode = 5
 
-[node name="Columns" type="HBoxContainer" parent="DialogueRoot/Center/Panel"]
-layout_mode = 2
-theme_override_constants/separation = 26
-
-[node name="PortraitFrame" type="PanelContainer" parent="DialogueRoot/Center/Panel/Columns"]
-custom_minimum_size = Vector2(288, 384)
-layout_mode = 2
-size_flags_vertical = 4
-theme_override_styles/panel = SubResource("StyleBoxFlat_portrait_frame")
-
-[node name="Portrait" type="TextureRect" parent="DialogueRoot/Center/Panel/Columns/PortraitFrame"]
-layout_mode = 2
+[node name="Tachie" type="TextureRect" parent="DialogueRoot"]
+layout_mode = 1
+anchor_left = 0.01
+anchor_top = 0.03
+anchor_right = 0.45
+anchor_bottom = 1.02
+mouse_filter = 2
 texture = ExtResource("2_portrait")
 expand_mode = 1
-stretch_mode = 6
+stretch_mode = 5
 
-[node name="VBox" type="VBoxContainer" parent="DialogueRoot/Center/Panel/Columns"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/separation = 14
+[node name="ChoiceArea" type="Control" parent="DialogueRoot"]
+layout_mode = 1
+anchor_left = 0.44
+anchor_top = 0.06
+anchor_right = 0.95
+anchor_bottom = 0.64
+mouse_filter = 2
 
-[node name="Header" type="HBoxContainer" parent="DialogueRoot/Center/Panel/Columns/VBox"]
-layout_mode = 2
-theme_override_constants/separation = 12
+[node name="Options" type="VBoxContainer" parent="DialogueRoot/ChoiceArea"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+alignment = 2
 
-[node name="Title" type="Label" parent="DialogueRoot/Center/Panel/Columns/VBox/Header"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_type_variation = &"MoonTitle"
-theme_override_font_sizes/font_size = 34
-text = "行脚商人"
+[node name="DialogueBar" type="PanelContainer" parent="DialogueRoot"]
+layout_mode = 1
+anchor_left = 0.04
+anchor_top = 1.0
+anchor_right = 0.96
+anchor_bottom = 1.0
+offset_top = -222.0
+offset_bottom = -22.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_gal_box")
 
-[node name="Souls" type="Label" parent="DialogueRoot/Center/Panel/Columns/VBox/Header"]
+[node name="VBox" type="VBoxContainer" parent="DialogueRoot/DialogueBar"]
 layout_mode = 2
-size_flags_vertical = 4
-theme_override_styles/normal = SubResource("StyleBoxFlat_soul_pill")
-theme_override_colors/font_color = Color(0.56, 0.96, 0.88, 1)
-theme_override_font_sizes/font_size = 17
-text = "魂魄：0"
-horizontal_alignment = 1
+theme_override_constants/separation = 10
 
-[node name="Divider" type="HSeparator" parent="DialogueRoot/Center/Panel/Columns/VBox"]
+[node name="Body" type="Label" parent="DialogueRoot/DialogueBar/VBox"]
 layout_mode = 2
-
-[node name="Body" type="Label" parent="DialogueRoot/Center/Panel/Columns/VBox"]
-custom_minimum_size = Vector2(560, 120)
-layout_mode = 2
-theme_override_styles/normal = SubResource("StyleBoxFlat_body_box")
-theme_override_font_sizes/font_size = 16
+size_flags_vertical = 3
+theme_override_colors/font_color = Color(0.96, 0.95, 0.91, 1)
+theme_override_colors/font_shadow_color = Color(0.01, 0.02, 0.06, 0.85)
+theme_override_constants/line_spacing = 6
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 2
+theme_override_font_sizes/font_size = 20
 text = ""
 autowrap_mode = 3
 
-[node name="Options" type="VBoxContainer" parent="DialogueRoot/Center/Panel/Columns/VBox"]
+[node name="FooterRow" type="HBoxContainer" parent="DialogueRoot/DialogueBar/VBox"]
 layout_mode = 2
-size_flags_vertical = 3
-theme_override_constants/separation = 9
+theme_override_constants/separation = 12
+
+[node name="Hint" type="Label" parent="DialogueRoot/DialogueBar/VBox/FooterRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.62, 0.72, 0.86, 0.88)
+theme_override_font_sizes/font_size = 14
+text = "↑↓ / 摇杆选择　·　点击 / Enter / A 确认　·　ESC / B 返回"
+
+[node name="NextMark" type="Label" parent="DialogueRoot/DialogueBar/VBox/FooterRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.48, 0.95)
+theme_override_font_sizes/font_size = 18
+text = "▼"
+
+[node name="NamePlate" type="PanelContainer" parent="DialogueRoot"]
+layout_mode = 1
+anchor_left = 0.055
+anchor_top = 1.0
+anchor_right = 0.055
+anchor_bottom = 1.0
+offset_top = -244.0
+offset_right = 260.0
+offset_bottom = -202.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_nameplate")
+
+[node name="Title" type="Label" parent="DialogueRoot/NamePlate"]
+layout_mode = 2
+theme_type_variation = &"MoonTitle"
+theme_override_font_sizes/font_size = 24
+text = "❖  行脚灵商 · 云游子"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Badges" type="HBoxContainer" parent="DialogueRoot"]
+layout_mode = 1
+anchor_left = 0.945
+anchor_top = 1.0
+anchor_right = 0.945
+anchor_bottom = 1.0
+offset_left = -360.0
+offset_top = -242.0
+offset_bottom = -204.0
+grow_horizontal = 0
+mouse_filter = 2
+theme_override_constants/separation = 10
+alignment = 2
+
+[node name="DayBadge" type="Label" parent="DialogueRoot/Badges"]
+layout_mode = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_badge")
+theme_override_colors/font_color = Color(1, 0.88, 0.58, 1)
+theme_override_font_sizes/font_size = 16
+text = "第 1 昼"
+horizontal_alignment = 1
+
+[node name="Souls" type="Label" parent="DialogueRoot/Badges"]
+layout_mode = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_badge")
+theme_override_colors/font_color = Color(0.56, 0.96, 0.88, 1)
+theme_override_font_sizes/font_size = 16
+text = "魂魄：0"
+horizontal_alignment = 1

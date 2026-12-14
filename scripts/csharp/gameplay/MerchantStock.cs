@@ -4,12 +4,12 @@ using System.Linq;
 
 namespace ShanhaiSpiritsSurvivors;
 
-/// <summary>商人的货：今日 4 件。本版只做基础可生效货品（回血 / 局外成长 / 买普通灵兽 / 魂袋），以后可扩展。</summary>
+/// <summary>商人的货：每昼 4 件（一次天黑→天亮循环刷新）。包含回血 / 局外永久成长 / 普通灵兽 / 聚魂囊。</summary>
 public enum ShopGoodKind { HealNow, PermanentHp, PermanentAttack, PermanentSpeed, PermanentSpirit, SoulBag, CompanionPet }
 
 public readonly record struct ShopGood(string Id, string Name, string NameEn, int Price, ShopGoodKind Kind, int Amount, string Desc, string DescEn, string CompanionId = "");
 
-/// <summary>每日四货货单：按本地日期字符串固定种子选 4 件（不重样、同日固定、次日轮换）。</summary>
+/// <summary>每昼四货货单：按局内昼次键（run-{seed}-day-{day}）固定种子选 4 件（不重样、同昼固定、度过黑夜天亮后轮换）。</summary>
 public static class MerchantCatalog
 {
     public static readonly IReadOnlyList<ShopGood> All = new[]
@@ -29,11 +29,50 @@ public static class MerchantCatalog
 
     public static ShopGood Find(string id) => All.FirstOrDefault(g => g.Id == id);
 
-    /// <summary>当天 4 件货：同一日期固定、不同日期轮换（日期做种子洗牌）。</summary>
+    /// <summary>当昼 4 件货：同一昼次键固定、经历黑夜→天亮进入下一昼后轮换。</summary>
     public static IReadOnlyList<ShopGood> ForDate(string dateKey)
     {
-        var rng = new Random(StableHash(dateKey));
-        return All.OrderBy(_ => rng.Next()).Take(GameDefs.MerchantDailyStock).ToArray();
+        int n = All.Count;
+        int stock = Math.Min(GameDefs.MerchantDailyStock, n);
+        var indices = ShuffleIndices(n, StableHash(dateKey));
+        // 若是相邻两昼万一洗出完全相同的前 4 件，顺移一位保证每次天黑天亮货单必换新
+        if (TryPreviousCycleKey(dateKey, out string prevKey))
+        {
+            var prev = ShuffleIndices(n, StableHash(prevKey));
+            bool same = true;
+            for (int i = 0; i < stock; i++)
+                if (indices[i] != prev[i]) { same = false; break; }
+            if (same && n > stock)
+            {
+                int first = indices[0];
+                Array.Copy(indices, 1, indices, 0, n - 1);
+                indices[n - 1] = first;
+            }
+        }
+        return indices.Take(stock).Select(idx => All[idx]).ToArray();
+    }
+
+    private static int[] ShuffleIndices(int n, int seed)
+    {
+        var arr = Enumerable.Range(0, n).ToArray();
+        var rng = new Random(seed);
+        for (int i = n - 1; i > 0; i--)
+        {
+            int j = rng.Next(i + 1);
+            (arr[i], arr[j]) = (arr[j], arr[i]);
+        }
+        return arr;
+    }
+
+    private static bool TryPreviousCycleKey(string key, out string prevKey)
+    {
+        prevKey = "";
+        const string marker = "-day-";
+        int pos = key.LastIndexOf(marker, StringComparison.Ordinal);
+        if (pos < 0) return false;
+        if (!int.TryParse(key[(pos + marker.Length)..], out int day) || day <= 1) return false;
+        prevKey = key[..(pos + marker.Length)] + (day - 1);
+        return true;
     }
 
     private static int StableHash(string s)
@@ -47,7 +86,7 @@ public static class MerchantCatalog
     }
 }
 
-/// <summary>今日商城状态（持久化在 SaveData.Merchant；跨天自动换新货）。</summary>
+/// <summary>当昼商城限购状态（随局内昼次键切换自动清空，不再挂钩现实日历日期）。</summary>
 public sealed class MerchantDailyState
 {
     public string DateKey { get; set; } = "";
@@ -56,7 +95,15 @@ public sealed class MerchantDailyState
 
 public static class MerchantDay
 {
-    public static string TodayKey() => DateTime.Now.ToString("yyyy-MM-dd");
+    /// <summary>构造局内第 dayIndex 昼（1 起，每度过一次黑夜迎来天亮 +1）的货单键。</summary>
+    public static string CycleKey(int runSeed, int dayIndex) => $"run-{runSeed}-day-{Math.Max(1, dayIndex)}";
+
+    /// <summary>当前局内第几昼（无 GameRoot 单场景测试时兜底第 1 昼）。</summary>
+    public static int CurrentDayNumber() => GameRoot.Instance?.CurrentDay ?? 1;
+
+    /// <summary>当前局内昼次键（不再读取系统现实时间，而是跟本局天黑→天亮轮次走）。</summary>
+    public static string TodayKey()
+        => GameRoot.Instance != null ? GameRoot.Instance.CurrentMerchantDayKey : CycleKey(0, 1);
 
     public static MerchantDailyState EnsureToday(SaveData data, string? dateKey = null)
     {

@@ -39,6 +39,10 @@ public partial class GameRoot : Node2D
 	private SpiritFollowGroup _spiritGroup = null!;
 	public SpiritFollowGroup SpiritGroup => _spiritGroup;
 	private int _currentSeed;
+	/// <summary>当前局内第几昼（开局第 1 昼，每经历一次点燃黑夜→祈祷天亮 +1；商人货单按此轮换）。</summary>
+	public int CurrentDay => (_night?.Night ?? 0) + 1;
+	/// <summary>当前局内商人货单键（随本局种子与昼次固定，天黑再天亮自动换新货）。</summary>
+	public string CurrentMerchantDayKey => MerchantDay.CycleKey(_currentSeed, CurrentDay);
 	private Label _seedLabel = null!;
 	// 随从系统第 3 块：单槽存档 + 升级树目录（数据底座，冒烟里也要验证）。
 	private SaveData _save = null!;
@@ -106,6 +110,7 @@ public partial class GameRoot : Node2D
 		_merchant = GetNode<Merchant>("Merchant");
 		_merchantDialogue = GetNode<MerchantDialogue>("MerchantDialogue");
 		_merchant.Bind(Player!);
+		_merchant.ArrivedHome += OnMerchantArrivedHome;
 		_merchantDialogue.Closed += OnMerchantDialogueClosed;
 		_soulField.Bind(Player!);   // 魂魄拾取判定需要主角引用（Area2D 只认这个 body）
 		_soulField.BindPlane(_plane);   // 魂魄落点避开荆棘（不好捡）
@@ -163,11 +168,10 @@ public partial class GameRoot : Node2D
 
 		if (SmokeMode) BeginSmoke();
 
-		// 开局：商人就在篝火旁；新手引导（首次开局）自动打开商人对话（任何冒烟模式下不自动弹，避免打断其它冒烟）。
+		// 开局：商人从屏幕外小跑赶往篝火旁摊位；赶到站定后（OnMerchantArrivedHome）再弹首次新手引导对话。
 		if (!SmokeMode && !IsAnySmokeMode())
 		{
 			_merchant.SetTutorialPulse(true);
-			CallDeferred(new StringName(nameof(OpenOpeningGuide)));
 		}
 
 		// 仅截图自检用：--shot 时 1.5 秒后存图并退出
@@ -180,20 +184,21 @@ public partial class GameRoot : Node2D
 	private static bool IsAnySmokeMode()
 	{
 		foreach (string flag in new[]
-		         {
-		             "--smoke", "--map-smoke", "--monster-smoke", "--night-smoke", "--level-smoke",
-		             "--feel-smoke", "--pause-smoke", "--offer-smoke", "--new-monsters-smoke",
-		             "--follow-smoke", "--merchant-smoke", "--audio-smoke", "--settings-smoke", "--library-smoke",
-		         })
+				 {
+					 "--smoke", "--map-smoke", "--monster-smoke", "--night-smoke", "--level-smoke",
+					 "--feel-smoke", "--pause-smoke", "--offer-smoke", "--new-monsters-smoke",
+					 "--follow-smoke", "--merchant-smoke", "--audio-smoke", "--settings-smoke", "--library-smoke",
+				 })
 			if (SmokeFlags.Has(flag)) return true;
 		return false;
 	}
 
-	/// <summary>开局延迟一帧：首次开局的新手引导 → 自动打开商人对话（引导页）。</summary>
-	private void OpenOpeningGuide()
+	/// <summary>商人从屏外小跑赶到摊位站定后：若首次开局引导尚未看过，自动打开 Galgame 引导对话。</summary>
+	private void OnMerchantArrivedHome()
 	{
+		if (SmokeMode || IsAnySmokeMode()) return;
 		if (!IsInstanceValid(this) || !_tutorialPending) return;
-		if (_night.Current != NightDirector.Phase.Day) return;
+		if (_night.Current != NightDirector.Phase.Day || DialogueOpen || Player is { Dead: true }) return;
 		_merchantDialogue.Open(true);
 	}
 
@@ -228,6 +233,7 @@ public partial class GameRoot : Node2D
 		_soulField?.ReleaseAll();      // 地上魂魄同样清空（捡了的不追回）
 		_night?.ResetToDay();          // NIGHT-001：每局从白天开始，篝火未点燃
 		_campfire?.ResetToDay();
+		_merchant?.ResetToDay();       // SHOP-001：新开一局商人从屏外重新赶来摊位
 		ResetLevelState();   // RUN-LEVEL：每局从 1 级 0 经验开始
 		SetWorldNight(false);
 		float z = ZoomValue();
@@ -278,9 +284,9 @@ public partial class GameRoot : Node2D
 	{
 		if (_merchant == null || _merchantDialogue == null || Player == null) return;
 		bool show = _merchant.PlayerInRange && !DialogueOpen && !Player.Dead
-		            && _night.Current == NightDirector.Phase.Day
-		            && Player.GlobalPosition.DistanceTo(_merchant.GlobalPosition)
-		               < Player.GlobalPosition.DistanceTo(GameDefs.CampfirePos);
+					&& _night.Current == NightDirector.Phase.Day
+					&& Player.GlobalPosition.DistanceTo(_merchant.GlobalPosition)
+					   < Player.GlobalPosition.DistanceTo(GameDefs.CampfirePos);
 		if (show) _merchant.ShowPrompt();
 		else _merchant.HidePromptIfOwned();
 		if (!show || DialogueOpen) return;
@@ -358,8 +364,8 @@ public partial class GameRoot : Node2D
 		if (DialogueOpen) return;   // 对话中不点燃（对话已暂停游戏）
 		// 玩家离商人更近时：这次交互是「对话」，不点燃（篝火与商人的感应区重叠时的裁决）。
 		if (_merchant.PlayerInRange && Player != null
-		    && Player.GlobalPosition.DistanceTo(_merchant.GlobalPosition)
-		       < Player.GlobalPosition.DistanceTo(GameDefs.CampfirePos))
+			&& Player.GlobalPosition.DistanceTo(_merchant.GlobalPosition)
+			   < Player.GlobalPosition.DistanceTo(GameDefs.CampfirePos))
 		{
 			_merchantDialogue.Open(false);
 			return;

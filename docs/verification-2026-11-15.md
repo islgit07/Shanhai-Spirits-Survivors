@@ -1922,3 +1922,11 @@ GameRoot 仍是枢纽（HUD / 死亡 / 相机结算都在它的分片里）；Co
 - 构建：`dotnet build ShanhaiSpiritsSurvivors.sln` 0 警告 0 错误。
 - 自检：`python tools/check_project.py` **249/249 PASS**（版本 `0.0020`）。
 - 无头冒烟：`--merchant-smoke`、`--smoke`、`--pause-smoke`、`--feel-smoke`、`--settings-smoke` 全 PASS（注：本机 `--headless --editor --quit` 未生成新 PNG 的 `.import`，打开 Godot 编辑器会自动完成导入）。
+
+### v0.0020 小更新：局内昼夜货单 / 屏外赶来 / Galgame 对话 / 青绿山水地图（不升版本）
+
+- **货单按局内昼夜轮转**：`MerchantDay.TodayKey()` 不再读现实系统日期，改为绑定 `GameRoot.CurrentMerchantDayKey`（`run-{seed}-day-{Night+1}`）。开局为第 1 昼，每次点燃黑夜并祈祷迎来天亮进入下一昼，自动轮换 4 件不重样新货并重置当昼限购。
+- **白天商人从屏幕外小跑赶来**：`Merchant` 新增 `Arriving` 入场阶段与 `ArrivedHome` 信号（参数进 `GameDefs`：`MerchantArriveDir` / `MerchantArriveStartDist = 14.5` / `MerchantArriveSpeed = 12.0` / `MerchantArriveSlowRadius = 2.2`）；开局与天亮均从视野外提灯小跑进场、靠近摊位平滑减速站定后才开放交互，首次新手引导在商人赶到站定后触发。
+- **Galgame 视觉小说式商人对话**：重绘透明底高分辨率半身立绘 `assets/art/merchant_portrait.png`（544×840）并补齐 `merchant.png.import` / `merchant_portrait.png.import`；`MerchantDialogue.tscn` / `.cs` 改为左侧大立绘 + 底部横贯式描金对话框 + 左上角悬浮角色名牌 + 右上「第 N 昼 / 魂魄」徽章 + 中右侧悬浮分支选项条；支持台词打字机逐字显现（兼容减弱动效与点击瞬显）、新手引导三段式对话推进、悬停/手柄聚焦货品时商人实时解说台词。
+- **程序化青绿山水地图美化（零 PNG）**：`PlaneField.cs` 地面新增苔原砂石大色块晕染、中央八卦青石灵坛与四方延伸青石板踏步、商人摊位竹席垫、240 处三叶灵草簇/碎玉野花/红枫金杏落叶、双层描金回纹世界边框；挡路物新增 `ObstacleArt` 多层绘制（14 面皴法青绿灵石与灵脉苔藓、碧玉荷叶睡莲寒潭与涟漪、沉香年轮裂纹古木桩与残枝秋叶）；`MapZoneVisual.cs` 升级青莲八瓣灵泉血盘、有机泥沼泡纹、赤棘盘藤阵与流云羽翼疾风带。
+- 验证：`dotnet build` 0 警告 0 错误；`check_project.py` **249/249 PASS**；`Main.tscn --merchant-smoke`（12/12 PASS，含 `merchant_arrives_from_offscreen` 与 `merchant_cycle_refreshes_on_dawn`，运行时 0 资源错误）、`MerchantDialogue.tscn --merchant-smoke`、`--map-smoke`、`--night-smoke`、`--pause-smoke`、`--smoke` 全 PASS。
