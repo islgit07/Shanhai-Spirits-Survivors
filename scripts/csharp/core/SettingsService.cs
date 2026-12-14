@@ -106,7 +106,7 @@ public static class SettingsService
         ApplyScale();
     }
 
-    private static void ApplyAudio()
+    internal static void ApplyAudio()
     {
         // Master bus 是 Godot 内置总线，永远存在；无音频资源时改它无害，将来接音频自动生效。
         int bus = AudioServer.GetBusIndex("Master");

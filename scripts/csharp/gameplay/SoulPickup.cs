@@ -88,6 +88,7 @@ public partial class SoulPickup : Area2D
     {
         if (!_active || _collecting || body != _player) return;
         _collecting = true;
+        GameAudio.Cue(this, "soul");
         SaveGame.AddSouls(Value);
         GD.Print($"[SOUL] 玩家拾取魂魄 +{Value} souls={SaveGame.Data.Souls}");
         _bob?.Kill();

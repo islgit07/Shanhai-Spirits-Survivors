@@ -24,6 +24,7 @@ public partial class SpiritSelect : Control
 
     public override void _Ready()
     {
+        GameAudio.ConnectScene(this, "hearth");
         StyleStaticText();
         BuildCards();
 
@@ -113,6 +114,7 @@ public partial class SpiritSelect : Control
 
     private void OnPick(string id)
     {
+        GameAudio.Cue(this, "pet");
         GetTree().SetMeta(SpiritCatalog.ChosenIdMeta, id);
         GD.Print($"[FATE] chosen id={id} → {GameScenePath}");
         GetTree().ChangeSceneToFile(GameScenePath);

@@ -26,6 +26,7 @@ public partial class StartPage : Control
 
     public override void _Ready()
     {
+        GameAudio.ConnectScene(this, "mist");
         var menu = GetNode<VBoxContainer>("Menu");
         _buttons = new[]
         {

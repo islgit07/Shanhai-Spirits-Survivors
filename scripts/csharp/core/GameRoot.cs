@@ -100,6 +100,14 @@ public partial class GameRoot : Node2D
 		// MONSTER-001：生命 HUD + 死亡处理（信号向上：Master 只发事件，处理权在根）
 		Player.Died += OnPlayerDied;
 		Player.HealthChanged += OnHealthChanged;
+		var score = GameAudio.ConnectScene(this, "hearth");
+		_night.NightStarted += _ => { score.Music("siege"); score.PlayCue("night"); };
+		_night.DawnCame += () => { score.Music("hearth"); score.PlayCue("dawn"); };
+		_night.RunWon += () => { score.Music("hearth"); score.PlayCue("dawn"); };
+		Player.Died += () => { score.Music("mist"); score.PlayCue("fall"); };
+		int previousHp = Player.Hp;
+		Player.HealthChanged += hp => { if (hp < previousHp && hp > 0) score.PlayCue("hurt"); previousHp = hp; };
+		_companionOffer.Closed += picked => { if (picked) score.PlayCue("pet"); };
 		_campfire.IgniteRequested += OnIgniteRequested;
 		_campfire.DawnPrayerCompleted += OnDawnPrayerCompleted;
 		_night.RunWon += OnRunWon;

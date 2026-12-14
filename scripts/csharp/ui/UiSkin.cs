@@ -96,6 +96,7 @@ public static class UiSkin
                 feedback.TweenProperty(b, "offset_transform_scale", Vector2.One * scale, down ? 0.07 : 0.15);
             }
         }
+        b.ButtonDown += () => GameAudio.Cue(b, "tap");
         b.MouseEntered += Update;
         b.MouseExited += Update;
         b.FocusEntered += Update;

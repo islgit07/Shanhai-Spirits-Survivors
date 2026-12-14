@@ -178,6 +178,7 @@ public partial class Monster : CharacterBody2D, IZoneTarget
 	public void TakeDamage(int amount)
 	{
 		if (!_active || Dead || amount <= 0) return;
+		GameAudio.Cue(this, "hit");
 		if (_armor > 0)
 		{
 			_armor--;
