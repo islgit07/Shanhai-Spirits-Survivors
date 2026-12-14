@@ -163,6 +163,45 @@ public static class GameDefs
     public const float ChillSpeedMul = 0.65f;
     public const float ChillRecovery = 4f;
     public static readonly Color ChillTint = new(0.46f, 0.88f, 1f);
+
+    // ---- 第一批新怪（v0.0014，机制展示优先：数值温和，实测再调）
+    public const int ZhengFirstWave = 6;         // 狰 · 蓄力突进
+    public const float DashTriggerRange = 4.0f;  // 狰进入蓄力的距离（格）
+    public const float DashChargeTime = 0.5f;    // 蓄力停步时长（秒，有 tint 预警）
+    public const float DashDuration = 0.4f;      // 冲刺持续（秒）
+    public const float DashSpeed = 7.0f;         // 冲刺速度（玩家 8.0，略慢可躲）
+    public const float DashCooldown = 3.0f;      // 冲刺冷却（秒）
+    public static readonly Color ChargeTint = new(1f, 0.62f, 0.32f);   // 蓄力预警色（橙）
+    public const int QinyuanFirstWave = 8;       // 钦原 · 接触中毒
+    public const float PoisonDuration = 3f;      // 中毒时长（秒）
+    public const float PoisonTickInterval = 1.5f;// 毒伤跳间隔（秒）→ 3 秒共 2 跳
+    public const int PoisonDamage = 1;           // 每跳伤害（DoT 绕过无敌帧）
+    public static readonly Color PoisonTint = new(0.78f, 0.45f, 1f);    // 中毒染色（紫）
+    public const int BifangFirstWave = 10;       // 毕方 · 死亡留火区
+    public const float FireZoneRadius = 1.0f;    // 火区半径（格）
+    public const float FireZoneDuration = 3f;    // 火区持续（秒）
+    public const float FireZoneTickInterval = 1.2f; // 火区灼烧跳间隔（秒）
+    public const int FireZoneDamage = 1;         // 火区每跳伤害
+    public const int FireZonePoolSize = 12;      // 火区池容量（预实例化，游玩中零 Instantiate）
+    public static readonly Color FireZoneTint = new(1f, 0.42f, 0.24f); // 火区色（橙红）
+
+    // ---- 第二批新怪（v0.0014，机制展示优先）
+    public const int MengjiFirstWave = 12;       // 孟极 · 潜伏伏击
+    public const float LurkTriggerRange = 2.5f;  // 玩家进入此半径才扑出（格）
+    public static readonly Color LurkTint = new(0.55f, 0.6f, 0.68f);   // 潜伏色（灰，低调）
+    public const int ZiyuFirstWave = 14;         // 足訾 · 号角增益友军
+    public const float HornInterval = 3.0f;      // 号角周期（秒）
+    public const float HornRadius = 3.0f;        // 号角影响半径（格）
+    public const float HornSpeedMul = 1.4f;      // 号角加速倍数
+    public const float HornBuffDuration = 2.0f;  // 加速持续（秒，不叠加只刷新）
+    public static readonly Color HornTint = new(1f, 0.85f, 0.4f);      // 号角色（金黄）
+    public const int ZhujianFirstWave = 16;      // 诸犍 · 周期吼退玩家
+    public const float RoarInterval = 4.0f;      // 吼叫周期（秒）
+    public const float RoarRadius = 2.0f;        // 吼叫半径（格）
+    public const float RoarKnockback = 1.5f;     // 击退距离（格）
+    public const float KnockbackDuration = 0.25f;// 击退位移时长（秒）
+    public static readonly Color RoarTint = new(0.95f, 0.55f, 0.85f);  // 吼叫色（粉）
+
     public const float MonsterDeathFadeTime = 0.25f;  // 死亡淡出时长（秒），淡出后回池
     public const int SpiritAttackDamage = 1;       // 随从近战单次伤害（用户指定近战；技能系统由用户后续设计）
     public const float SpiritAttackRange = 1.0f;   // 近战攻击范围（格，随从中心到怪中心）

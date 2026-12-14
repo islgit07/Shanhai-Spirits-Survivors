@@ -1859,3 +1859,12 @@ GameRoot 仍是枢纽（HUD / 死亡 / 相机结算都在它的分片里）；Co
 - Godot 4.8 Mono 显式指定 Main 与 StartPage 场景，主冒烟、整链、地图、怪物、昼夜、跟随、等级、手感、暂停、三选一共 10 组最终全部 PASS，版本均为 0.0013。
 - 怪物 22 项断言覆盖前四波混编、预警后护甲生效与破甲、同池复用、躲开弹丸、命中、天亮取消、减速移速与到期恢复。
 - 首轮 `--feel-smoke` 在种子 1797238504 的宝箱回血和满血转魂魄断言失败。种子 1797238675 和 1797238797 两次复测通过，首次原因待确认。
+
+## 2026-12-14 · v0.0014 六种山海经小怪
+
+- 实现范围：第一批狰（蓄力突进）、钦原（接触中毒 DoT）、毕方（死亡留火区）；第二批孟极（潜伏伏击）、足訾（号角增益友军）、诸犍（周期吼退玩家）。危险度＝机制展示优先，解锁波次 6/8/10/12/14/16 依次加入。
+- 架构：`Monster.cs` 按职责拆成三个 partial（核心 / Movement 移动 / Skills 技能分片），行为不变；新增 `FireZone.cs` + `FireZoneField.cs` 火区池（`fire_zone.tscn`），毕方死亡链路点燃，玩家灼烧走 `Master.BurnTick`（绕过接触无敌帧）；`Master` 新增毒 DoT（`ApplyPoison`/`TickPoison`）与击退（`ApplyKnockback`）。
+- 验证命令：`dotnet build ShanhaiSpiritsSurvivors.sln -v minimal --nologo` 通过，0 警告 0 错误；静态自检 **235/235 PASS**。
+- `--new-monsters-smoke`（本版新增专项）7 项断言全 PASS：狰蓄力→冲刺、钦原施毒、孟极潜伏静止→玩家靠近扑出、足訾给友军加速、诸犍击退、毕方死亡点燃火区、火区灼烧扣血。
+- 回归冒烟全 PASS：整链 `--smoke`、`--monster-smoke`、`--night-smoke`、`--map-smoke`、`--follow-smoke`、`--level-smoke`、`--feel-smoke`、`--pause-smoke`、`--offer-smoke`（版本均读 0.0014）。
+- 决策留档：`docs/decisions/2026-12-14-spawn-monster-design.md`（第一批）、`2026-12-14-spawn-monster-batch2.md`（第二批）。

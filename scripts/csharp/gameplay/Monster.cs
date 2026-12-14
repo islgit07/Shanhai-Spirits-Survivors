@@ -37,6 +37,15 @@ public partial class Monster : CharacterBody2D, IZoneTarget
 	private float _attackCooldown;
 	public bool Aiming => _shot.Visible;
 
+	// v0.0014 技能状态（狰突进 / 孟极伏击 / 足訾号角 / 诸犍吼退 / 号角加速 buff）
+	internal enum SpecialPhase { None, Charge, Dash, Lurk, Pounce }
+	internal SpecialPhase _phase;
+	internal float _phaseTimer;      // 当前阶段剩余时间
+	internal float _specialCooldown; // 技能触发冷却
+	internal Vector2 _lockedDir;     // 冲刺/扑出锁定的方向
+	internal float _speedBuffMul = 1f;   // 足訾号角给的加速倍数（1=无 buff）
+	internal float _speedBuffTimer;  // buff 剩余时长
+
 	/// <summary>当前血量（随从近战扣减，归零即死亡：停 AI、掉魂魄、淡出回池）。</summary>
 	public int Hp { get; private set; } = GameDefs.MonsterHp;
 	public int Kind => _kind;
@@ -123,6 +132,7 @@ public partial class Monster : CharacterBody2D, IZoneTarget
 		_steerTime = 0f;
 		_slowZones = 0;     // 效果区状态全量重置（池规范）
 		_wind = Vector2.Zero;
+		ResetSkills();
 		Velocity = Vector2.Zero;
 		Hp = GameDefs.MonsterHp;
 		Dead = false;
@@ -154,6 +164,7 @@ public partial class Monster : CharacterBody2D, IZoneTarget
 		_active = false;
 		_shot.Cancel();
 		_armor = 0;
+		ResetSkills();
 		_touchingPlayer = false;
 		Velocity = Vector2.Zero;
 		Visible = false;
@@ -204,76 +215,17 @@ public partial class Monster : CharacterBody2D, IZoneTarget
 			.SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
 	}
 
-	public override void _PhysicsProcess(double delta)
-	{
-		if (!_active || Dead || _player == null || !IsInstanceValid(_player)) return;
-		float dt = (float)delta;
-
-		// ---- 追击方向：朝玩家直追；正在绕行时沿切线走
-		Vector2 toPlayer = _player.GlobalPosition - GlobalPosition;
-		Vector2 chase = toPlayer.LengthSquared() > 0.01f ? toPlayer.Normalized() : Vector2.Zero;
-		_steerTime = Mathf.Max(0f, _steerTime - dt);
-		Vector2 dir = _steerTime > 0f ? chase.Orthogonal() * _steerSide : chase;
-		if (_kind == MonsterField.RangedKind)
-		{
-			_attackCooldown = Mathf.Max(0f, _attackCooldown - dt);
-			_shot.Advance(dt, _player);
-			if (toPlayer.LengthSquared() <= GameDefs.RangedReach * GameDefs.RangedReach)
-			{
-				dir = Vector2.Zero;
-				if (_attackCooldown <= 0f && !Aiming)
-				{
-					_shot.Launch(GlobalPosition, _player.GlobalPosition);
-					_attackCooldown = GameDefs.RangedCooldown;
-				}
-			}
-		}
-		// 泥地减速；疾风带按自身速度的百分比叠加（怪 +0.9 / −0.9，逆风仍能慢慢挪进来，不会卡在波次外）
-		float speed = GameDefs.MonsterMoveSpeed * (InMud ? GameDefs.MudSpeedMul : 1f);
-		Velocity = dir * speed;
-		if (dir != Vector2.Zero && _wind != Vector2.Zero) Velocity += _wind * (GameDefs.WindSpeedMul * speed);
-		MoveAndSlide();
-		GlobalPosition = GameDefs.ClampToWorld(GlobalPosition, BodyRadius);
-
-		// ---- 卡住检测：想走却几乎没动（正面顶在障碍上，滑行也滑不动）→ 选一侧开始绕行
-		if (dir != Vector2.Zero && GetRealVelocity().LengthSquared() < 0.04f)
-		{
-			_stuckTime += dt;
-			if (_stuckTime > GameDefs.MonsterStuckTime && _steerTime <= 0f)
-			{
-				// 固定按「玩家在左边还是右边」选绕行侧：同一只怪每次都绕同一方向，不会左右互搏
-				_steerSide = toPlayer.X >= 0f ? 1f : -1f;
-				_steerTime = GameDefs.MonsterSteerTime;
-				_stuckTime = 0f;
-			}
-		}
-		else _stuckTime = 0f;
-
-		// ---- 接触伤害：每帧尝试一次，无敌窗口由 Master 消化（怪侧无计时器、零分配）
-		if (_touchingPlayer && _kind != MonsterField.RangedKind)
-		{
-			if (_kind == MonsterField.SlowKind) _player.ApplyChill(GameDefs.ChillDuration);
-			_player.TakeDamage(GameDefs.MonsterContactDamage);
-		}
-		float facing = _kind == MonsterField.RangedKind ? toPlayer.X : Velocity.X;
-		if (_sprite != null && Mathf.Abs(facing) > 0.05f) _sprite.FlipH = facing < 0f;
-	}
-
 	private static Color TintFor(int kind) => kind switch
 	{
 		MonsterField.ArmorKind => new Color(0.91f, 0.78f, 0.58f),
 		MonsterField.RangedKind => new Color(1f, 0.69f, 0.82f),
 		MonsterField.SlowKind => new Color(0.68f, 0.91f, 1f),
+		MonsterField.ZhengKind => new Color(0.95f, 0.55f, 0.35f),   // 狰 赤豹
+		MonsterField.QinyuanKind => new Color(0.72f, 0.42f, 0.92f), // 钦原 毒蜂
+		MonsterField.BifangKind => new Color(1f, 0.65f, 0.25f),     // 毕方 火鸟
+		MonsterField.MengjiKind => new Color(0.82f, 0.86f, 0.9f),   // 孟极 白文豹
+		MonsterField.ZiyuKind => new Color(0.98f, 0.86f, 0.45f),    // 足訾 号角
+		MonsterField.ZhujianKind => new Color(0.9f, 0.5f, 0.78f),   // 诸犍 吼叫
 		_ => Colors.White,
 	};
-
-	private void OnTouchEntered(Node body)
-	{
-		if (body == _player) _touchingPlayer = true;
-	}
-
-	private void OnTouchExited(Node body)
-	{
-		if (body == _player) _touchingPlayer = false;
-	}
 }

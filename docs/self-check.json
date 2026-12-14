@@ -1,6 +1,6 @@
 {
   "project": "山海幻灵",
-  "version": "0.0013",
+  "version": "0.0014",
   "result": "PASS",
   "checks": [
     {
@@ -22,6 +22,11 @@
       "name": "PlaneField partial 拆分清单与磁盘一致（形态 / 效果区 / 冒烟各一分片）",
       "ok": true,
       "detail": "PlaneField.Formations.cs,PlaneField.Smoke.cs,PlaneField.Zones.cs,PlaneField.cs"
+    },
+    {
+      "name": "Monster partial 拆分清单与磁盘一致（核心 + 移动 + 技能分片）",
+      "ok": true,
+      "detail": "Monster.cs,Monster.Movement.cs,Monster.Skills.cs"
     },
     {
       "name": "project.godot 存在",
@@ -59,7 +64,7 @@
       "detail": ""
     },
     {
-      "name": "config/version = 0.0013",
+      "name": "config/version = 0.0014",
       "ok": true,
       "detail": ""
     },
@@ -69,7 +74,7 @@
       "detail": ""
     },
     {
-      "name": "overview 现行版本与脚本一致（现行 0.0013）",
+      "name": "overview 现行版本与脚本一致（现行 0.0014）",
       "ok": true,
       "detail": ""
     },
@@ -129,9 +134,9 @@
       "detail": ""
     },
     {
-      "name": "C# 脚本数量 = 44",
+      "name": "C# 脚本数量 = 48",
       "ok": true,
-      "detail": "44 个"
+      "detail": "48 个"
     },
     {
       "name": "零 GDScript",
@@ -1130,6 +1135,46 @@
     },
     {
       "name": "对象池：MonsterField.Release 有「已回池就不再收」的防护（淡出结束的定时器晚到一步时，不会把刚复用的实例收走）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "新怪·六 kind 常量与解锁波次齐全（狰6/钦原8/毕方10/孟极12/足訾14/诸犍16）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "新怪·刷怪配比按 FirstWave 逐步解锁（AvailableKinds 累计 10 种；KindPattern 含全部）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "新怪·狰/孟极用 enum 状态机（蓄力→冲刺 / 潜伏→扑出），技能分片与移动钩子接上",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "新怪·钦原毒 DoT 与足訾辅助：Master 独立毒计时绕无敌帧，足訾不造成接触伤害",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "新怪·足訾号角增益友军 + 诸犍击退：号角遍历 EnemyGroup 给 buff，诸犍 ApplyKnockback",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "新怪·毕方火区：场景 + 池 + 死亡点燃链路 + Master 灼烧口（绕过无敌帧）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "新怪·池规范：火区与怪一致走预实例化池，ResetSkills 全量重置技能状态（无游玩中 Instantiate 怪/火区）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "新怪·--new-monsters-smoke 专项冒烟：六机制逐项断言（狰/钦原/孟极/足訾/诸犍/毕方+灼烧）",
       "ok": true,
       "detail": ""
     }

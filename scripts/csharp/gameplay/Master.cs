@@ -22,6 +22,10 @@ public partial class Master : CharacterBody2D, IZoneTarget
 	private float _chillTimer;
 	private float _chillRecovery;
 	private Color _baseSpriteTint = Colors.White;
+	// v0.0014：中毒 DoT（钦原）与击退位移（诸犍）——独立于接触无敌帧
+	private float _poisonTimer;     // 剩余中毒时长（>0 即中毒）
+	private float _poisonTick;      // 距下一次毒伤跳的倒计时
+	private Vector2 _knockback;     // 本帧叠加的击退位移（诸犍吼叫注入）
 
 	public override void _Ready()
 	{
@@ -40,8 +44,14 @@ public partial class Master : CharacterBody2D, IZoneTarget
 		_baseSpriteTint = _sprite.Modulate;
 	}
 
-	/// <summary>重生 / 冒烟传送辅助：清空当前速度（传送后不会带着旧速度滑出去）。</summary>
-	public void ResetMotion() => Velocity = Vector2.Zero;
+	/// <summary>重生 / 冒烟传送辅助：清空当前速度与状态效果（传送后不带旧速度滑出，也不留毒/击退）。</summary>
+	public void ResetMotion()
+	{
+		Velocity = Vector2.Zero;
+		_poisonTimer = 0f;
+		_poisonTick = 0f;
+		_knockback = Vector2.Zero;
+	}
 
 	// ---------------------------------------------------------------- 生命与接触伤害（MONSTER-001）
 	/// <summary>当前血量（怪物接触扣减，归零即死亡；HUD 经 HealthChanged 重绘）。</summary>
@@ -50,12 +60,50 @@ public partial class Master : CharacterBody2D, IZoneTarget
 	/// <summary>是否已死亡（死亡定格，停止输入与移动；GameRoot 延迟切回开始页）。</summary>
 	public bool Dead { get; private set; }
 	public bool Chilled => _chillTimer > 0f;
+	public bool Poisoned => _poisonTimer > 0f;
 
 	public void ApplyChill(float duration)
 	{
 		if (Dead || duration <= 0f || _chillRecovery > 0f) return;
 		_chillTimer = Mathf.Max(_chillTimer, duration);
 		_chillRecovery = GameDefs.ChillRecovery;
+	}
+
+	/// <summary>中毒（钦原接触）：刷新时长；DoT 每 PoisonTickInterval 跳一次、绕过无敌帧。已死亡忽略。</summary>
+	public void ApplyPoison(float duration)
+	{
+		if (Dead || duration <= 0f) return;
+		_poisonTimer = Mathf.Max(_poisonTimer, duration);
+		if (_poisonTick <= 0f) _poisonTick = GameDefs.PoisonTickInterval;
+	}
+
+	/// <summary>击退（诸犍吼叫）：直接叠加一段位移，下一物理帧 MoveAndSlide 时生效；已死亡忽略。</summary>
+	public void ApplyKnockback(Vector2 direction, float distance)
+	{
+		if (Dead || distance <= 0f) return;
+		Vector2 d = direction.LengthSquared() > 0.01f ? direction.Normalized() : Vector2.Zero;
+		_knockback += d * distance;
+	}
+
+	/// <summary>冒烟查询：是否处于中毒状态。</summary>
+	public bool IsPoisonedForSmoke => _poisonTimer > 0f;
+
+	/// <summary>
+	/// 灼烧扣血口（毕方火区调用）：绕过受击无敌窗口的独立 DoT，与毒伤同口径但无持续状态
+	/// （离开火区即停）。血量归零同样触发死亡。
+	/// </summary>
+	public void BurnTick(int damage)
+	{
+		if (Dead || damage <= 0 || Hp <= 0) return;
+		Hp -= damage;
+		if (Hp <= 0)
+		{
+			Hp = 0;
+			Dead = true;
+			EmitSignal(SignalName.HealthChanged, Hp);
+			EmitSignal(SignalName.Died);
+		}
+		else EmitSignal(SignalName.HealthChanged, Hp);
 	}
 
 	private float _invulnTimer;   // 受击无敌窗口倒计时：期间接触不再扣血
@@ -123,6 +171,29 @@ public partial class Master : CharacterBody2D, IZoneTarget
 		EmitSignal(SignalName.HealthChanged, Hp);
 	}
 
+	/// <summary>
+	/// 中毒 DoT（钦原）：时长内每隔 PoisonTickInterval 跳一次伤害，绕过受击无敌帧——
+	/// 毒是持续状态，不该被接触无敌窗口吞掉。走 TakeDamage 之外的独立扣血口以免重置无敌计时。
+	/// </summary>
+	private void TickPoison(float dt)
+	{
+		if (_poisonTimer <= 0f) return;
+		_poisonTimer = Mathf.Max(0f, _poisonTimer - dt);
+		_poisonTick -= dt;
+		if (_poisonTick > 0f) return;
+		_poisonTick = GameDefs.PoisonTickInterval;
+		if (Hp <= 0) return;
+		Hp -= GameDefs.PoisonDamage;
+		if (Hp <= 0)
+		{
+			Hp = 0;
+			Dead = true;
+			EmitSignal(SignalName.HealthChanged, Hp);
+			EmitSignal(SignalName.Died);
+		}
+		else EmitSignal(SignalName.HealthChanged, Hp);
+	}
+
 	/// <summary>当前朝向：+1 右 / -1 左 / 0 未定（冒烟与表现层读取）。</summary>
 	public int Facing { get; private set; }
 
@@ -132,6 +203,7 @@ public partial class Master : CharacterBody2D, IZoneTarget
 		float dt = (float)delta;
 		_chillTimer = Mathf.Max(0f, _chillTimer - dt);
 		_chillRecovery = Mathf.Max(0f, _chillRecovery - dt);
+		TickPoison(dt);
 
 		// 八方向输入（GetVector 自带归一化：斜走不会更快）
 		Vector2 input = Input.GetVector(ActLeft, ActRight, ActUp, ActDown);
@@ -144,6 +216,12 @@ public partial class Master : CharacterBody2D, IZoneTarget
 		bool braking = drive == Vector2.Zero;
 		float rate = braking ? GameDefs.MasterGroundDecel : GameDefs.MasterGroundAccel;
 		Velocity = Velocity.MoveToward(drive * speed, rate * dt);
+		// 击退位移（诸犍吼叫）：本帧叠加后清零，不写进 Velocity（不污染下一帧的正常移动）
+		if (_knockback != Vector2.Zero)
+		{
+			GlobalPosition += _knockback;
+			_knockback = Vector2.Zero;
+		}
 		MoveAndSlide();
 		GlobalPosition = GameDefs.ClampToWorld(GlobalPosition, GameDefs.MasterBodyRadius);
 
@@ -152,8 +230,11 @@ public partial class Master : CharacterBody2D, IZoneTarget
 		if (_sprite != null)
 		{
 			// FEEL-001：受击后先整段染红，最后 0.3 秒恢复白色并半透明闪烁
+			// v0.0014：中毒染紫（低于受击红、高于减速蓝的优先级）
 			bool red = _invulnTimer > 0.3f;
-			Color c = red ? GameDefs.MasterHurtTint : Chilled ? GameDefs.ChillTint : _baseSpriteTint;
+			Color c = red ? GameDefs.MasterHurtTint
+				: Poisoned ? GameDefs.PoisonTint
+				: Chilled ? GameDefs.ChillTint : _baseSpriteTint;
 			_sprite.Modulate = new Color(c.R, c.G, c.B, _invulnTimer > 0f ? 0.45f : 1f);
 		}
 

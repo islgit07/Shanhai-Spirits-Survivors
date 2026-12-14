@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""山海幻灵 v0.0013 工程静态自检（离线，不启动 Godot）
+"""山海幻灵 v0.0014 工程静态自检（离线，不启动 Godot）
 
 检查：工程配置 / 零 autoload / C# 工具链 / 脚本与 UID 配对 /
 保留项完整（移动手感常量、GND-001 地板硬约束、白箱、冒烟）/
@@ -14,17 +14,20 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
-VERSION = "0.0013"
+VERSION = "0.0014"
 # GameRoot 已按职责拆成 partial 文件（P1 重构）。断言按「清单内全部文件拼接」检查，
 # 且校验清单与磁盘一致——新增 partial 必须同步清单，否则自检直接红（防止拆分文件绕过回归网）。
 # v0.001 平面化：BlockField 的五个 partial 已随平台内核删除，SpiritFollow 的三个 partial 已并回主文件。
-EXPECTED_CS = 44
+EXPECTED_CS = 48
 # RUN-LEVEL：等级与经验（击杀 → 经验 → 升级弹三选一 + 血条下方 HUD）单独一分片。
 # v0.0012：手感与反馈（受击特效 / YOU DIED / --feel-smoke）单独一分片。
 GAMEROOT_PARTS = ["core/GameRoot.cs", "core/GameRoot.Feel.cs", "core/GameRoot.Level.cs", "core/GameRoot.Smoke.cs"]
 # v0.0011：PlaneField 按职责拆分——主文件（地面 / 挡路物池 / 查询）、形态生成、效果区与宝箱摆放、--map-smoke。
 PLANEFIELD_PARTS = ["gameplay/PlaneField.cs", "gameplay/PlaneField.Formations.cs",
                     "gameplay/PlaneField.Zones.cs", "gameplay/PlaneField.Smoke.cs"]
+# v0.0014：Monster 按职责拆成核心（字段/生命周期/受击）+ 移动分片（追击/绕行/开火/接触伤害）
+# + 技能分片（狰突进/孟极伏击/足訾号角/诸犍吼退）。新增 partial 必须同步本清单。
+MONSTER_PARTS = ["gameplay/Monster.cs", "gameplay/Monster.Movement.cs", "gameplay/Monster.Skills.cs"]
 checks = []
 
 
@@ -61,8 +64,15 @@ check("冒烟注入与断言已抽到 GameRoot.Smoke.cs（GameRoot.cs 只留自�
 check("PlaneField partial 拆分清单与磁盘一致（形态 / 效果区 / 冒烟各一分片）",
       glob_names("gameplay", "PlaneField*.cs") == sorted(p.split("/")[-1] for p in PLANEFIELD_PARTS),
       ",".join(glob_names("gameplay", "PlaneField*.cs")))
+check("Monster partial 拆分清单与磁盘一致（核心 + 移动 + 技能分片）",
+      all((ROOT / "scripts" / "csharp" / p).exists() for p in MONSTER_PARTS)
+      and "_PhysicsProcess" in cs("gameplay/Monster.Movement.cs")
+      and "_PhysicsProcess" not in cs("gameplay/Monster.cs")
+      and "TrySpecial" in cs("gameplay/Monster.Skills.cs"),
+      ",".join(p.split("/")[-1] for p in MONSTER_PARTS))
 root_cs = cs_parts(GAMEROOT_PARTS)
 plane_all = cs_parts(PLANEFIELD_PARTS)
+monster_all = cs_parts(MONSTER_PARTS)
 
 
 # ---------------------------------------------------------------- 1. 工程配置
@@ -212,7 +222,7 @@ check("平面世界：障碍生成约束（篝火净空圈内不放 + 障碍之�
       and "GameDefs.PlaneObstacleSpacing" in plane_cs and "GameDefs.PlaneEdgeMargin" in plane_cs)
 check("平面世界：边界不做碰撞体，三类移动体各自夹回世界内（ClampToWorld）",
       "public static Vector2 ClampToWorld" in defs
-      and all("GameDefs.ClampToWorld(" in c for c in (master_cs, cs("gameplay/Monster.cs"),
+      and all("GameDefs.ClampToWorld(" in c for c in (master_cs, monster_all,
                                                        cs("gameplay/SpiritFollow.cs")))
       and 'type="StaticBody2D"' not in main_tscn)
 check("平面世界：地面 / 格线程序化零 PNG（_Draw 一次性画格线 + 纯色底）",
@@ -259,7 +269,7 @@ chest_cs = cs("gameplay/MapChest.cs")
 formations_cs = cs("gameplay/PlaneField.Formations.cs")
 zones_cs = cs("gameplay/PlaneField.Zones.cs")
 map_smoke_cs = cs("gameplay/PlaneField.Smoke.cs")
-monster_cs = cs("gameplay/Monster.cs")
+monster_cs = monster_all
 check("地图内容：GameDefs 常量段齐全（形态 / 枯木 / 四种效果区 / 宝箱）",
       all(k in defs for k in ("FormationCountMin", "FormationCountMax", "FormationMinDist", "FormationStoneGap",
                               "RingRadius", "RingOpening", "WallStoneCountMin", "WallStoneCountMax", "BoulderCountMin",
@@ -342,7 +352,7 @@ check("地图内容：主冒烟与地图冒烟共用同一通行性判据 MinGap
       and "player_moved_right" in root_cs and "player_moved_up" in root_cs and "player_diagonal_ok" in root_cs)
 
 # ---------------------------------------------------------------- 10. MONSTER-001 怪物系统（v0.0007，v0.001 平面版）
-monster_cs = cs("gameplay/Monster.cs")
+monster_cs = monster_all
 mfield_cs = cs("gameplay/MonsterField.cs")
 monster_tscn = read(ROOT / "scenes" / "monsters" / "monster_shambler.tscn")
 check("怪物系统：GameDefs 常量段齐全（血量/无敌/追速/卡住绕行/身体半径/接触伤害/池容量/上限/死亡定格）",
@@ -1087,6 +1097,57 @@ check("编辑器可操作：全局引用有始有终——GameRoot.Instance 离�
       "public override void _ExitTree()" in root_cs and "if (Instance == this) Instance = null;" in root_cs)
 check("对象池：MonsterField.Release 有「已回池就不再收」的防护（淡出结束的定时器晚到一步时，不会把刚复用的实例收走）",
       "if (!monster.Active) return;" in mfield_cs)
+
+# ------------------------------------------------- 16. v0.0014 六种山海经小怪
+monster_skills_cs = cs("gameplay/Monster.Skills.cs")
+fire_zone_cs = cs("gameplay/FireZone.cs")
+fire_field_cs = cs("gameplay/FireZoneField.cs")
+fire_zone_tscn = read(ROOT / "scenes" / "gameplay" / "fire_zone.tscn")
+check("新怪·六 kind 常量与解锁波次齐全（狰6/钦原8/毕方10/孟极12/足訾14/诸犍16）",
+      all(x in defs for x in ("ZhengFirstWave = 6", "QinyuanFirstWave = 8", "BifangFirstWave = 10",
+                              "MengjiFirstWave = 12", "ZiyuFirstWave = 14", "ZhujianFirstWave = 16"))
+      and all(x in mfield_cs for x in ("ZhengKind = 4", "QinyuanKind = 5", "BifangKind = 6",
+                                       "MengjiKind = 7", "ZiyuKind = 8", "ZhujianKind = 9")))
+check("新怪·刷怪配比按 FirstWave 逐步解锁（AvailableKinds 累计 10 种；KindPattern 含全部）",
+      "public static int AvailableKinds(int wave)" in mfield_cs
+      and mfield_cs.count("if (wave >= GameDefs.") == 9
+      and all(x in mfield_cs for x in ("ZhengKind = 4", "QinyuanKind = 5", "BifangKind = 6",
+                                       "MengjiKind = 7", "ZiyuKind = 8", "ZhujianKind = 9"))
+      and "ZhengKind, QinyuanKind, BifangKind, MengjiKind, ZiyuKind, ZhujianKind" in mfield_cs)
+check("新怪·狰/孟极用 enum 状态机（蓄力→冲刺 / 潜伏→扑出），技能分片与移动钩子接上",
+      "enum SpecialPhase" in monster_all and "TrySpecial" in monster_all
+      and "specialMoves = TrySpecial(" in monster_all
+      and "case MonsterField.ZhengKind" in monster_skills_cs
+      and "case MonsterField.MengjiKind" in monster_skills_cs
+      and "DashChargeTime" in monster_skills_cs and "LurkTriggerRange" in monster_skills_cs)
+check("新怪·钦原毒 DoT 与足訾辅助：Master 独立毒计时绕无敌帧，足訾不造成接触伤害",
+      all(x in defs for x in ("PoisonDuration", "PoisonTickInterval", "PoisonDamage"))
+      and "public void ApplyPoison(float duration)" in master_cs
+      and "private void TickPoison(float dt)" in master_cs
+      and "internal bool DealsContactDamage => _kind != MonsterField.ZiyuKind" in monster_skills_cs
+      and "_player?.ApplyPoison(GameDefs.PoisonDuration)" in monster_all)
+check("新怪·足訾号角增益友军 + 诸犍击退：号角遍历 EnemyGroup 给 buff，诸犍 ApplyKnockback",
+      "ApplyHornBuff" in monster_skills_cs and "GameDefs.EnemyGroup" in monster_skills_cs
+      and "HornSpeedMul" in monster_skills_cs and "SpeedMultiplier" in monster_all
+      and "_player.ApplyKnockback(" in monster_skills_cs
+      and "public void ApplyKnockback(Vector2 direction, float distance)" in master_cs)
+check("新怪·毕方火区：场景 + 池 + 死亡点燃链路 + Master 灼烧口（绕过无敌帧）",
+      "res://scripts/csharp/gameplay/FireZone.cs" in fire_zone_tscn
+      and "CircleShape2D" in fire_zone_tscn
+      and "FireZonePoolSize" in fire_field_cs and "IgniteAt(" in fire_field_cs
+      and "monster.Kind == BifangKind" in mfield_cs and "FireZones?.IgniteAt(" in mfield_cs
+      and "public void BurnTick(int damage)" in master_cs
+      and "_playerInside.BurnTick(GameDefs.FireZoneDamage)" in fire_zone_cs)
+check("新怪·池规范：火区与怪一致走预实例化池，ResetSkills 全量重置技能状态（无游玩中 Instantiate 怪/火区）",
+      "zone = _scene.Instantiate<FireZone>()" in fire_field_cs
+      and "ResetSkills()" in monster_all
+      and "FireZones?.ClearAll()" in mfield_cs)
+check("新怪·--new-monsters-smoke 专项冒烟：六机制逐项断言（狰/钦原/孟极/足訾/诸犍/毕方+灼烧）",
+      'SmokeFlags.Has("--new-monsters-smoke")' in mfield_cs
+      and all(x in mfield_cs for x in ("zheng_charge_then_dash", "qinyuan_poison",
+                                       "mengji_lurk_then_pounce", "ziyu_horn_buff",
+                                       "zhujian_knockback", "bifang_fire_zone", "fire_zone_burn"))
+      and "NEWMON_SMOKE_JSON_BEGIN" in mfield_cs)
 
 
 ok_all = all(c["ok"] for c in checks)

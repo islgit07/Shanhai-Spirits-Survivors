@@ -22,8 +22,15 @@ public partial class MonsterField : Node2D
     public const int ArmorKind = 1;
     public const int RangedKind = 2;
     public const int SlowKind = 3;
+    public const int ZhengKind = 4;      // 狰 · 蓄力突进
+    public const int QinyuanKind = 5;    // 钦原 · 接触中毒
+    public const int BifangKind = 6;     // 毕方 · 死亡留火区
+    public const int MengjiKind = 7;     // 孟极 · 潜伏伏击
+    public const int ZiyuKind = 8;       // 足訾 · 号角增益友军
+    public const int ZhujianKind = 9;    // 诸犍 · 周期吼退
     private static readonly int[] KindPattern =
-        { ShamblerKind, ArmorKind, ShamblerKind, RangedKind, SlowKind, ArmorKind, RangedKind };
+        { ShamblerKind, ArmorKind, ShamblerKind, RangedKind, SlowKind, ArmorKind, RangedKind,
+          ZhengKind, QinyuanKind, BifangKind, MengjiKind, ZiyuKind, ZhujianKind };
 
     /// <summary>怪出现前预警叉闪多久（秒）。手感类数值：检查器可调。</summary>
     [Export] public float SpawnWarnTime { get; set; } = GameDefs.MonsterSpawnWarnTime;
@@ -57,10 +64,26 @@ public partial class MonsterField : Node2D
     /// <summary>池预实例化总数（冒烟核对）。</summary>
     public int PoolSize => _pool.Count;
 
+    /// <summary>已解锁的 kind 数量（按 FirstWave 累计，越后波种类越全）。冒烟/刷怪共用。</summary>
+    public static int AvailableKinds(int wave)
+    {
+        int n = 1;
+        if (wave >= GameDefs.ArmorFirstWave) n = 2;
+        if (wave >= GameDefs.RangedFirstWave) n = 3;
+        if (wave >= GameDefs.SlowFirstWave) n = 4;
+        if (wave >= GameDefs.ZhengFirstWave) n = 5;
+        if (wave >= GameDefs.QinyuanFirstWave) n = 6;
+        if (wave >= GameDefs.BifangFirstWave) n = 7;
+        if (wave >= GameDefs.MengjiFirstWave) n = 8;
+        if (wave >= GameDefs.ZiyuFirstWave) n = 9;
+        if (wave >= GameDefs.ZhujianFirstWave) n = 10;
+        return n;
+    }
+
     public static int KindForWave(int wave, int index)
     {
         if (wave < GameDefs.ArmorFirstWave) return ShamblerKind;
-        int available = wave >= GameDefs.SlowFirstWave ? 4 : wave >= GameDefs.RangedFirstWave ? 3 : 2;
+        int available = AvailableKinds(wave);
         int kind = KindPattern[(index + wave - GameDefs.ArmorFirstWave) % KindPattern.Length];
         return kind < available ? kind : ShamblerKind;
     }
@@ -107,9 +130,16 @@ public partial class MonsterField : Node2D
             AddChild(marker);
             _markers.Add(marker);
         }
+        // v0.0014：毕方火区池（MonsterField 的内部细节，不挂 Main.tscn）
+        FireZones = new FireZoneField { Name = "FireZoneField" };
+        AddChild(FireZones);
         SetPhysicsProcess(true);
         if (SmokeFlags.Has("--monster-smoke")) CallDeferred(new StringName(nameof(RunSmoke)));
+        if (SmokeFlags.Has("--new-monsters-smoke")) CallDeferred(new StringName(nameof(RunNewMonstersSmoke)));
     }
+
+    /// <summary>毕方火区池（冒烟/死亡链路读取）。</summary>
+    public FireZoneField FireZones { get; private set; } = null!;
 
     public override void _PhysicsProcess(double delta)
     {
@@ -262,6 +292,7 @@ public partial class MonsterField : Node2D
     {
         CancelPending();
         for (int i = _active.Count - 1; i >= 0; i--) Release(_active[i]);
+        FireZones?.ClearAll();
     }
 
     /// <summary>
@@ -270,6 +301,8 @@ public partial class MonsterField : Node2D
     /// </summary>
     private void OnMonsterDied(Monster monster)
     {
+        // v0.0014：毕方死亡时在原地留火区（先记位置，BeginDeath 不改位置）
+        if (monster.Kind == BifangKind) FireZones?.IgniteAt(monster.GlobalPosition);
         _active.Remove(monster);
         _souls?.SpawnAt(monster.GlobalPosition);
         monster.BeginDeath();
@@ -279,6 +312,144 @@ public partial class MonsterField : Node2D
             if (IsInstanceValid(monster) && IsInstanceValid(this)) Release(monster);
         };
         EmitSignal(SignalName.MonsterKilled, monster.GlobalPosition);   // RUN-LEVEL：杀怪才算（消散不发）
+    }
+
+    // ---------------------------------------------------------------- v0.0014 六种新怪冒烟
+    private async void RunNewMonstersSmoke()
+    {
+        var tree = GetTree();
+        try
+        {
+            await RunNewMonstersSmokeSteps(tree);
+        }
+        catch (Exception e)
+        {
+            GD.PushError($"[NEWMON] smoke aborted: {e.Message}");
+            tree.Quit(1);
+        }
+    }
+
+    private async Task RunNewMonstersSmokeSteps(SceneTree tree)
+    {
+        GameRoot? root = GameRoot.Instance;
+        if (_player == null || root == null)
+        {
+            GD.PushError("[NEWMON] new-monsters-smoke 缺少主角 / GameRoot");
+            tree.Quit(1);
+            return;
+        }
+        root.SpiritGroup.SetMeleeEnabled(false);      // 关随从攻击：怪不会中途被补刀
+        root.DismissLevelOffersForSmoke = true;       // 不弹升级三选一
+        _player.SetHpForSmoke(GameDefs.MasterMaxHp);
+        Vector2 home = GameDefs.PlayerSpawnPos;
+        var assertions = new Dictionary<string, bool>();
+
+        // 1) 狰：在 3 格外 spawn → 应出现 Charge 蓄力，再进入 Dash 冲刺
+        ReleaseAll();
+        _player.GlobalPosition = home; _player.ResetMotion();
+        Monster? zheng = SpawnAt(home + new Vector2(3f, 0f), ZhengKind);
+        bool zhengCharge = false, zhengDash = false;
+        if (zheng != null)
+        {
+            for (int i = 0; i < 120; i++)
+            {
+                await SmokeFlags.WaitPhysicsFrames(this, 1);
+                string phase = zheng.PhaseForSmoke;
+                if (phase == "Charge") zhengCharge = true;
+                if (phase == "Dash") { zhengDash = true; break; }
+            }
+        }
+        assertions["zheng_charge_then_dash"] = zhengCharge && zhengDash;
+
+        // 2) 钦原：贴身生成 → 接触施毒
+        ReleaseAll();
+        _player.GlobalPosition = home; _player.ResetMotion();
+        Monster? qin = SpawnAt(home + new Vector2(0.3f, 0f), QinyuanKind);
+        bool poisoned = false;
+        if (qin != null)
+        {
+            for (int i = 0; i < 120 && !poisoned; i++)
+            {
+                await SmokeFlags.WaitPhysicsFrames(this, 1);
+                poisoned = _player.IsPoisonedForSmoke;
+            }
+        }
+        assertions["qinyuan_poison"] = poisoned;
+
+        // 3) 孟极：4 格外生成应静止潜伏（Phase=Lurk）；玩家走到旁边 → 扑出（Pounce）
+        ReleaseAll();
+        _player.GlobalPosition = home; _player.ResetMotion();
+        Monster? meng = SpawnAt(home + new Vector2(4f, 0f), MengjiKind);
+        await SmokeFlags.WaitPhysicsFrames(this, 1);   // 等第一帧 TrySpecial 把 None → Lurk
+        bool lurkOk = meng != null && meng.PhaseForSmoke == "Lurk";
+        Vector2 before = meng != null ? meng.GlobalPosition : Vector2.Zero;
+        await SmokeFlags.WaitPhysicsFrames(this, 20);
+        bool stillOk = meng != null && meng.GlobalPosition.DistanceSquaredTo(before) < 0.05f;
+        if (meng != null) { _player.GlobalPosition = meng.GlobalPosition + new Vector2(0.6f, 0f); _player.ResetMotion(); }
+        bool pounceOk = false;
+        for (int i = 0; i < 60 && !pounceOk; i++)
+        {
+            await SmokeFlags.WaitPhysicsFrames(this, 1);
+            pounceOk = meng != null && meng.PhaseForSmoke == "Pounce";
+        }
+        assertions["mengji_lurk_then_pounce"] = lurkOk && stillOk && pounceOk;
+
+        // 4) 足訾：与一只土蝼同处半径内 → 土蝼获得号角 buff
+        ReleaseAll();
+        _player.GlobalPosition = home; _player.ResetMotion();
+        Monster? ziyu = SpawnAt(home + new Vector2(3f, 1f), ZiyuKind);
+        Monster? buffed = SpawnAt(home + new Vector2(3.4f, 1f), ShamblerKind);
+        bool hornBuff = false;
+        for (int i = 0; i < 240 && !hornBuff; i++)
+        {
+            await SmokeFlags.WaitPhysicsFrames(this, 1);
+            hornBuff = buffed != null && buffed.HasHornBuffForSmoke;
+        }
+        assertions["ziyu_horn_buff"] = ziyu != null && hornBuff;
+
+        // 5) 诸犍：贴身生成 → 周期吼退玩家（水平位移明显）
+        ReleaseAll();
+        _player.GlobalPosition = home; _player.ResetMotion();
+        Monster? zhujian = SpawnAt(home + new Vector2(0.8f, 0f), ZhujianKind);
+        float x0 = _player.GlobalPosition.X;
+        bool knocked = false;
+        for (int i = 0; i < 300 && !knocked; i++)
+        {
+            await SmokeFlags.WaitPhysicsFrames(this, 1);
+            knocked = Mathf.Abs(_player.GlobalPosition.X - x0) > 0.4f;
+        }
+        assertions["zhujian_knockback"] = zhujian != null && knocked;
+
+        // 6) 毕方：击杀 → 火区点燃；Master.BurnTick 直接验证灼烧扣血
+        ReleaseAll();
+        _player.GlobalPosition = home; _player.ResetMotion();
+        Monster? bifang = SpawnAt(home + new Vector2(2f, 0f), BifangKind);
+        int zonesBefore = FireZones.ActiveCount;
+        if (bifang != null) KillForSmoke(bifang);
+        int zonesAfter = FireZones.ActiveCount;
+        int hpBefore = _player.Hp;
+        _player.SetHpForSmoke(GameDefs.MasterMaxHp);
+        int hpBurn0 = _player.Hp;
+        _player.BurnTick(GameDefs.FireZoneDamage);
+        assertions["bifang_fire_zone"] = zonesAfter == zonesBefore + 1;
+        assertions["fire_zone_burn"] = _player.Hp == hpBurn0 - GameDefs.FireZoneDamage;
+
+        bool ok = assertions.Values.All(v => v);
+        ReleaseAll();
+        root.SpiritGroup.SetMeleeEnabled(true);
+        var report = new Dictionary<string, object>
+        {
+            ["project"] = "山海幻灵",
+            ["version"] = ProjectSettings.GetSetting("application/config/version", "dev").AsString(),
+            ["scene"] = "MonsterField.NewMonsters",
+            ["result"] = ok ? "PASS" : "FAIL",
+            ["assertions"] = assertions,
+        };
+        GD.Print("NEWMON_SMOKE_JSON_BEGIN");
+        GD.Print(JsonSerializer.Serialize(report, SmokeFlags.IndentedJson));
+        GD.Print("NEWMON_SMOKE_JSON_END");
+        GD.Print($"[NEWMON] smoke result={(ok ? "PASS" : "FAIL")}");
+        tree.Quit(ok ? 0 : 1);
     }
 
     // ---------------------------------------------------------------- 无头冒烟
