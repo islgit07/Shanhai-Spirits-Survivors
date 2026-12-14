@@ -1,6 +1,6 @@
 {
   "project": "山海幻灵",
-  "version": "0.0015",
+  "version": "0.0016",
   "result": "PASS",
   "checks": [
     {
@@ -64,7 +64,7 @@
       "detail": ""
     },
     {
-      "name": "config/version = 0.0015",
+      "name": "config/version = 0.0016",
       "ok": true,
       "detail": ""
     },
@@ -74,7 +74,7 @@
       "detail": ""
     },
     {
-      "name": "overview 现行版本与脚本一致（现行 0.0015）",
+      "name": "overview 现行版本与脚本一致（现行 0.0016）",
       "ok": true,
       "detail": ""
     },
@@ -1014,7 +1014,7 @@
       "detail": ""
     },
     {
-      "name": "刷怪递增：首波50只，每波+50，逐波提速，预警与在场合计最多96只",
+      "name": "战斗平衡：第1波15只、平方递增到第20波372只；怪血逐波增加；玩家8血、随从伤害2；5秒波间休整",
       "ok": true,
       "detail": ""
     },

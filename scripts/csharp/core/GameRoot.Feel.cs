@@ -360,7 +360,7 @@ public partial class GameRoot
 			["result"] = ok ? "PASS" : "FAIL",
 			["spawn_warn_time"] = GameDefs.MonsterSpawnWarnTime,
 			["blink_alpha_range"] = $"{lo:F2}~{hi:F2}",
-			["monsters_per_wave"] = $"k × {GameDefs.MonstersPerStep}",
+			["monsters_per_wave"] = $"{GameDefs.InitialMonstersPerWave} + 3k + 3k² ÷ 4",
 			["monster_pool"] = GameDefs.MonsterPoolSize,
 			["monster_max_active"] = GameDefs.MonsterMaxActive,
 			["assertions"] = assertions,

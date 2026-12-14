@@ -9,7 +9,7 @@ namespace ShanhaiSpiritsSurvivors;
 
 /// <summary>
 /// @trace NIGHT-001 昼夜波次状态机（v0.0008）。
-/// 节奏循环（用户设计）：白天安静 → 玩家在篝火旁按 E 点燃（Ignite）→ 黑夜：第 k 波刷 50k 只怪
+/// 节奏循环（用户设计）：白天安静 → 玩家在篝火旁按 E 点燃（Ignite）→ 黑夜：首波 20 只，此后按波次平方递增
 /// （波内每 WaveSpawnInterval 秒一批，先闪预警叉再出现；不断加怪；受 MonsterMaxActive 节流）→ 场上清空后
 /// 进入波间长休整（WaveBreatherTime，玩家可趁机去篝火祈祷天亮）→ 下一波 → 20 波全部清完
 /// = 胜利（RunWon，不再刷怪）。
@@ -247,9 +247,11 @@ public partial class NightDirector : Node
         }
         bool wave1ClearOk = _monsters.Active.Count == 0 && _monsters.PendingCount == 0
                             && Current == Phase.Breather && Wave == 1;
-        bool waveCountOk = SpawnedInWave == WaveCount && WaveCount == 50;
+        bool waveCountOk = SpawnedInWave == WaveCount && WaveCount == GameDefs.MonstersForWave(1);
         for (int k = 2; k <= GameDefs.NightWaveTotal; k++)
-            waveCountOk &= GameDefs.MonstersForWave(k) == 50 * k && GameDefs.WaveSpawnInterval(k) < GameDefs.WaveSpawnInterval(k - 1);
+            waveCountOk &= GameDefs.MonstersForWave(k) == 12 + k * 3 + (3 * k * k) / 4
+                           && GameDefs.MonstersForWave(k) > GameDefs.MonstersForWave(k - 1)
+                           && GameDefs.WaveSpawnInterval(k) < GameDefs.WaveSpawnInterval(k - 1);
         int wait2 = 0;
         while (Wave < 2 && wait2 < 750) { await SmokeFlags.WaitPhysicsFrames(this, 1); wait2++; }
         bool wave2Ok = Wave == 2 && Current == Phase.Spawning;
@@ -289,7 +291,7 @@ public partial class NightDirector : Node
 
         // 9) 胜利：把波数快进到第 20 波并清场（整夜 20 波真打太久）→ RunWon，不再刷怪，
         //    篝火熄灭、不弹三选一；GameRoot 置 PlayerWon 后定格回开始页。
-        //    最终波用加速间隔，仍完整刷满 1000 只。
+        //    最终波用加速间隔模拟清场。
         SetWaveForSmoke(GameDefs.NightWaveTotal);
         _spawnIntervalForSmoke = 0.1f;
         int winWait = 0;

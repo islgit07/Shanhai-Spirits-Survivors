@@ -139,11 +139,11 @@ public partial class GameRoot
 					&& !_companionOffer.IsOpen && !tree.Paused;
 		bool soulsSeparateOk = SaveGame.Data.Souls == soulsBefore;
 
-		// 3) 第 5 只：升到 2 级，经验归零，下一级要 8；立刻弹三选一并暂停
-		Kill(1);
+		// 3) 击杀到达首个阈值：升到 2 级，经验归零；立刻弹三选一并暂停
+		Kill(GameDefs.LevelXpBase - (GameDefs.LevelXpBase - 1));
 		bool upOk = _level.Level == 2 && _level.Xp == 0 && _level.XpToNext == GameDefs.LevelXpBase + GameDefs.LevelXpStep
 					&& _companionOffer.IsOpen && tree.Paused && LevelUpsTotal == 1 && PendingLevelOffers == 0;
-		bool hudOk = _levelLabel.Text == "等级 2   经验 0/8";
+		bool hudOk = _levelLabel.Text == $"等级 2   经验 0/{_level.XpToNext}";
 		offer.Cancel();
 		bool closedOk = !_companionOffer.IsOpen && !tree.Paused;
 

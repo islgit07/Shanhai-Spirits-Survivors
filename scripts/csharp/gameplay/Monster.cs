@@ -134,7 +134,8 @@ public partial class Monster : CharacterBody2D, IZoneTarget
 		_wind = Vector2.Zero;
 		ResetSkills();
 		Velocity = Vector2.Zero;
-		Hp = GameDefs.MonsterHp;
+		int wave = GameRoot.Instance?.Night.Wave ?? 1;
+		Hp = GameDefs.MonsterHpForWave(wave);
 		Dead = false;
 		_fxTween?.Kill();
 		_fxTween = null;

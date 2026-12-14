@@ -138,18 +138,19 @@ public static class GameDefs
     // （无敌帧由 Master 消化）。怪与怪、怪与随从互不碰撞，为以后大量刷怪留余量。
     public static readonly Vector2 MonsterSize = new(0.6f, 0.9f);  // 视觉占位尺寸（按高度等比缩放贴图）
     public const float MonsterBodyRadius = 0.30f;      // 怪脚底碰撞圆半径（格）——只是默认值；实际以 monster_shambler.tscn 里的圆为准（编辑器可调），Monster.BodyRadius
-    public const int MasterMaxHp = 5;              // 玩家血量（接触一次扣 1，归零死亡回开始页）
-    public const float MasterInvulnTime = 1.0f;    // 受击无敌窗口（秒）：窗口内不再扣血
+    public const int MasterMaxHp = 8;              // 玩家血量（接触一次扣 1，归零死亡回开始页）
+    public const float MasterInvulnTime = 1.25f;    // 受击无敌窗口（秒）：窗口内不再扣血
     public const int MonsterContactDamage = 1;     // 接触伤害（每次有效接触扣的血量）
     public const float MonsterMoveSpeed = 2.2f;    // 追击顶速（玩家 8.0：明确追不上；用户实测 3.0 偏高，降为 2.2）
     public const float MonsterStuckTime = 0.3f;    // 想走却走不动多久后开始绕行
     public const float MonsterSteerTime = 0.8f;     // 每次绕行持续多久（期间不再触发）
     public const float MonsterSpawnMinDist = 4.0f; // 刷怪圆环：与玩家的最小距离（格）
     public const float MonsterSpawnMaxDist = 8.0f; // 刷怪圆环：与玩家的最大距离（格）
-    public const int MonsterPoolSize = 128;        // 预留死亡淡出与回池周转空间
-    public const int MonsterMaxActive = 96;        // 活跃与预警中的怪合计上限
+    public const int MonsterPoolSize = 160;        // 预留死亡淡出与回池周转空间
+    public const int MonsterMaxActive = 128;        // 活跃与预警中的怪合计上限
     public const float DeathRestartDelay = 1.0f;   // 玩家死亡后多久出现「确认 · 返回主页」按钮（秒）——先看清 YOU DIED，且防止连按跳过
-    public const int MonsterHp = 3;                // 怪物血量（随从近战每次 1 伤，3 次击杀）
+    public const int MonsterHp = 2;                // 基础怪血量；后续波次按 MonsterHpForWave 增长
+    public static int MonsterHpForWave(int wave) => MonsterHp + Mathf.Max(0, (wave - 3) / 4);
     public const int ArmorFirstWave = 2;
     public const int RangedFirstWave = 3;
     public const int SlowFirstWave = 4;
@@ -203,7 +204,7 @@ public static class GameDefs
     public static readonly Color RoarTint = new(0.95f, 0.55f, 0.85f);  // 吼叫色（粉）
 
     public const float MonsterDeathFadeTime = 0.25f;  // 死亡淡出时长（秒），淡出后回池
-    public const int SpiritAttackDamage = 1;       // 随从近战单次伤害（用户指定近战；技能系统由用户后续设计）
+    public const int SpiritAttackDamage = 2;       // 随从近战单次伤害（用户指定近战；技能系统由用户后续设计）
     public const float SpiritAttackRange = 1.0f;   // 近战攻击范围（格，随从中心到怪中心）
     public const float SpiritAttackCooldown = 1.0f;// 单只随从的攻击间隔（秒）
     public const float SpiritEngageRange = 4.0f;       // 迎击范围：怪在此距离内随从主动贴近（超出则跟队）
@@ -213,13 +214,15 @@ public static class GameDefs
     public static readonly Vector2 SoulPickupSize = new(0.5f, 0.5f);  // 拾取物贴图等比缩放到的世界尺寸（coin.png 原图很大，必须归一化）
 
     // ---------------------------------------------------------------- 昼夜波次（NIGHT v0.0008）
-    // 节奏循环：白天安静 → 玩家在篝火旁按 E 点燃 → 黑夜 20 波怪一波一波来袭（第 k 波 50k 只，
+    // 节奏循环：白天安静 → 玩家在篝火旁按 E 点燃 → 黑夜 20 波怪一波一波来袭（首波12只，后期平方递增，
     // 不断加怪，波间长休整）→ 玩家随时可在篝火旁长按 E 祈祷（需持续不受伤）→ 天亮：
     // 全场怪消散成魂魄 + 随从三选一弹窗（升级）→ 再按 E 点燃 = 下一夜，波次进度不清零
     // （v0.0009：跨夜接着打；第 20 波清完 = 这一局胜利）。
-    public const int NightWaveTotal = 20;             // 一局总波数（第 k 波刷 50k 只，不断加怪；跨夜不清零，20 波清完 = 胜利）
-    public const int MonstersPerStep = 50;
-    public static int MonstersForWave(int wave) => wave * MonstersPerStep;
+    public const int NightWaveTotal = 20;             // 一局总波数（首波12只，数量平方增长；20波清完=胜利）
+    public const int InitialMonstersPerWave = 12;
+    public const int MonstersPerWaveLinear = 3;
+    public const int MonstersPerWaveQuadraticDivisor = 4;
+    public static int MonstersForWave(int wave) => wave <= 0 ? 0 : InitialMonstersPerWave + wave * MonstersPerWaveLinear + (3 * wave * wave) / MonstersPerWaveQuadraticDivisor;
     public static int WaveBatch(int wave) => 6 + wave;
     public static float WaveSpawnInterval(int wave) => Mathf.Max(0.28f, 0.95f - 0.035f * (wave - 1));
     public const float WaveBreatherTime = 5.0f;       // 清波后留出祈祷时间
@@ -233,10 +236,10 @@ public static class GameDefs
     // ---------------------------------------------------------------- 局内等级（RUN-LEVEL，v0.0011 内）
     // 经验与魂魄是两套东西：经验 = 杀怪立刻到手（被随从打死 / 被荆棘扎死）；魂魄 = 掉在地上、走过去捡才算你的。
     // 天亮消散的怪不算杀怪：不掉经验，只掉魂魄。
-    // 20 波不重打共 10500 只，经验仍按实际击杀结算。
+    // 20 波不重打共 3015 只（12 + 3k + 3k²/4），经验仍按实际击杀结算。
     public const int LevelXpPerKill = 1;      // 每杀一只怪的经验
-    public const int LevelXpBase = 5;         // 1 → 2 级所需经验
-    public const int LevelXpStep = 3;         // 每升一级，下一级所需经验再加多少
+    public const int LevelXpBase = 25;        // 1 → 2 级所需经验
+    public const int LevelXpStep = 15;        // 每升一级，下一级所需经验再加多少
     public const int LevelMax = 30;           // 等级上限（到了就不再累积）
 
     // ---------------------------------------------------------------- 手感与反馈（FEEL-001 v0.0012）
