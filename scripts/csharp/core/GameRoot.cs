@@ -57,6 +57,15 @@ public partial class GameRoot : Node2D
 	public Campfire Campfire => _campfire;
 	private CompanionOffer _companionOffer = null!;
 	public CompanionOffer CompanionOfferNode => _companionOffer;
+	private Merchant _merchant = null!;
+	public Merchant MerchantNode => _merchant;
+	private MerchantDialogue _merchantDialogue = null!;
+	public MerchantDialogue MerchantDialogueNode => _merchantDialogue;
+	/// <summary>商人对话打开中（其它系统据此不抢输入 / 不弹提示）。</summary>
+	public bool DialogueOpen => _merchantDialogue != null && _merchantDialogue.IsOpen;
+	/// <summary>开局引导是否未看过（新手引导只在第一次开局弹出；成功走完一次后收起）。</summary>
+	public bool TutorialPending => _tutorialPending;
+	private bool _tutorialPending = true;
 	private Label _phaseLabel = null!;
 	private ProgressBar _prayerBar = null!;
 	private string _lastPhaseText = "";
@@ -94,6 +103,10 @@ public partial class GameRoot : Node2D
 		_night = GetNode<NightDirector>("NightDirector");
 		_campfire = GetNode<Campfire>("Campfire");
 		_companionOffer = GetNode<CompanionOffer>("CompanionOffer");
+		_merchant = GetNode<Merchant>("Merchant");
+		_merchantDialogue = GetNode<MerchantDialogue>("MerchantDialogue");
+		_merchant.Bind(Player!);
+		_merchantDialogue.Closed += OnMerchantDialogueClosed;
 		_soulField.Bind(Player!);   // 魂魄拾取判定需要主角引用（Area2D 只认这个 body）
 		_soulField.BindPlane(_plane);   // 魂魄落点避开荆棘（不好捡）
 		_night.Bind(Player!, _monsterField, _soulField);
@@ -117,9 +130,9 @@ public partial class GameRoot : Node2D
 		_companionOffer.Closed += OnOfferClosed;           // RUN-LEVEL：三选一关掉后接着弹排队的升级
 
 		BeginRun(SmokeMode ? SmokeFixedSeed : TimeSeed());
-		_seedLabel = UiSkin.MakeSeedBadge(this, _currentSeed);   // 开发用：常驻显示当前地图种子，便于复现
+		_seedLabel = UiSkin.MakeSoulBadge(this);   // 右上角常驻徽章显示魂魄数量（原种子位置）
 		BindHud();   // 界面节点都摆在 scenes/ui/Hud.tscn 与 DeathScreen.tscn 里（编辑器可调），这里只取引用、上样式
-		GD.Print($"[BOOT] seed_ui=on seed={_currentSeed}");
+		GD.Print($"[BOOT] soul_ui=on souls={SaveGame.Data.Souls}");
 
 		GD.Print($"[BOOT] 山海幻灵 v{ProjectSettings.GetSetting("application/config/version", "dev").AsString()} · 开始页 + 最小骨架（平面移动 + 种子障碍地图）");
 		// 随从系统第 1 块：打印已发现的本命随从目录（定义卡自动扫描，加卡零代码）。
@@ -150,6 +163,13 @@ public partial class GameRoot : Node2D
 
 		if (SmokeMode) BeginSmoke();
 
+		// 开局：商人就在篝火旁；新手引导（首次开局）自动打开商人对话（任何冒烟模式下不自动弹，避免打断其它冒烟）。
+		if (!SmokeMode && !IsAnySmokeMode())
+		{
+			_merchant.SetTutorialPulse(true);
+			CallDeferred(new StringName(nameof(OpenOpeningGuide)));
+		}
+
 		// 仅截图自检用：--shot 时 1.5 秒后存图并退出
 		if (SmokeFlags.Has("--shot"))
 			CallDeferred(new StringName(nameof(CaptureShot)));
@@ -157,14 +177,43 @@ public partial class GameRoot : Node2D
 		if (SmokeFlags.Has("--feel-smoke")) CallDeferred(new StringName(nameof(FeelSmoke)));
 	}
 
+	private static bool IsAnySmokeMode()
+	{
+		foreach (string flag in new[]
+		         {
+		             "--smoke", "--map-smoke", "--monster-smoke", "--night-smoke", "--level-smoke",
+		             "--feel-smoke", "--pause-smoke", "--offer-smoke", "--new-monsters-smoke",
+		             "--follow-smoke", "--merchant-smoke", "--audio-smoke", "--settings-smoke", "--library-smoke",
+		         })
+			if (SmokeFlags.Has(flag)) return true;
+		return false;
+	}
+
+	/// <summary>开局延迟一帧：首次开局的新手引导 → 自动打开商人对话（引导页）。</summary>
+	private void OpenOpeningGuide()
+	{
+		if (!IsInstanceValid(this) || !_tutorialPending) return;
+		if (_night.Current != NightDirector.Phase.Day) return;
+		_merchantDialogue.Open(true);
+	}
+
 	/// <summary>仅截图自检用：--shot 时存图并退出（实现与 SmokeFlags.Capture 共用）。</summary>
 	private void CaptureShot() => SmokeFlags.Capture(this, "user://game_shot.png", "BOOT");
 
 	private static int TimeSeed() => (int)Time.GetUnixTimeFromSystem() & 0x7FFFFFFF;
 
-	/// <summary>种子徽章当前文本（节点可能尚未创建，做显式空值保护）。</summary>
+	/// <summary>右上角魂魄徽章当前文本（节点可能尚未创建，做显式空值保护）。</summary>
 	private string SeedUiText() => _seedLabel != null && IsInstanceValid(_seedLabel)
 		? _seedLabel.Text : string.Empty;
+
+	private int _shownSouls = -1;
+	private void RefreshSoulBadge()
+	{
+		int souls = SaveGame.Data.Souls;
+		if (souls == _shownSouls || _seedLabel == null || !IsInstanceValid(_seedLabel)) return;
+		_shownSouls = souls;
+		_seedLabel.Text = UiSkin.SoulText(souls);
+	}
 
 	/// <summary>三选一领到新随从 / 合成后调用：同步场上实体（加人、换资质、重排槽位）。</summary>
 	public void RefreshCompanions() => _spiritGroup?.Refresh();
@@ -219,7 +268,27 @@ public partial class GameRoot : Node2D
 		_camera.GlobalPosition = _camera.GlobalPosition.Lerp(target,
 			Mathf.Clamp((float)delta * GameDefs.CameraSmooth, 0.0f, 1.0f));
 		UpdateNightHud();   // NIGHT-001：昼夜状态 / 祈祷进度
+		RefreshSoulBadge(); // 右上角魂魄数量随拾取 / 购买实时刷新
+		UpdateMerchant();   // SHOP-001：靠近商人的提示与交互
 		UpdateHurtShake((float)delta);   // FEEL-001：受击震屏
+	}
+
+	/// <summary>商人：白天且玩家在交互范围、篝火没抢提示时显示「E/A 对话」；按下 interact 打开对话。</summary>
+	private void UpdateMerchant()
+	{
+		if (_merchant == null || _merchantDialogue == null || Player == null) return;
+		bool show = _merchant.PlayerInRange && !DialogueOpen && !Player.Dead
+		            && _night.Current == NightDirector.Phase.Day
+		            && Player.GlobalPosition.DistanceTo(_merchant.GlobalPosition)
+		               < Player.GlobalPosition.DistanceTo(GameDefs.CampfirePos);
+		if (show) _merchant.ShowPrompt();
+		else _merchant.HidePromptIfOwned();
+		if (!show || DialogueOpen) return;
+		if (Input.IsActionJustPressed(new StringName("interact")))
+		{
+			GD.Print("[SHOP] 玩家与商人对话");
+			_merchantDialogue.Open(false);
+		}
 	}
 
 	/// <summary>FEEL-001：把原始输入交给设备识别（手柄 / 键鼠），提示文字据此切换 E / A。</summary>
@@ -286,19 +355,56 @@ public partial class GameRoot : Node2D
 	private void OnIgniteRequested()
 	{
 		if (_night.Current != NightDirector.Phase.Day) return;
+		if (DialogueOpen) return;   // 对话中不点燃（对话已暂停游戏）
+		// 玩家离商人更近时：这次交互是「对话」，不点燃（篝火与商人的感应区重叠时的裁决）。
+		if (_merchant.PlayerInRange && Player != null
+		    && Player.GlobalPosition.DistanceTo(_merchant.GlobalPosition)
+		       < Player.GlobalPosition.DistanceTo(GameDefs.CampfirePos))
+		{
+			_merchantDialogue.Open(false);
+			return;
+		}
 		_night.Ignite();
 		_campfire.SetLit(true);
 		SetWorldNight(true);
+		_merchant.FleeAway();   // 天黑商人立刻跑出视野
 	}
 
-	/// <summary>祈祷完成：天亮（怪消散成魂魄）+ 三选一随从弹窗（升级，自带暂停）+ 篝火熄灭。</summary>
+	/// <summary>祈祷完成：天亮（怪消散成魂魄）；商人回到摊位；不再自动弹三选一，改到商人对话里领取本命灵兽。</summary>
 	private void OnDawnPrayerCompleted()
 	{
 		if (_night.Current == NightDirector.Phase.Day) return;
 		_night.Dawn();
 		_campfire.SetLit(false);
 		SetWorldNight(false);
-		_companionOffer.Open();   // 天亮升级：选新随从加入 / 同名合成资质+1
+		_merchant.ArriveHome();
+	}
+
+	/// <summary>商人对话关闭后：若玩家还没领过本命灵兽（开局本命未选过），保持现状即可；解锁引导状态。</summary>
+	private void OnMerchantDialogueClosed()
+	{
+		_tutorialPending = false;
+		_merchant.SetTutorialPulse(false);
+	}
+
+	/// <summary>从商人对话里领取本命灵兽：复用三选一选本命（选定后即本命随从，决定玩家升级方向）。</summary>
+	public void OpenFateOffer()
+	{
+		if (_companionOffer.IsOpen) return;
+		_companionOffer.Open();
+	}
+
+	/// <summary>开局 / 天亮后核对：是否在商人旁自动弹对话（烟雾外只在首次开局的新手引导与天亮时触发）。</summary>
+	public void OnDayStarted(bool dawnReturn)
+	{
+		if (_night.Current != NightDirector.Phase.Day) return;
+		if (dawnReturn) _merchant.ArriveHome();
+		else _merchant.ResetToDay();
+		if (_tutorialPending && !DialogueOpen)
+		{
+			GD.Print("[SHOP] 开局新手引导 → 打开商人对话");
+			_merchantDialogue.Open(true);
+		}
 	}
 
 	/// <summary>

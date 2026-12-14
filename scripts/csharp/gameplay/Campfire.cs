@@ -87,7 +87,8 @@ public partial class Campfire : Node2D
     private void UpdatePrompt(bool playerNear)
     {
         if (PromptRoot == null) return;
-        bool show = playerNear && _player != null && IsInstanceValid(_player) && !_player.Dead;
+        bool show = playerNear && _player != null && IsInstanceValid(_player) && !_player.Dead
+                    && !MerchantTakesPrompt();
         PromptRoot.Visible = show;
         if (!show)
         {
@@ -98,7 +99,7 @@ public partial class Campfire : Node2D
         Vector2 anchor = GetViewport().GetCanvasTransform() * (GlobalPosition + PromptOffset);
         PromptRoot.Position = new Vector2(anchor.X - size.X * 0.5f, anchor.Y - size.Y);
         string key = InputDevice.InteractPrompt;
-        string hint = _lit ? "长按 · 祈祷天亮" : "点燃 · 开战";
+        string hint = _lit ? Localization.T("campfire_pray_hint") : Localization.T("campfire_ignite_hint");
         if (key != _promptKey.Text) _promptKey.Text = key;
         if (hint != _lastPromptText)
         {
@@ -182,4 +183,14 @@ public partial class Campfire : Node2D
     }
 
     private void OnPlayerHealthChanged(int hp) => _holdTime = 0f;   // 受伤重置祈祷进度（设计核心）
+
+    /// <summary>商人离玩家更近时（且在场、没被对话占用），提示让给商人；否则篝火自己显示。</summary>
+    private bool MerchantTakesPrompt()
+    {
+        GameRoot? root = GameRoot.Instance;
+        if (root == null || root.DialogueOpen || root.MerchantNode == null || _player == null) return false;
+        if (!root.MerchantNode.PlayerInRange) return false;
+        return _player.GlobalPosition.DistanceTo(root.MerchantNode.GlobalPosition)
+               < _player.GlobalPosition.DistanceTo(GlobalPosition);
+    }
 }

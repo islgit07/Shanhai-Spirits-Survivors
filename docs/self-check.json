@@ -1,6 +1,6 @@
 {
   "project": "山海幻灵",
-  "version": "0.0018",
+  "version": "0.0019",
   "result": "PASS",
   "checks": [
     {
@@ -64,7 +64,7 @@
       "detail": ""
     },
     {
-      "name": "config/version = 0.0018",
+      "name": "config/version = 0.0019",
       "ok": true,
       "detail": ""
     },
@@ -74,7 +74,7 @@
       "detail": ""
     },
     {
-      "name": "overview 现行版本与脚本一致（现行 0.0018）",
+      "name": "overview 现行版本与脚本一致（现行 0.0019）",
       "ok": true,
       "detail": ""
     },
@@ -134,9 +134,9 @@
       "detail": ""
     },
     {
-      "name": "C# 脚本数量 = 54",
+      "name": "C# 脚本数量 = 57",
       "ok": true,
-      "detail": "54 个"
+      "detail": "57 个"
     },
     {
       "name": "零 GDScript",
@@ -1220,6 +1220,31 @@
     },
     {
       "name": "UI 入口·开始页设置/图鉴按钮接线（不再打日志占位），设置场景路径存在",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "商人·白天在场 / 天黑跑走 / 天亮回来 + 同款 E/A 提示 + 交互打开对话（Main 挂载）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "商人·每日 4 件货（按日期固定种子、跨天轮换）+ 每件当日限购",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "商人·对话界面 + 每日商城（魂魄购买 / 新手引导 / 本命只有一只不售卖）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "商人·本命只有一个（开局选定、决定玩家升级方向）；商城只卖普通灵兽",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "HUD·右上角徽章由种子改为魂魄数量显示（随魂魄变化刷新）",
       "ok": true,
       "detail": ""
     }

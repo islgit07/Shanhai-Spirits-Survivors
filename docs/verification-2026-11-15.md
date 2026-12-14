@@ -1903,3 +1903,11 @@ GameRoot 仍是枢纽（HUD / 死亡 / 相机结算都在它的分片里）；Co
 - 菜单页 `Setting`（overlay 与独立模式）、`Library`、`UpgradeScreen`、`SpiritSelect` 增加 `ui_cancel` 返回；`StartPage` 增加 `ui_cancel` 退出游戏。
 - 冒烟：`--pause-smoke` 新增 `pad_b_toggle`；`--settings-smoke` overlay 的 `ui_cancel` 返回（`overlayCancelOk`）纳入 `pause_overlay_mode`。
 - 构建 0 警告 0 错误；自检 244/244；smoke / pause / settings / library / upgrade 冒烟 PASS。
+
+## 2026-12-14 · v0.0019 商人 NPC / 每日商城 / 新手引导
+
+- 新增 `Merchant`（`scenes/gameplay/merchant.tscn`）：白天在篝火旁（开局就在场）；靠近显示与篝火同款的 E/手柄 A 提示（与篝火按距离互斥）；天黑（点燃）立刻沿远离玩家方向跑出视野并隐藏，天亮回摊；不参与碰撞。
+- 新增 `MerchantDialogue`（`scenes/ui/MerchantDialogue.tscn`）：对话页（今日货物 / 关于灵兽 / 新手引导 / 离开）+ 每日商城 4 件（`MerchantCatalog.ForDate(日期)` 固定种子、跨天轮换、当天限购 1 次、魂魄购买、可买回血/局外成长/普通灵兽）。首次开局自动打开新手引导页；天亮不再自动弹选宠三选一。
+- 本命灵兽只有一只（开局 `SpiritSelect` 选定，决定玩家升级树）；商城只卖普通灵兽（进 `RunRoster`，不是本命）。
+- 右上角开发用种子徽章改为魂魄数量显示（`UiSkin.MakeSoulBadge`，随魂魄变化刷新）。
+- 新增 `--merchant-smoke` 专项冒烟（在场/提示 E·A/对话/4 件货/购买扣魂/限购/天黑跑走/天亮回来 10 项 PASS）；night-smoke 天亮断言改为不再自动弹选宠且商人回摊；全量自检 249/249；smoke / map / monster / night / level / feel / pause / offer / new-monsters / follow / audio / settings / library / upgrade 冒烟 PASS。

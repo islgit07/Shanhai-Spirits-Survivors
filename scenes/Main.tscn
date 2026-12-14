@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3 uid="uid://ba5pdnagvi2ii"]
+[gd_scene load_steps=16 format=3 uid="uid://ba5pdnagvi2ii"]
 
 [ext_resource type="Script" uid="uid://c6s8nd67dec2r" path="res://scripts/csharp/core/GameRoot.cs" id="1_root"]
 [ext_resource type="Script" path="res://scripts/csharp/gameplay/PlaneField.cs" id="2_plane"]
@@ -13,6 +13,8 @@
 [ext_resource type="PackedScene" path="res://scenes/gameplay/campfire.tscn" id="12_campfire"]
 [ext_resource type="PackedScene" path="res://scenes/ui/Hud.tscn" id="13_hud"]
 [ext_resource type="PackedScene" path="res://scenes/ui/DeathScreen.tscn" id="14_death"]
+[ext_resource type="PackedScene" path="res://scenes/gameplay/merchant.tscn" id="15_merchant"]
+[ext_resource type="PackedScene" path="res://scenes/ui/MerchantDialogue.tscn" id="16_merchant_dialogue"]
 
 [node name="WorldRoot" type="Node2D" unique_id=2033327425]
 y_sort_enabled = true
@@ -54,3 +56,10 @@ PromptRoot = NodePath("../Hud/Root/PromptRoot")
 [node name="CompanionHud" parent="." instance=ExtResource("6_roster_hud")]
 
 [node name="CompanionOffer" parent="." instance=ExtResource("7_roster_offer")]
+
+[node name="Merchant" parent="." instance=ExtResource("15_merchant")]
+y_sort_enabled = true
+position = Vector2(2.4, 0.6)
+PromptRoot = NodePath("../Hud/Root/PromptRoot")
+
+[node name="MerchantDialogue" parent="." instance=ExtResource("16_merchant_dialogue")]

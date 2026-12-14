@@ -194,6 +194,39 @@ public static class UiSkin
 
     public static void RefreshSeed(Label label, int seed) => label.Text = SeedText(seed);
 
+    /// <summary>右上角常驻徽章（原种子位置）改显示当前魂魄数量，捡到 / 买到魂魄即时刷新。</summary>
+    public static Label MakeSoulBadge(Node parent, Vector2? topLeft = null)
+    {
+        var layer = new CanvasLayer { Name = "SoulBadgeUi" };
+        parent.AddChild(layer);
+
+        const float W = 200f, H = 32f, M = 14f, T = 14f;
+        var bg = MakePanel(new Rect2(Vector2.Zero, new Vector2(W, H)), InkAlpha(0.82f));
+        bg.Name = "SoulBack";
+        var label = MakeLabel(SoulText(SaveGame.Data.Souls), 15, Gold);
+        label.Name = "SoulLabel";
+        label.MouseFilter = Control.MouseFilterEnum.Ignore;
+
+        if (topLeft.HasValue)
+        {
+            bg.Position = topLeft.Value;
+            label.Position = topLeft.Value + new Vector2(9f, 5f);
+            label.Size = new Vector2(W - 18f, H - 10f);
+        }
+        else
+        {
+            AnchorTopRight(bg, W, H, T, M);
+            AnchorTopRight(label, W - 18f, H - 10f, T + 5f, M + 9f);
+        }
+        layer.AddChild(bg);
+        layer.AddChild(label);
+        return label;
+    }
+
+    public static string SoulText(int souls) => Localization.T("souls", souls);
+
+    public static void RefreshSoulBadge(Label label) => label.Text = SoulText(SaveGame.Data.Souls);
+
     private static void AnchorTopRight(Control c, float w, float h, float top, float rightMargin)
     {
         c.AnchorLeft = 1f;

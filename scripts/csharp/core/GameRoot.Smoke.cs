@@ -172,7 +172,7 @@ public partial class GameRoot
             // 世界边界：从离边 1 格处向右走 0.8s，X 不超过「世界半宽 - 身体半径」
             ["world_clamp_ok"] = _clampEndX > GameDefs.WorldHalfSize - 1.0f
                                  && _clampEndX <= GameDefs.WorldHalfSize - GameDefs.MasterBodyRadius + 0.01f,
-            ["seed_ui_ok"] = SeedUiText() == UiSkin.SeedText(_currentSeed),
+            ["seed_ui_ok"] = SeedUiText() == UiSkin.SoulText(SaveGame.Data.Souls),
             // 随从系统第 1 块：目录含烛龙/饕餮/穷奇三张定义卡，Id 唯一且有序、身份字段非空
             ["spirits_catalog_ok"] = _spirits.Count >= 3
                                      && SpiritCatalog.Find("zhulong") != null

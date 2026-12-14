@@ -1,0 +1,43 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/csharp/gameplay/Merchant.cs" id="1_merchant"]
+[ext_resource type="Texture2D" path="res://assets/art/block_white.png" id="2_white"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_missing"]
+radius = 0.4
+
+[node name="Merchant" type="Node2D"]
+script = ExtResource("1_merchant")
+
+[node name="Visual" type="Node2D" parent="."]
+
+[node name="Body" type="Sprite2D" parent="Visual"]
+modulate = Color(0.22, 0.42, 0.66, 1)
+scale = Vector2(0.34, 0.44)
+texture = ExtResource("2_white")
+
+[node name="Head" type="Sprite2D" parent="Visual"]
+position = Vector2(0, -0.62)
+modulate = Color(0.95, 0.78, 0.58, 1)
+scale = Vector2(0.16, 0.16)
+texture = ExtResource("2_white")
+
+[node name="Pack" type="Sprite2D" parent="Visual"]
+position = Vector2(-0.34, -0.08)
+modulate = Color(0.62, 0.38, 0.2, 1)
+scale = Vector2(0.16, 0.3)
+texture = ExtResource("2_white")
+
+[node name="Hat" type="Sprite2D" parent="Visual"]
+position = Vector2(0, -0.82)
+modulate = Color(0.32, 0.2, 0.12, 1)
+scale = Vector2(0.3, 0.07)
+texture = ExtResource("2_white")
+
+[node name="NameLabel" type="Label" parent="."]
+offset_left = -90.0
+offset_top = -1.75
+offset_right = 90.0
+offset_bottom = -1.45
+text = "商人"
+horizontal_alignment = 1

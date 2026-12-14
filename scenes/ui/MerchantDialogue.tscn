@@ -1,0 +1,69 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Theme" path="res://scenes/ui/Moon.tres" id="theme_moon"]
+[ext_resource type="Script" path="res://scripts/csharp/ui/MerchantDialogue.cs" id="1_shop"]
+
+[node name="MerchantDialogue" type="CanvasLayer"]
+process_mode = 3
+layer = 16
+script = ExtResource("1_shop")
+
+[node name="DialogueRoot" type="Control" parent="."]
+layout_mode = 3
+theme = ExtResource("theme_moon")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+visible = false
+
+[node name="Dim" type="ColorRect" parent="DialogueRoot"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+color = Color(0.01, 0.025, 0.07, 0.76)
+
+[node name="Center" type="CenterContainer" parent="DialogueRoot"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="DialogueRoot/Center"]
+custom_minimum_size = Vector2(760, 0)
+layout_mode = 2
+
+[node name="VBox" type="VBoxContainer" parent="DialogueRoot/Center/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="Title" type="Label" parent="DialogueRoot/Center/Panel/VBox"]
+layout_mode = 2
+theme_type_variation = &"MoonTitle"
+theme_override_font_sizes/font_size = 32
+text = "行脚商人"
+horizontal_alignment = 1
+
+[node name="Souls" type="Label" parent="DialogueRoot/Center/Panel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "魂魄：0"
+horizontal_alignment = 1
+
+[node name="Body" type="Label" parent="DialogueRoot/Center/Panel/VBox"]
+custom_minimum_size = Vector2(700, 120)
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = ""
+autowrap_mode = 3
+
+[node name="Options" type="VBoxContainer" parent="DialogueRoot/Center/Panel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10

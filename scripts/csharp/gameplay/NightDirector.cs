@@ -289,8 +289,9 @@ public partial class NightDirector : Node
 
         // 7) 天亮断言：怪物全消散（魂魄已掉）+ 三选一弹窗自动弹出 + 篝火熄灭
         bool dawnDissolveOk = _monsters.Active.Count == 0 && (_souls?.SpawnedCount ?? -1) >= 3;
-        bool offerOk = root.CompanionOfferNode != null && root.CompanionOfferNode.IsOpen;
-        root.CompanionOfferNode?.Cancel();   // 关弹窗恢复时间流（选卡收益不在本冒烟范围）
+        // 天亮：不再自动弹三选一；商人回到摊位（本命/购买走商人对话）。
+        bool offerOk = root.CompanionOfferNode != null && !root.CompanionOfferNode.IsOpen
+                       && root.MerchantNode != null && root.MerchantNode.Present;
 
         // 8) 再点燃 = 夜 2，波次不清零：天亮前第 2 波已清完 → 从第 3 波继续
         Input.ActionPress("interact");
@@ -343,7 +344,7 @@ public partial class NightDirector : Node
             ["night"] = Night,
             ["wave"] = Wave,
             ["souls_spawned"] = _souls?.SpawnedCount ?? -1,
-            ["offer_opened"] = offerOk,
+            ["merchant_returned"] = offerOk,
             ["assertions"] = assertions,
         };
         GD.Print("NIGHT_SMOKE_JSON_BEGIN");

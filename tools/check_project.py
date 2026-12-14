@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""山海幻灵 v0.0018 工程静态自检（离线，不启动 Godot）
+"""山海幻灵 v0.0019 工程静态自检（离线，不启动 Godot）
 
 检查：工程配置 / 零 autoload / C# 工具链 / 脚本与 UID 配对 /
 保留项完整（移动手感常量、GND-001 地板硬约束、白箱、冒烟）/
@@ -14,11 +14,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
-VERSION = "0.0018"
+VERSION = "0.0019"
 # GameRoot 已按职责拆成 partial 文件（P1 重构）。断言按「清单内全部文件拼接」检查，
 # 且校验清单与磁盘一致——新增 partial 必须同步清单，否则自检直接红（防止拆分文件绕过回归网）。
 # v0.001 平面化：BlockField 的五个 partial 已随平台内核删除，SpiritFollow 的三个 partial 已并回主文件。
-EXPECTED_CS = 54
+EXPECTED_CS = 57
 
 # RUN-LEVEL：等级与经验（击杀 → 经验 → 升级弹三选一 + 血条下方 HUD）单独一分片。
 # v0.0012：手感与反馈（受击特效 / YOU DIED / --feel-smoke）单独一分片。
@@ -1005,7 +1005,7 @@ check("宝箱：随机给魂魄或回血（概率 / 回血量是导出属性，�
 check("篝火提示：在篝火旁显示按键提示，文字按最近使用的设备在 E / A 之间切换，点燃后说明变成祈祷",
       "PromptVisible" in campfire_cs and "InputDevice.InteractPrompt" in campfire_cs
       and "GameDefs.CampfirePromptOffset" in campfire_cs and "UpdatePrompt(_playerInZone)" in campfire_cs
-      and "_lit ? \"长按 · 祈祷天亮\" : \"点燃 · 开战\"" in campfire_cs)
+      and 'Localization.T("campfire_pray_hint")' in campfire_cs and 'Localization.T("campfire_ignite_hint")' in campfire_cs)
 check("手柄：设备识别没有事件、没有总线（纯静态状态，由 GameRoot._Input 喂原始输入）",
       "public static bool UsingPad" in inputdevice_cs and " event " not in inputdevice_cs
       and "Action<" not in inputdevice_cs and "delegate" not in inputdevice_cs
@@ -1215,6 +1215,39 @@ check("UI 入口·开始页设置/图鉴按钮接线（不再打日志占位）�
       and 'res://scenes/ui/Setting.tscn' in start_cs
       and 'res://scenes/ui/Library.tscn' in start_cs
       and "设置页尚未实装" not in start_cs and "图鉴页尚未实装" not in start_cs)
+
+# ------------------------------------------------- 18. v0.0019 商人（SHOP-001）
+merchant_cs = cs("gameplay/Merchant.cs")
+merchant_stock_cs = cs("gameplay/MerchantStock.cs")
+merchant_dialogue_cs = cs("ui/MerchantDialogue.cs")
+merchant_tscn = read(ROOT / "scenes" / "gameplay" / "merchant.tscn")
+merchant_dialogue_tscn = read(ROOT / "scenes" / "ui" / "MerchantDialogue.tscn")
+check("商人·白天在场 / 天黑跑走 / 天亮回来 + 同款 E/A 提示 + 交互打开对话（Main 挂载）",
+      'res://scenes/gameplay/merchant.tscn' in main_tscn and 'res://scenes/ui/MerchantDialogue.tscn' in main_tscn
+      and "FleeAway" in merchant_cs and "ArriveHome" in merchant_cs and "PlayerInRange" in merchant_cs
+      and "merchant_prompt" in merchant_cs and "InputDevice.InteractPrompt" in merchant_cs
+      and "GetNode<Merchant>(\"Merchant\")" in root_cs and "GetNode<MerchantDialogue>(\"MerchantDialogue\")" in root_cs
+      and "_merchant.FleeAway();" in root_cs)
+check("商人·每日 4 件货（按日期固定种子、跨天轮换）+ 每件当日限购",
+      "MerchantDailyStock = 4" in defs and "MerchantDailyStockPerItem = 1" in defs
+      and "ForDate(string dateKey)" in merchant_stock_cs and "StableHash" in merchant_stock_cs
+      and "IsSoldOut" in merchant_stock_cs and "EnsureToday" in merchant_stock_cs
+      and "MerchantDailyState" in cs("gameplay/SaveData.cs"))
+check("商人·对话界面 + 每日商城（魂魄购买 / 新手引导 / 本命只有一只不售卖）",
+      'name="DialogueRoot"' in merchant_dialogue_tscn and "MERCHANT_SMOKE_JSON_BEGIN" in merchant_dialogue_cs
+      and "merchant_dialogue_open" in merchant_cs and "merchant_buy_spends" in merchant_cs
+      and "merchant_daily_four" in merchant_cs and "merchant_flees_at_night" in merchant_cs
+      and "merchant_returns_at_dawn" in merchant_cs and "_merchantDialogue.Open(true)" in root_cs
+      and "_merchantDialogue.Open(false)" in root_cs and "DialogueOpen" in root_cs
+      and "OpenFateOffer" not in merchant_dialogue_cs)
+check("商人·本命只有一个（开局选定、决定玩家升级方向）；商城只卖普通灵兽",
+      "ChosenIdMeta" in cs("gameplay/SpiritCatalog.cs") and "OpenFateOffer" in root_cs
+      and "merchant_fate_line" in cs("core/Localization.cs")
+      and "本命灵兽只有一只" in cs("core/Localization.cs"))
+check("HUD·右上角徽章由种子改为魂魄数量显示（随魂魄变化刷新）",
+      "MakeSoulBadge" in cs("ui/UiSkin.cs") and "RefreshSoulBadge" in root_cs
+      and "SoulText" in cs("ui/UiSkin.cs") and "UiSkin.MakeSeedBadge" not in root_cs
+      and "UiSkin.SoulText(SaveGame.Data.Souls)" in root_cs)
 
 
 ok_all = all(c["ok"] for c in checks)

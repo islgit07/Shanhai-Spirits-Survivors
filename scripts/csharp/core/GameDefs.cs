@@ -277,6 +277,13 @@ public static class GameDefs
     // ---------------------------------------------------------------- v0.0005 成长 / 存档（第 3 块）
     // 魂魄 = 怪物死亡掉落物（用户定义：「金币换了个名字」）。
     public const int InitialSouls = 300;
+    // ---- 商人（v0.0019）：每天 4 件货，每件限购 1 次（当日限购）
+    public const int MerchantDailyStock = 4;               // 每天上架货物件数
+    public const int MerchantDailyStockPerItem = 1;        // 每件货当日限购数
+    public const float MerchantInteractRadius = 1.8f;      // 靠近商人的交互距离（格）
+    public static readonly Vector2 MerchantHomeOffset = new(2.4f, 0.6f);   // 商人相对篝火的位置（篝火右侧，净空圈内）
+    public const float MerchantFleeSpeed = 30f;            // 天黑后商人逃跑速度（格/秒，足够快速出视野）
+    public const float MerchantFleeHideDist = 16f;         // 离玩家超过该距离后隐藏（出视野）
     // 随从局外成长：本命各自继承存档的初始数值，只在局外界面升级；局内玩法留后续块。
     public const int GrowthBaseLevel = 1;
     public const int GrowthBaseHp = 100;

@@ -94,4 +94,11 @@ public sealed class SaveData
     public int Souls { get; set; } = GameDefs.InitialSouls;
     public Dictionary<string, Dictionary<string, int>> HeroNodes { get; set; } = new();
     public Dictionary<string, SpiritGrowth> Growth { get; set; } = new();
+    /// <summary>商人当日货单购买记录（日期 + 已购件数）；跨天自动清空换新货。</summary>
+    public MerchantDailyState Merchant { get; set; } = new();
+    /// <summary>商人处买来的永久成长（与每只灵兽的成长分开，主角 / 灵兽通用加成）。</summary>
+    public int ShopBonusHp { get; set; }
+    public int ShopBonusAttack { get; set; }
+    public int ShopBonusSpeedPct { get; set; }
+    public int ShopBonusSpiritHp { get; set; }
 }
