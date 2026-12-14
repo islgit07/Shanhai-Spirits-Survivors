@@ -157,8 +157,8 @@ check("输入映射（6 action：左右上下 WASD + interact=E + pause=ESC/Star
       and all(x in pg_n for x in ('"physical_keycode":65', '"physical_keycode":68', '"physical_keycode":83',
                                   '"physical_keycode":87', '"physical_keycode":69'))
       and '"physical_keycode":32' not in pg_n            # 空格（旧跳跃键）已解绑，ui_accept 的 Space 用 keycode=32 不算
-      and pg_n.count('"physical_keycode"') == 9          # 6 gameplay + 3 ui_accept(Enter/KP/Space)
-      and pg_n.count('"keycode":4194305') == 1)   # pause 的 ESC 是功能键码
+      and pg_n.count('"physical_keycode"') == 10         # 6 gameplay + 3 ui_accept + ui_cancel 的 ESC 条目
+      and pg_n.count('"keycode":4194305') == 2)   # ESC：pause 与 ui_cancel 各一份
 
 
 def _action_events(action):
@@ -185,8 +185,8 @@ check("手柄 UI 确认：ui_accept 显式含手柄 A（button 0）+ 键盘 Ente
       and pg_n.count('"keycode":4194309') == 1   # Enter
       and '"keycode":4194310' in _action_events("ui_accept")   # KP_Enter
       and '"keycode":32' in _action_events("ui_accept"))       # Space
-check("手柄 UI 返回：ui_cancel 显式含手柄 B（button 1），菜单返回/取消可用手柄",
-      '"button_index":1' in _action_events("ui_cancel"))
+check("手柄 UI 返回：ui_cancel 显式含手柄 B（button 1）+ 键盘 ESC，菜单返回/取消可用手柄",
+      '"button_index":1' in _action_events("ui_cancel") and '"keycode":4194305' in _action_events("ui_cancel"))
 
 # ---------------------------------------------------------------- PLANE-001 俯视平面世界（v0.001 大改）
 defs = cs("core/GameDefs.cs")   # 数值唯一来源

@@ -92,8 +92,8 @@ public partial class Setting : Control
 
     public override void _UnhandledInput(InputEvent @event)
     {
-        // overlay 模式：ESC / 手柄 B 返回暂停菜单；先消费，避免穿透到 PauseMenu.HandleEscape 关掉整个暂停。
-        if (OverlayMode && @event.IsActionPressed("ui_cancel"))
+        // ESC / 手柄 B（ui_cancel）返回：overlay 回暂停菜单，独立模式回开始页。
+        if (@event.IsActionPressed("ui_cancel"))
         {
             OnBack();
             GetViewport().SetInputAsHandled();
@@ -322,6 +322,10 @@ public partial class Setting : Control
         bool overlayOk = overlay.OverlayMode
                          && overlay.ProcessMode == ProcessModeEnum.Always
                          && overlay.HasSignal(SignalName.Closed);
+        bool overlayClosed = false;
+        overlay.Closed += () => overlayClosed = true;
+        overlay._UnhandledInput(new InputEventAction { Action = "ui_cancel", Pressed = true });
+        bool overlayCancelOk = overlayClosed;
         overlay.QueueFree();
 
         // 还原默认值，冒烟不留脏配置。
@@ -339,7 +343,7 @@ public partial class Setting : Control
             ["focus_chain"] = focusOk,
             ["all_sections_present"] = controlsOk,
             ["back_targets_exist"] = backOk,
-            ["pause_overlay_mode"] = overlayOk,
+            ["pause_overlay_mode"] = overlayOk && overlayCancelOk,
             ["smoke_restores_defaults"] = restoredOk,
         };
         bool ok = assertions.Values.All(v => v);

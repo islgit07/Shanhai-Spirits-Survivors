@@ -147,9 +147,11 @@ public partial class PauseMenu : CanvasLayer
         }
     }
 
+    private static readonly StringName CancelAction = new("ui_cancel");
+
     public override void _UnhandledInput(InputEvent @event)
     {
-        // 三选一弹窗开着时吞掉 ESC，避免暂停菜单叠在弹窗上（弹窗要求选完才恢复）。
+        // 三选一弹窗开着时吞掉 ESC / 手柄 B，避免暂停菜单叠在弹窗上（弹窗要求选完才恢复）。
         CompanionOffer? offer = _offer;
         if (offer != null && offer.IsOpen)
         {
@@ -164,10 +166,13 @@ public partial class PauseMenu : CanvasLayer
             return;
         }
 
-        // UI 先消费自己的导航键；这里只接漏下来的 pause（ESC / 手柄 Start）
-        // 「pause」是 Input Map 里的 action（ESC + 手柄 Start，在项目设置里改）：游戏逻辑不认原始按键码
-        if (!@event.IsActionPressed(PauseAction))
-            return;
+        // 设置 overlay 打开时，B / ESC 先交给设置页自己返回暂停菜单。
+        if (_settingOverlay != null) return;
+
+        // ESC / 手柄 Start = pause；手柄 B = ui_cancel（与 ESC 同一套返回语义）。
+        bool pausePressed = @event.IsActionPressed(PauseAction);
+        bool cancelPressed = @event.IsActionPressed(CancelAction);
+        if (!pausePressed && !cancelPressed) return;
         HandleEscape();
         GetViewport().SetInputAsHandled();
     }
@@ -326,6 +331,16 @@ public partial class PauseMenu : CanvasLayer
         bool escBlockedByOffer = offer != null && offer.IsOpen && !IsOpen;
         offer?.Cancel();
 
+        // 手柄 B（ui_cancel）与 ESC 同一套返回语义：战斗中按下开、松开不误触、再按下关。
+        var cancelDown = new InputEventAction { Action = CancelAction, Pressed = true };
+        var cancelUp = new InputEventAction { Action = CancelAction, Pressed = false };
+        _UnhandledInput(cancelDown);
+        bool bEventOpen = IsOpen && GetTree().Paused;
+        _UnhandledInput(cancelUp);
+        bool bReleaseIgnored = IsOpen && GetTree().Paused;
+        _UnhandledInput(cancelDown);
+        bool bEventClose = !IsOpen && !GetTree().Paused;
+
         bool focusOk = _resumeButton.FocusMode == Control.FocusModeEnum.All
                        && _settingsButton.FocusMode == Control.FocusModeEnum.All
                        && _quitButton.FocusMode == Control.FocusModeEnum.All
@@ -362,6 +377,7 @@ public partial class PauseMenu : CanvasLayer
             ["esc_toggle"] = escOpenOk && escCloseOk,
             ["esc_event_filter"] = escEventOpen && escReleaseIgnored && escEventClose,
             ["esc_blocked_by_offer"] = escBlockedByOffer,
+            ["pad_b_toggle"] = bEventOpen && bReleaseIgnored && bEventClose,
             ["focus_ready"] = focusOk,
             ["near_fullscreen"] = nearFullscreen,
             ["quit_to_start_target"] = quitTargetOk,

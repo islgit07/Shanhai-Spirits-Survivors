@@ -98,6 +98,16 @@ public partial class StartPage : Control
             .TweenProperty(moon, "offset_transform_scale", Vector2.One * 1.035f, 8.0);
     }
 
+    public override void _UnhandledInput(InputEvent @event)
+    {
+        // ESC / 手柄 B（ui_cancel）在开始页 = 退出游戏（与「退出」按钮一致）。
+        if (@event.IsActionPressed("ui_cancel"))
+        {
+            GetViewport().SetInputAsHandled();
+            OnExit();
+        }
+    }
+
     private static bool IsSmokeRequested() => SmokeFlags.Has("--smoke");
 
     private void OnStart()

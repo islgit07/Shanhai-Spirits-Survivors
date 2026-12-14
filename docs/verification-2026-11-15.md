@@ -1895,3 +1895,11 @@ GameRoot 仍是枢纽（HUD / 死亡 / 相机结算都在它的分片里）；Co
 - 音量拆为音效音量 / 背景音乐音量 / 主音量（`SettingsService` 新增 Music、Effects 两条总线与 `MusicVolume` / `EffectsVolume`，`GameAudio` 配乐走 Music、短音效走 Effects；主音量走 Master，三者独立持久化）。
 - 新增本地化键 `resolution` / `effects_volume` / `music_volume`；设置页 `--settings-smoke` 覆盖三路音量与分辨率断言、焦点链 8 项、无说明文字，PASS。
 - 构建 0 警告 0 错误；自检 244/244；smoke / pause-smoke / audio-smoke（clips=11）PASS。
+
+### v0.0018 手柄 B 返回适配（不升版本）
+
+- `project.godot` 的 `ui_cancel` 增加键盘 ESC 条目（原只有手柄 B / button_index 1）；`pause` 仍为 ESC + 手柄 Start。
+- `PauseMenu`：`_UnhandledInput` 同时响应 `pause` 与 `ui_cancel`（手柄 B 与 ESC 同一套语义：未开打开、设置页返回、主菜单继续）；设置 overlay 打开时交给设置页自身返回。
+- 菜单页 `Setting`（overlay 与独立模式）、`Library`、`UpgradeScreen`、`SpiritSelect` 增加 `ui_cancel` 返回；`StartPage` 增加 `ui_cancel` 退出游戏。
+- 冒烟：`--pause-smoke` 新增 `pad_b_toggle`；`--settings-smoke` overlay 的 `ui_cancel` 返回（`overlayCancelOk`）纳入 `pause_overlay_mode`。
+- 构建 0 警告 0 错误；自检 244/244；smoke / pause / settings / library / upgrade 冒烟 PASS。

@@ -120,6 +120,16 @@ public partial class Library : Control
         _detail.AddChild(row);
     }
 
+    public override void _UnhandledInput(InputEvent @event)
+    {
+        // ESC / 手柄 B（ui_cancel）返回开始页（与「返回」按钮一致）。
+        if (@event.IsActionPressed("ui_cancel"))
+        {
+            GetViewport().SetInputAsHandled();
+            OnBack();
+        }
+    }
+
     private void OnBack() => GetTree().ChangeSceneToFile(StartScenePath);
 
     // ---------------------------------------------------------------- 无头冒烟

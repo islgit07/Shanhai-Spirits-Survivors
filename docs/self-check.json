@@ -179,7 +179,7 @@
       "detail": ""
     },
     {
-      "name": "手柄 UI 返回：ui_cancel 显式含手柄 B（button 1），菜单返回/取消可用手柄",
+      "name": "手柄 UI 返回：ui_cancel 显式含手柄 B（button 1）+ 键盘 ESC，菜单返回/取消可用手柄",
       "ok": true,
       "detail": ""
     },

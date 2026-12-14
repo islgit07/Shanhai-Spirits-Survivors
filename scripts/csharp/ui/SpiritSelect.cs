@@ -37,6 +37,16 @@ public partial class SpiritSelect : Control
         if (_cards.Length > 0) _cards[0].GrabFocus();
     }
 
+    public override void _UnhandledInput(InputEvent @event)
+    {
+        // ESC / 手柄 B（ui_cancel）返回开始页，不选本命直接退出选择。
+        if (@event.IsActionPressed("ui_cancel"))
+        {
+            GetViewport().SetInputAsHandled();
+            GetTree().ChangeSceneToFile("res://scenes/StartPage.tscn");
+        }
+    }
+
     private static bool IsSmokeRequested() => SmokeFlags.Has("--smoke");
 
     private void StyleStaticText()
