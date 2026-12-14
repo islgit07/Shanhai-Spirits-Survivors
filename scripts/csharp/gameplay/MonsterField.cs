@@ -477,7 +477,7 @@ public partial class MonsterField : Node2D
         bool mix = true;
         for (int wave = 1; wave <= 4; wave++)
         {
-            var kinds = Enumerable.Range(0, wave + GameDefs.WaveExtraMonsters)
+            var kinds = Enumerable.Range(0, GameDefs.MonstersForWave(wave))
                 .Select(index => KindForWave(wave, index)).ToHashSet();
             mix &= kinds.SetEquals(Enumerable.Range(0, wave));
         }

@@ -9,8 +9,8 @@ namespace ShanhaiSpiritsSurvivors;
 
 /// <summary>
 /// @trace NIGHT-001 昼夜波次状态机（v0.0008）。
-/// 节奏循环（用户设计）：白天安静 → 玩家在篝火旁按 E 点燃（Ignite）→ 黑夜：第 k 波刷 k + WaveExtraMonsters 只怪
-/// （波内每 WaveSpawnInterval 秒一只，先闪预警叉再出现；不断加怪；受 MonsterMaxActive 节流）→ 场上清空后
+/// 节奏循环（用户设计）：白天安静 → 玩家在篝火旁按 E 点燃（Ignite）→ 黑夜：第 k 波刷 50k 只怪
+/// （波内每 WaveSpawnInterval 秒一批，先闪预警叉再出现；不断加怪；受 MonsterMaxActive 节流）→ 场上清空后
 /// 进入波间长休整（WaveBreatherTime，玩家可趁机去篝火祈祷天亮）→ 下一波 → 20 波全部清完
 /// = 胜利（RunWon，不再刷怪）。
 /// 祈祷完成（Dawn）→ 天亮：怪物全部消散成魂魄。
@@ -121,10 +121,14 @@ public partial class NightDirector : Node
                 _timer -= dt;
                 if (_timer <= 0f && _monsters.Active.Count + _monsters.PendingCount < GameDefs.MonsterMaxActive)
                 {
-                    if (SpawnOneNearPlayer() && SpawnedInWave >= WaveCount)
+                    int slots = GameDefs.MonsterMaxActive - _monsters.Active.Count - _monsters.PendingCount;
+                    int batch = Mathf.Min(GameDefs.WaveBatch(Wave), Mathf.Min(slots, WaveCount - SpawnedInWave));
+                    for (int i = 0; i < batch; i++)
+                        if (!SpawnOneNearPlayer()) break;
+                    if (SpawnedInWave >= WaveCount)
                         Current = Phase.Clearing;   // 本波刷完 → 等场上清空（含还在闪的预警叉）
                     else
-                        _timer = _spawnIntervalForSmoke ?? GameDefs.WaveSpawnInterval;
+                        _timer = _spawnIntervalForSmoke ?? GameDefs.WaveSpawnInterval(Wave);
                 }
                 break;
 
@@ -166,8 +170,8 @@ public partial class NightDirector : Node
         EmitSignal(SignalName.WaveStarted, Wave, GameDefs.NightWaveTotal);
     }
 
-    /// <summary>本波要刷的怪数：第 k 波 k + WaveExtraMonsters 只（v0.0012 用户反馈怪太少）。</summary>
-    public int WaveCount => Wave + GameDefs.WaveExtraMonsters;
+    /// <summary>本波总量与同屏上限分开，满场后等空位再补。</summary>
+    public int WaveCount => GameDefs.MonstersForWave(Wave);
 
     private float? _spawnIntervalForSmoke;   // 冒烟用：临时调快刷怪间隔（null = 用 GameDefs）
 
@@ -224,7 +228,7 @@ public partial class NightDirector : Node
         Input.ActionPress("interact");
         await SmokeFlags.WaitPhysicsFrames(this, 3);
         Input.ActionRelease("interact");
-        // 波 1 有 1 + WaveExtraMonsters 只：每 WaveSpawnInterval 秒一只，且每只先闪 MonsterSpawnWarnTime 秒预警才出现
+        // 首波分批生成，每只都有预警。
         bool igniteOk = Night == 1 && Wave == 1 && root.Campfire.Lit;
 
         // 3) 波 1 刷出（第一只先出预警叉，预警时间过后怪才出现）
@@ -243,12 +247,14 @@ public partial class NightDirector : Node
         }
         bool wave1ClearOk = _monsters.Active.Count == 0 && _monsters.PendingCount == 0
                             && Current == Phase.Breather && Wave == 1;
-        bool waveCountOk = SpawnedInWave == WaveCount && WaveCount == 1 + GameDefs.WaveExtraMonsters;
+        bool waveCountOk = SpawnedInWave == WaveCount && WaveCount == 50;
+        for (int k = 2; k <= GameDefs.NightWaveTotal; k++)
+            waveCountOk &= GameDefs.MonstersForWave(k) == 50 * k && GameDefs.WaveSpawnInterval(k) < GameDefs.WaveSpawnInterval(k - 1);
         int wait2 = 0;
         while (Wave < 2 && wait2 < 750) { await SmokeFlags.WaitPhysicsFrames(this, 1); wait2++; }
         bool wave2Ok = Wave == 2 && Current == Phase.Spawning;
 
-        // 5) 清空波 2 → 进入休整长窗口（10 秒无刷怪）→ 在窗口内做祈祷测试，全程无怪干扰
+        // 5) 清空波 2 → 进入休整窗口（5 秒无刷怪）→ 在窗口内做祈祷测试，全程无怪干扰
         int clearWait = 0;
         while (Current != Phase.Breather && clearWait < 900)
         {
@@ -258,13 +264,12 @@ public partial class NightDirector : Node
         }
         bool breatherOk = Current == Phase.Breather && Wave == 2 && _monsters.Active.Count == 0;
 
-        // 6) 祈祷 + 受伤重置证明：按住 E 2 秒时模拟受伤（SetHpForSmoke 触发 HealthChanged → 重置），
-        //    再按 1.33 秒——若无重置 2+1.33 > 3.0 早已天亮；仍黑夜 = 「不受伤长按」约束真实生效。
+        // 祈祷 1 秒时受伤；再过 2.33 秒仍未天亮，验证重置，完整祈祷在休整结束前完成。
         _player.SetHpForSmoke(GameDefs.MasterMaxHp);
         Input.ActionPress("interact");
-        await SmokeFlags.WaitPhysicsFrames(this, 120);   // 2.0s 持续按住
-        _player.SetHpForSmoke(GameDefs.MasterMaxHp - 1);  // 受伤 → 祈祷进度重置
-        await SmokeFlags.WaitPhysicsFrames(this, 80);     // 1.33s：无重置应已天亮
+        await SmokeFlags.WaitPhysicsFrames(this, 60);
+        _player.SetHpForSmoke(GameDefs.MasterMaxHp - 1);
+        await SmokeFlags.WaitPhysicsFrames(this, 140);
         bool prayerResetOk = Current != Phase.Day;
         int waitDawn = 0;
         while (Current != Phase.Day && waitDawn < 240) { await SmokeFlags.WaitPhysicsFrames(this, 1); waitDawn++; }
@@ -284,11 +289,11 @@ public partial class NightDirector : Node
 
         // 9) 胜利：把波数快进到第 20 波并清场（整夜 20 波真打太久）→ RunWon，不再刷怪，
         //    篝火熄灭、不弹三选一；GameRoot 置 PlayerWon 后定格回开始页。
-        //    第 20 波有 22 只、每 1.5 秒一只要刷半分多钟：冒烟把刷怪间隔调快（只影响本冒烟的这一个阶段）
+        //    最终波用加速间隔，仍完整刷满 1000 只。
         SetWaveForSmoke(GameDefs.NightWaveTotal);
         _spawnIntervalForSmoke = 0.1f;
         int winWait = 0;
-        while (Current != Phase.RunWon && winWait < 600)
+        while (Current != Phase.RunWon && winWait < 1200)
         {
             foreach (Monster m in _monsters.Active.ToArray()) m.TakeDamage(m.Hp);
             await SmokeFlags.WaitPhysicsFrames(this, 1);
@@ -336,13 +341,15 @@ public partial class NightDirector : Node
     }
 
     /// <summary>
-    /// 冒烟快进波数（同 SetHpForSmoke 口径，正常流程不调用）：Wave 与 SpawnedInWave 一起设，
-    /// 刷怪中阶段再刷一只即视为本波刷完 → 等清场 → 清完触发胜利。
+    /// 快进到指定波起点，不跳过任何出怪名额。
     /// </summary>
     public void SetWaveForSmoke(int wave)
     {
+        _monsters?.ReleaseAll();
         Wave = wave;
-        SpawnedInWave = wave;
+        Current = Phase.Spawning;
+        _timer = 0;
+        SpawnedInWave = 0;
     }
 
     /// <summary>SoulField 引用（冒烟核对魂魄掉落用；GameRoot.Bind 时注入）。</summary>

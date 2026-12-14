@@ -1,6 +1,6 @@
 {
   "project": "山海幻灵",
-  "version": "0.0014",
+  "version": "0.0015",
   "result": "PASS",
   "checks": [
     {
@@ -64,7 +64,7 @@
       "detail": ""
     },
     {
-      "name": "config/version = 0.0014",
+      "name": "config/version = 0.0015",
       "ok": true,
       "detail": ""
     },
@@ -74,7 +74,7 @@
       "detail": ""
     },
     {
-      "name": "overview 现行版本与脚本一致（现行 0.0014）",
+      "name": "overview 现行版本与脚本一致（现行 0.0015）",
       "ok": true,
       "detail": ""
     },
@@ -1014,7 +1014,7 @@
       "detail": ""
     },
     {
-      "name": "怪变多：池 12→24、场上上限 8→16、每波 k+WaveExtraMonsters 只、刷怪间隔 1.5 秒、魂魄池 16→64",
+      "name": "刷怪递增：首波50只，每波+50，逐波提速，预警与在场合计最多96只",
       "ok": true,
       "detail": ""
     },

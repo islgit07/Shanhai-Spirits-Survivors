@@ -1868,3 +1868,7 @@ GameRoot 仍是枢纽（HUD / 死亡 / 相机结算都在它的分片里）；Co
 - `--new-monsters-smoke`（本版新增专项）7 项断言全 PASS：狰蓄力→冲刺、钦原施毒、孟极潜伏静止→玩家靠近扑出、足訾给友军加速、诸犍击退、毕方死亡点燃火区、火区灼烧扣血。
 - 回归冒烟全 PASS：整链 `--smoke`、`--monster-smoke`、`--night-smoke`、`--map-smoke`、`--follow-smoke`、`--level-smoke`、`--feel-smoke`、`--pause-smoke`、`--offer-smoke`（版本均读 0.0014）。
 - 决策留档：`docs/decisions/2026-12-14-spawn-monster-design.md`（第一批）、`2026-12-14-spawn-monster-batch2.md`（第二批）。
+
+## 2026-12-14 · v0.0015 怪潮
+
+首波 50，每波 +50，预警与在场合计上限 96，波间 5 秒。构建 0 警告 0 错误；smoke、night-smoke、monster-smoke、feel-smoke、new-monsters-smoke 通过。夜晚验证检查 20 波数量与间隔，模拟清场第 1、2 波和加速的末波，非全程手玩。主流程、夜晚和怪物测试退出仍有 ObjectDB 警告。

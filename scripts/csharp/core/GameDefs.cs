@@ -146,8 +146,8 @@ public static class GameDefs
     public const float MonsterSteerTime = 0.8f;     // 每次绕行持续多久（期间不再触发）
     public const float MonsterSpawnMinDist = 4.0f; // 刷怪圆环：与玩家的最小距离（格）
     public const float MonsterSpawnMaxDist = 8.0f; // 刷怪圆环：与玩家的最大距离（格）
-    public const int MonsterPoolSize = 24;         // 对象池预实例化数量（启动期生成，游玩中零 Instantiate）；v0.0012：12 → 24（怪变多）
-    public const int MonsterMaxActive = 16;        // 场上激活上限（达到后拒绝生成，波次系统沿用）；v0.0012：8 → 16
+    public const int MonsterPoolSize = 128;        // 预留死亡淡出与回池周转空间
+    public const int MonsterMaxActive = 96;        // 活跃与预警中的怪合计上限
     public const float DeathRestartDelay = 1.0f;   // 玩家死亡后多久出现「确认 · 返回主页」按钮（秒）——先看清 YOU DIED，且防止连按跳过
     public const int MonsterHp = 3;                // 怪物血量（随从近战每次 1 伤，3 次击杀）
     public const int ArmorFirstWave = 2;
@@ -213,14 +213,16 @@ public static class GameDefs
     public static readonly Vector2 SoulPickupSize = new(0.5f, 0.5f);  // 拾取物贴图等比缩放到的世界尺寸（coin.png 原图很大，必须归一化）
 
     // ---------------------------------------------------------------- 昼夜波次（NIGHT v0.0008）
-    // 节奏循环：白天安静 → 玩家在篝火旁按 E 点燃 → 黑夜 20 波怪一波一波来袭（第 k 波 k + WaveExtraMonsters 只，
+    // 节奏循环：白天安静 → 玩家在篝火旁按 E 点燃 → 黑夜 20 波怪一波一波来袭（第 k 波 50k 只，
     // 不断加怪，波间长休整）→ 玩家随时可在篝火旁长按 E 祈祷（需持续不受伤）→ 天亮：
     // 全场怪消散成魂魄 + 随从三选一弹窗（升级）→ 再按 E 点燃 = 下一夜，波次进度不清零
     // （v0.0009：跨夜接着打；第 20 波清完 = 这一局胜利）。
-    public const int NightWaveTotal = 20;             // 一局总波数（第 k 波刷 k 只，不断加怪；跨夜不清零，20 波清完 = 胜利）
-    public const float WaveSpawnInterval = 1.5f;      // 波内刷怪间隔（秒）；v0.0012：2.0 → 1.5（怪变多）
-    public const int WaveExtraMonsters = 2;           // 每波在「第 k 波 k 只」之上再加的只数（v0.0012：用户反馈怪太少）；第 20 波 = 22 只
-    public const float WaveBreatherTime = 10.0f;      // 波间休整（秒，较长——玩家可趁机去篝火祈祷天亮）
+    public const int NightWaveTotal = 20;             // 一局总波数（第 k 波刷 50k 只，不断加怪；跨夜不清零，20 波清完 = 胜利）
+    public const int MonstersPerStep = 50;
+    public static int MonstersForWave(int wave) => wave * MonstersPerStep;
+    public static int WaveBatch(int wave) => 6 + wave;
+    public static float WaveSpawnInterval(int wave) => Mathf.Max(0.28f, 0.95f - 0.035f * (wave - 1));
+    public const float WaveBreatherTime = 5.0f;       // 清波后留出祈祷时间
     public const float CampfireHoldTime = 3.0f;       // 祈祷天亮的长按时长（秒），期间受伤即重置
     public const float CampfireRange = 2.0f;          // 篝火交互半径（格，Area2D 感应区）
     public static readonly Vector2 CampfirePos = Vector2.Zero;      // 篝火位置 = 世界原点（平面净空圈中心）
@@ -231,7 +233,7 @@ public static class GameDefs
     // ---------------------------------------------------------------- 局内等级（RUN-LEVEL，v0.0011 内）
     // 经验与魂魄是两套东西：经验 = 杀怪立刻到手（被随从打死 / 被荆棘扎死）；魂魄 = 掉在地上、走过去捡才算你的。
     // 天亮消散的怪不算杀怪：不掉经验，只掉魂魄。
-    // 一局 20 波共 250 只怪（第 k 波 k + WaveExtraMonsters 只）：按下面曲线大约升 11 级（5+8+…+32 = 185，…+35 = 220）。
+    // 20 波不重打共 10500 只，经验仍按实际击杀结算。
     public const int LevelXpPerKill = 1;      // 每杀一只怪的经验
     public const int LevelXpBase = 5;         // 1 → 2 级所需经验
     public const int LevelXpStep = 3;         // 每升一级，下一级所需经验再加多少

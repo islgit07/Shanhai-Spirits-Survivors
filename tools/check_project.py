@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""山海幻灵 v0.0014 工程静态自检（离线，不启动 Godot）
+"""山海幻灵 v0.0015 工程静态自检（离线，不启动 Godot）
 
 检查：工程配置 / 零 autoload / C# 工具链 / 脚本与 UID 配对 /
 保留项完整（移动手感常量、GND-001 地板硬约束、白箱、冒烟）/
@@ -14,7 +14,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
-VERSION = "0.0014"
+VERSION = "0.0015"
 # GameRoot 已按职责拆成 partial 文件（P1 重构）。断言按「清单内全部文件拼接」检查，
 # 且校验清单与磁盘一致——新增 partial 必须同步清单，否则自检直接红（防止拆分文件绕过回归网）。
 # v0.001 平面化：BlockField 的五个 partial 已随平台内核删除，SpiritFollow 的三个 partial 已并回主文件。
@@ -362,7 +362,7 @@ check("怪物系统：GameDefs 常量段齐全（血量/无敌/追速/卡住绕�
                               "MonsterBodyRadius",
                               "MonsterSpawnMinDist", "MonsterSpawnMaxDist", "MonsterPoolSize",
                               "MonsterMaxActive", "MonsterSize", "DeathRestartDelay"))
-      and "MasterMaxHp = 5" in defs and "MonsterPoolSize = 24" in defs)
+      and "MasterMaxHp = 5" in defs and "MonsterPoolSize = 128" in defs)
 check("怪物系统：平面追击怪场景（CharacterBody2D + 脚底圆 + shambler 贴图 + Touch 感应区 mask=LayerActor）",
       (ROOT / "scenes" / "monsters" / "monster_shambler.tscn").exists()
       and "Monster.cs" in monster_tscn and "enemy_shambler.png" in monster_tscn
@@ -416,7 +416,7 @@ check("昼夜波次：GameDefs 常量段齐全（20 波/刷怪间隔/波间休�
       all(k in defs for k in ("NightWaveTotal", "WaveSpawnInterval", "WaveBreatherTime",
                               "CampfireHoldTime", "CampfireRange", "CampfirePos",
                               "NightBackdropTint"))
-      and "NightWaveTotal = 20" in defs and "WaveBreatherTime = 10.0" in defs
+      and "NightWaveTotal = 20" in defs and "WaveBreatherTime = 5.0" in defs
       and "CampfireHoldTime = 3.0" in defs)
 check("昼夜波次：状态机（点燃→波内刷怪→等清场→波间休整；20 波清完 = RunWon 胜利，不再刷怪）",
       "enum Phase" in night_cs and "Phase.Spawning" in night_cs and "Phase.Clearing" in night_cs
@@ -968,10 +968,11 @@ check("手感：GameDefs 常量齐全（预警叉 / 宝箱回血 / 篝火提示 
                               "PromptKeyInteract", "PromptPadInteract", "PlayerHitShakeTime",
                               "PlayerHitShakeStrength", "PlayerHitFlashTime", "HurtFlashTint", "MasterHurtTint",
                               "MonsterDeathBurstCount", "MonsterDeathBurstLife", "MonsterDeathBurstTint")))
-check("怪变多：池 12→24、场上上限 8→16、每波 k+WaveExtraMonsters 只、刷怪间隔 1.5 秒、魂魄池 16→64",
-      all(x in defs for x in ("MonsterPoolSize = 24", "MonsterMaxActive = 16", "WaveExtraMonsters = 2",
-                              "WaveSpawnInterval = 1.5", "SoulPickupPoolSize = 64"))
-      and "WaveCount => Wave + GameDefs.WaveExtraMonsters" in night_cs
+check("刷怪递增：首波50只，每波+50，逐波提速，预警与在场合计最多96只",
+      all(x in defs for x in ("MonsterPoolSize = 128", "MonsterMaxActive = 96", "wave * MonstersPerStep",
+                              "MonstersPerStep = 50", "SoulPickupPoolSize = 64"))
+      and "GameDefs.WaveSpawnInterval(Wave)" in night_cs
+      and "WaveCount => GameDefs.MonstersForWave(Wave)" in night_cs
       and "SpawnedInWave >= WaveCount" in night_cs)
 check("刷怪预警：波次刷怪一律走 SpawnWarned（先出叉，SpawnWarnTime 秒后才生成；默认值取 GameDefs，检查器可调）",
       "_monsters.SpawnWarned(" in night_cs and "SpawnWarned(" in mfield_cs
@@ -1083,7 +1084,7 @@ check("编辑器可操作：手感类数值是 [Export] 属性且默认值取 Ga
           "[Export] public Vector2 PromptOffset { get; set; } = GameDefs.CampfirePromptOffset;",
           "[Export] public float BlinkRate { get; set; } = GameDefs.WarnBlinkRate;")))
 check("编辑器可操作：玩法规则类数值仍在 GameDefs（血量 / 伤害 / 波次 / 经验曲线 / 存档），没有变成导出属性",
-      all(x in defs for x in ("MasterMaxHp = 5", "MonsterContactDamage = 1", "NightWaveTotal = 20", "WaveExtraMonsters = 2",
+      all(x in defs for x in ("MasterMaxHp = 5", "MonsterContactDamage = 1", "NightWaveTotal = 20", "MonstersPerStep = 50",
                               "LevelXpPerKill = 1", "LevelXpBase = 5", "GrowthStepCost = 50"))
       and not any(x in all_game_code for x in ("[Export] public int MaxHp", "[Export] public int ContactDamage",
                                                 "[Export] public int WaveTotal", "[Export] public int XpPerKill")))
