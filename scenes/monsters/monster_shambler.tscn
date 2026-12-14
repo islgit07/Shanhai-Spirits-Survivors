@@ -4,6 +4,11 @@
 [ext_resource type="Texture2D" uid="uid://bb0up261mq05x" path="res://assets/art/enemy_shambler.png" id="2_tex"]
 [ext_resource type="Texture2D" path="res://assets/art/block_white.png" id="3_white"]
 
+[ext_resource type="Texture2D" path="res://assets/art/enemy_brute.png" id="armor"]
+[ext_resource type="Texture2D" path="res://assets/art/enemy_spitter.png" id="ranged"]
+[ext_resource type="Texture2D" path="res://assets/art/enemy_floater.png" id="slow"]
+[ext_resource type="PackedScene" path="res://scenes/gameplay/monster_shot.tscn" id="shot"]
+
 [sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_burst"]
 spread = 180.0
 initial_velocity_min = 1.6
@@ -24,6 +29,11 @@ height = 1.0
 collision_layer = 4
 collision_mask = 1
 script = ExtResource("1_monster")
+ArmorTexture = ExtResource("armor")
+RangedTexture = ExtResource("ranged")
+SlowTexture = ExtResource("slow")
+
+[node name="Shot" parent="." instance=ExtResource("shot")]
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1706391121]
 position = Vector2(0, -0.34)
@@ -51,3 +61,19 @@ explosiveness = 1.0
 texture = ExtResource("3_white")
 visibility_rect = Rect2(-4, -4, 8, 8)
 process_material = SubResource("ParticleProcessMaterial_burst")
+
+[node name="ArmorBadge" type="Polygon2D" parent="."]
+visible = false
+position = Vector2(0, -0.92)
+color = Color(1, 0.84, 0.53, 1)
+polygon = PackedVector2Array(-0.2, -0.14, 0, -0.3, 0.2, -0.14, 0.16, 0.1, 0, 0.27, -0.16, 0.1)
+
+[node name="ArmorCenter" type="Polygon2D" parent="ArmorBadge"]
+color = Color(0.16, 0.21, 0.29, 1)
+polygon = PackedVector2Array(0, -0.13, 0.08, -0.07, 0.065, 0.04, 0, 0.14, -0.065, 0.04, -0.08, -0.07)
+
+[node name="SlowMark" type="Polygon2D" parent="."]
+visible = false
+position = Vector2(0.28, -0.76)
+color = Color(0.48, 0.87, 1, 0.92)
+polygon = PackedVector2Array(0, -0.12, 0.08, -0.03, 0.13, 0, 0.08, 0.03, 0, 0.12, -0.08, 0.03, -0.13, 0, -0.08, -0.03)

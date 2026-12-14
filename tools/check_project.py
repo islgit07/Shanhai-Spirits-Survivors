@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""山海幻灵 v0.0012 工程静态自检（离线，不启动 Godot）
+"""山海幻灵 v0.0013 工程静态自检（离线，不启动 Godot）
 
 检查：工程配置 / 零 autoload / C# 工具链 / 脚本与 UID 配对 /
 保留项完整（移动手感常量、GND-001 地板硬约束、白箱、冒烟）/
@@ -14,11 +14,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
-VERSION = "0.0012"
+VERSION = "0.0013"
 # GameRoot 已按职责拆成 partial 文件（P1 重构）。断言按「清单内全部文件拼接」检查，
 # 且校验清单与磁盘一致——新增 partial 必须同步清单，否则自检直接红（防止拆分文件绕过回归网）。
 # v0.001 平面化：BlockField 的五个 partial 已随平台内核删除，SpiritFollow 的三个 partial 已并回主文件。
-EXPECTED_CS = 43
+EXPECTED_CS = 44
 # RUN-LEVEL：等级与经验（击杀 → 经验 → 升级弹三选一 + 血条下方 HUD）单独一分片。
 # v0.0012：手感与反馈（受击特效 / YOU DIED / --feel-smoke）单独一分片。
 GAMEROOT_PARTS = ["core/GameRoot.cs", "core/GameRoot.Feel.cs", "core/GameRoot.Level.cs", "core/GameRoot.Smoke.cs"]
@@ -966,7 +966,7 @@ check("刷怪预警：波次刷怪一律走 SpawnWarned（先出叉，SpawnWarnT
       "_monsters.SpawnWarned(" in night_cs and "SpawnWarned(" in mfield_cs
       and "marker, SpawnWarnTime" in mfield_cs
       and "[Export] public float SpawnWarnTime { get; set; } = GameDefs.MonsterSpawnWarnTime;" in mfield_cs
-      and "if (SpawnAt(marker.GlobalPosition) != null)" in mfield_cs)
+      and "if (SpawnAt(marker.GlobalPosition, kind) != null)" in mfield_cs)
 check("刷怪预警：清场与场上上限都把还没变成怪的预警算进去（不会提前判清波 / 超上限）；天亮与重开会收掉预警",
       "_monsters.Active.Count == 0 && _monsters.PendingCount == 0" in night_cs
       and "_monsters.Active.Count + _monsters.PendingCount < GameDefs.MonsterMaxActive" in night_cs

@@ -19,6 +19,9 @@ public partial class Master : CharacterBody2D, IZoneTarget
 	private static readonly StringName ActDown = new("move_down");
 
 	private Sprite2D _sprite = null!;
+	private float _chillTimer;
+	private float _chillRecovery;
+	private Color _baseSpriteTint = Colors.White;
 
 	public override void _Ready()
 	{
@@ -34,6 +37,7 @@ public partial class Master : CharacterBody2D, IZoneTarget
 			_sprite.Name = "Visual";
 			AddChild(_sprite);
 		}
+		_baseSpriteTint = _sprite.Modulate;
 	}
 
 	/// <summary>重生 / 冒烟传送辅助：清空当前速度（传送后不会带着旧速度滑出去）。</summary>
@@ -45,6 +49,14 @@ public partial class Master : CharacterBody2D, IZoneTarget
 
 	/// <summary>是否已死亡（死亡定格，停止输入与移动；GameRoot 延迟切回开始页）。</summary>
 	public bool Dead { get; private set; }
+	public bool Chilled => _chillTimer > 0f;
+
+	public void ApplyChill(float duration)
+	{
+		if (Dead || duration <= 0f || _chillRecovery > 0f) return;
+		_chillTimer = Mathf.Max(_chillTimer, duration);
+		_chillRecovery = GameDefs.ChillRecovery;
+	}
 
 	private float _invulnTimer;   // 受击无敌窗口倒计时：期间接触不再扣血
 
@@ -118,11 +130,15 @@ public partial class Master : CharacterBody2D, IZoneTarget
 	{
 		if (Dead) return;   // 死亡定格：停止输入与移动，GameRoot 延迟切回开始页
 		float dt = (float)delta;
+		_chillTimer = Mathf.Max(0f, _chillTimer - dt);
+		_chillRecovery = Mathf.Max(0f, _chillRecovery - dt);
 
 		// 八方向输入（GetVector 自带归一化：斜走不会更快）
 		Vector2 input = Input.GetVector(ActLeft, ActRight, ActUp, ActDown);
 		// 泥地减速；疾风带按自身速度的百分比叠加到输入方向上——站着不动（无输入）不会被吹走
-		float speed = GameDefs.MasterMoveSpeed * (InMud ? GameDefs.MudSpeedMul : 1f);
+		float speed = GameDefs.MasterMoveSpeed
+			* (InMud ? GameDefs.MudSpeedMul : 1f)
+			* (Chilled ? GameDefs.ChillSpeedMul : 1f);
 		Vector2 drive = input;
 		if (input != Vector2.Zero && _wind != Vector2.Zero) drive += _wind * GameDefs.WindSpeedMul;
 		bool braking = drive == Vector2.Zero;
@@ -137,7 +153,7 @@ public partial class Master : CharacterBody2D, IZoneTarget
 		{
 			// FEEL-001：受击后先整段染红，最后 0.3 秒恢复白色并半透明闪烁
 			bool red = _invulnTimer > 0.3f;
-			Color c = red ? GameDefs.MasterHurtTint : Colors.White;
+			Color c = red ? GameDefs.MasterHurtTint : Chilled ? GameDefs.ChillTint : _baseSpriteTint;
 			_sprite.Modulate = new Color(c.R, c.G, c.B, _invulnTimer > 0f ? 0.45f : 1f);
 		}
 

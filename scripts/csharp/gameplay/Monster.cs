@@ -25,9 +25,22 @@ public partial class Monster : CharacterBody2D, IZoneTarget
 	private Tween? _fxTween;        // 受击闪烁 / 死亡淡出共用（互斥，后启动的先 Kill 前一个）
 	private Vector2 _baseSpriteScale = Vector2.One;   // 贴图在场景里的缩放（monster_shambler.tscn 已存好；死亡淡出改缩放后由 Activate 还原）
 	private GpuParticles2D? _burst;    // 死亡粒子发射器（FEEL-001）
+	private Polygon2D? _armorBadge;
+	private Polygon2D _slowMark = null!;
+	private MonsterShot _shot = null!;
+	private Texture2D _normalTexture = null!;
+	[Export] public Texture2D ArmorTexture { get; set; } = null!;
+	[Export] public Texture2D RangedTexture { get; set; } = null!;
+	[Export] public Texture2D SlowTexture { get; set; } = null!;
+	private int _kind;
+	private int _armor;
+	private float _attackCooldown;
+	public bool Aiming => _shot.Visible;
 
 	/// <summary>当前血量（随从近战扣减，归零即死亡：停 AI、掉魂魄、淡出回池）。</summary>
 	public int Hp { get; private set; } = GameDefs.MonsterHp;
+	public int Kind => _kind;
+	public int Armor => _armor;
 
 	/// <summary>是否已死亡（停 AI / 停接触伤害；淡出由 BeginDeath 驱动，回池归 MonsterField）。</summary>
 	public bool Dead { get; private set; }
@@ -81,10 +94,14 @@ public partial class Monster : CharacterBody2D, IZoneTarget
 			touch.BodyEntered += OnTouchEntered;
 			touch.BodyExited += OnTouchExited;
 		}
+		_shot = GetNode<MonsterShot>("Shot");
+		_slowMark = GetNode<Polygon2D>("SlowMark");
+		_normalTexture = _sprite!.Texture;
 		Deactivate();
 		// FEEL-001 死亡粒子：发射器是场景里的 DeathBurst 节点（monster_shambler.tscn，编辑器里可调），
 		// 随池复用；平时不发射，死亡那一刻在原地炸开一小团
 		_burst = GetNodeOrNull<GpuParticles2D>("DeathBurst");
+		_armorBadge = GetNodeOrNull<Polygon2D>("ArmorBadge");
 	}
 
 	/// <summary>贴图在世界里的实际高度（格）= 贴图高度 × 场景里的缩放；冒烟核对「场景里多大游戏里就多大」用。</summary>
@@ -94,9 +111,13 @@ public partial class Monster : CharacterBody2D, IZoneTarget
 	public bool DeathBurstEmitting => _burst != null && _burst.Emitting;
 
 	/// <summary>池激活：全量重置状态（GodotPrompter 池规范——位置由池先设好），接入追击目标。</summary>
-	public void Activate(Master player)
+	public void Activate(Master player, int kind = MonsterField.ShamblerKind)
 	{
 		_player = player;
+		_kind = kind;
+		_armor = kind == MonsterField.ArmorKind ? GameDefs.MonsterArmor : 0;
+		_attackCooldown = GameDefs.RangedCooldown * 0.5f;
+		_slowMark.Visible = kind == MonsterField.SlowKind;
 		_touchingPlayer = false;
 		_stuckTime = 0f;
 		_steerTime = 0f;
@@ -110,9 +131,17 @@ public partial class Monster : CharacterBody2D, IZoneTarget
 		if (_sprite != null)
 		{
 			_sprite.FlipH = false;
-			_sprite.Modulate = Colors.White;
+			_sprite.Texture = kind switch
+			{
+				MonsterField.ArmorKind => ArmorTexture,
+				MonsterField.RangedKind => RangedTexture,
+				MonsterField.SlowKind => SlowTexture,
+				_ => _normalTexture,
+			};
 			_sprite.Scale = _baseSpriteScale;
+			_sprite.Modulate = TintFor(kind);
 		}
+		if (_armorBadge != null) _armorBadge.Visible = _armor > 0;
 		_active = true;
 		Visible = true;
 		if (_burst != null) _burst.Emitting = false;   // 上一次死亡的粒子不留到这一条命
@@ -123,6 +152,8 @@ public partial class Monster : CharacterBody2D, IZoneTarget
 	public void Deactivate()
 	{
 		_active = false;
+		_shot.Cancel();
+		_armor = 0;
 		_touchingPlayer = false;
 		Velocity = Vector2.Zero;
 		Visible = false;
@@ -135,13 +166,18 @@ public partial class Monster : CharacterBody2D, IZoneTarget
 	/// </summary>
 	public void TakeDamage(int amount)
 	{
-		if (Dead || amount <= 0) return;
-		Hp -= amount;
+		if (!_active || Dead || amount <= 0) return;
+		if (_armor > 0)
+		{
+			_armor--;
+			if (_armorBadge != null) _armorBadge.Visible = _armor > 0;
+		}
+		else Hp -= amount;
 		if (_sprite != null)
 		{
 			_fxTween?.Kill();
 			_fxTween = CreateTween();
-			_fxTween.TweenProperty(_sprite, "modulate", Colors.White, 0.12f)
+			_fxTween.TweenProperty(_sprite, "modulate", TintFor(_kind), 0.12f)
 				.From(new Color(2.2f, 2.2f, 2.2f, 1f));
 		}
 		if (Hp > 0) return;
@@ -153,6 +189,10 @@ public partial class Monster : CharacterBody2D, IZoneTarget
 	/// <summary>死亡淡出（MonsterField 在 Died 后调用）：停处理，缩小淡出；回池由 MonsterField 定时器执行。</summary>
 	public void BeginDeath()
 	{
+		Dead = true;
+		_shot.Cancel();
+		_slowMark.Visible = false;
+		if (_armorBadge != null) _armorBadge.Visible = false;
 		SetPhysicsProcess(false);
 		_fxTween?.Kill();
 		if (_burst != null) _burst.Restart();   // FEEL-001：原地炸开一团粒子
@@ -174,6 +214,20 @@ public partial class Monster : CharacterBody2D, IZoneTarget
 		Vector2 chase = toPlayer.LengthSquared() > 0.01f ? toPlayer.Normalized() : Vector2.Zero;
 		_steerTime = Mathf.Max(0f, _steerTime - dt);
 		Vector2 dir = _steerTime > 0f ? chase.Orthogonal() * _steerSide : chase;
+		if (_kind == MonsterField.RangedKind)
+		{
+			_attackCooldown = Mathf.Max(0f, _attackCooldown - dt);
+			_shot.Advance(dt, _player);
+			if (toPlayer.LengthSquared() <= GameDefs.RangedReach * GameDefs.RangedReach)
+			{
+				dir = Vector2.Zero;
+				if (_attackCooldown <= 0f && !Aiming)
+				{
+					_shot.Launch(GlobalPosition, _player.GlobalPosition);
+					_attackCooldown = GameDefs.RangedCooldown;
+				}
+			}
+		}
 		// 泥地减速；疾风带按自身速度的百分比叠加（怪 +0.9 / −0.9，逆风仍能慢慢挪进来，不会卡在波次外）
 		float speed = GameDefs.MonsterMoveSpeed * (InMud ? GameDefs.MudSpeedMul : 1f);
 		Velocity = dir * speed;
@@ -196,13 +250,22 @@ public partial class Monster : CharacterBody2D, IZoneTarget
 		else _stuckTime = 0f;
 
 		// ---- 接触伤害：每帧尝试一次，无敌窗口由 Master 消化（怪侧无计时器、零分配）
-		if (_touchingPlayer)
+		if (_touchingPlayer && _kind != MonsterField.RangedKind)
+		{
+			if (_kind == MonsterField.SlowKind) _player.ApplyChill(GameDefs.ChillDuration);
 			_player.TakeDamage(GameDefs.MonsterContactDamage);
-
-		// ---- 朝向：按水平移动方向（enemy_shambler.png 素材默认朝右）
-		if (_sprite != null && Mathf.Abs(Velocity.X) > 0.05f)
-			_sprite.FlipH = Velocity.X < 0f;
+		}
+		float facing = _kind == MonsterField.RangedKind ? toPlayer.X : Velocity.X;
+		if (_sprite != null && Mathf.Abs(facing) > 0.05f) _sprite.FlipH = facing < 0f;
 	}
+
+	private static Color TintFor(int kind) => kind switch
+	{
+		MonsterField.ArmorKind => new Color(0.91f, 0.78f, 0.58f),
+		MonsterField.RangedKind => new Color(1f, 0.69f, 0.82f),
+		MonsterField.SlowKind => new Color(0.68f, 0.91f, 1f),
+		_ => Colors.White,
+	};
 
 	private void OnTouchEntered(Node body)
 	{

@@ -1,6 +1,6 @@
 {
   "project": "山海幻灵",
-  "version": "0.0012",
+  "version": "0.0013",
   "result": "PASS",
   "checks": [
     {
@@ -59,7 +59,7 @@
       "detail": ""
     },
     {
-      "name": "config/version = 0.0012",
+      "name": "config/version = 0.0013",
       "ok": true,
       "detail": ""
     },
@@ -69,7 +69,7 @@
       "detail": ""
     },
     {
-      "name": "overview 现行版本与脚本一致（现行 0.0012）",
+      "name": "overview 现行版本与脚本一致（现行 0.0013）",
       "ok": true,
       "detail": ""
     },
@@ -129,9 +129,9 @@
       "detail": ""
     },
     {
-      "name": "C# 脚本数量 = 43",
+      "name": "C# 脚本数量 = 44",
       "ok": true,
-      "detail": "43 个"
+      "detail": "44 个"
     },
     {
       "name": "零 GDScript",

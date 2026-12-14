@@ -18,6 +18,12 @@ public partial class MonsterField : Node2D
 {
     private const string MonsterScenePath = "res://scenes/monsters/monster_shambler.tscn";
     private const string MarkerScenePath = "res://scenes/gameplay/spawn_marker.tscn";
+    public const int ShamblerKind = 0;
+    public const int ArmorKind = 1;
+    public const int RangedKind = 2;
+    public const int SlowKind = 3;
+    private static readonly int[] KindPattern =
+        { ShamblerKind, ArmorKind, ShamblerKind, RangedKind, SlowKind, ArmorKind, RangedKind };
 
     /// <summary>怪出现前预警叉闪多久（秒）。手感类数值：检查器可调。</summary>
     [Export] public float SpawnWarnTime { get; set; } = GameDefs.MonsterSpawnWarnTime;
@@ -51,9 +57,17 @@ public partial class MonsterField : Node2D
     /// <summary>池预实例化总数（冒烟核对）。</summary>
     public int PoolSize => _pool.Count;
 
+    public static int KindForWave(int wave, int index)
+    {
+        if (wave < GameDefs.ArmorFirstWave) return ShamblerKind;
+        int available = wave >= GameDefs.SlowFirstWave ? 4 : wave >= GameDefs.RangedFirstWave ? 3 : 2;
+        int kind = KindPattern[(index + wave - GameDefs.ArmorFirstWave) % KindPattern.Length];
+        return kind < available ? kind : ShamblerKind;
+    }
+
     // ---- FEEL-001 刷怪预警：已放出去、还没变成怪的预警叉（倒计时归零才真正生成）
     private readonly List<SpawnMarker> _markers = new();
-    private readonly List<(SpawnMarker Marker, float Time)> _pending = new();
+    private readonly List<(SpawnMarker Marker, float Time, int Kind)> _pending = new();
 
     /// <summary>正在闪、还没变成怪的预警叉数量（波次系统算「本波刷完 / 场上清空」时要算上它们）。</summary>
     public int PendingCount => _pending.Count;
@@ -82,7 +96,7 @@ public partial class MonsterField : Node2D
             monster.Name = $"Monster_{i}";
             AddChild(monster);
             _pool.Add(monster);
-            monster.Died += () => OnMonsterDied(monster);   // 死亡链路：掉魂魄 + 淡出回池
+            monster.Died += () => OnMonsterDied(monster);
         }
         // FEEL-001：预警叉来自场景 spawn_marker.tscn，与怪一一对应（每个池位最多挂一个预警），同样启动期建好
         var markerScene = GD.Load<PackedScene>(MarkerScenePath);
@@ -103,14 +117,14 @@ public partial class MonsterField : Node2D
         float dt = (float)delta;
         for (int i = _pending.Count - 1; i >= 0; i--)
         {
-            (SpawnMarker marker, float time) = _pending[i];
+            (SpawnMarker marker, float time, int kind) = _pending[i];
             time -= dt;
             if (time > 0f)
             {
-                _pending[i] = (marker, time);
+                _pending[i] = (marker, time, kind);
                 continue;
             }
-            if (SpawnAt(marker.GlobalPosition) != null)
+            if (SpawnAt(marker.GlobalPosition, kind) != null)
             {
                 marker.Deactivate();
                 _pending.RemoveAt(i);
@@ -122,19 +136,19 @@ public partial class MonsterField : Node2D
     /// 带预警的刷怪（波次系统用）：先在 pos 放一个闪烁的红叉，SpawnWarnTime 秒后怪才出现。
     /// 返回 false = 没有空闲的预警叉（理论上不会：与怪池等量）。
     /// </summary>
-    public bool SpawnWarned(Vector2 pos)
+    public bool SpawnWarned(Vector2 pos, int kind = ShamblerKind)
     {
         SpawnMarker? marker = _markers.Find(m => !m.IsActive);
         if (marker == null) return false;
         marker.Activate(pos);
-        _pending.Add((marker, SpawnWarnTime));
+        _pending.Add((marker, SpawnWarnTime, kind));
         return true;
     }
 
     /// <summary>收掉所有还没变成怪的预警叉（天亮消散 / 每局重开：不刷了）。</summary>
     private void CancelPending()
     {
-        foreach ((SpawnMarker marker, _) in _pending) marker.Deactivate();
+        foreach ((SpawnMarker marker, _, _) in _pending) marker.Deactivate();
         _pending.Clear();
     }
 
@@ -151,6 +165,9 @@ public partial class MonsterField : Node2D
     /// PushWarning 并拒绝（绝不静默扩容——容量问题要在开发期暴露，波次系统再按需调参）。
     /// </summary>
     public Monster? SpawnAt(Vector2 pos)
+        => SpawnAt(pos, ShamblerKind);
+
+    public Monster? SpawnAt(Vector2 pos, int kind)
     {
         if (_active.Count >= GameDefs.MonsterMaxActive)
         {
@@ -164,9 +181,9 @@ public partial class MonsterField : Node2D
             return null;
         }
         monster.GlobalPosition = pos;
-        monster.Activate(_player!);
+        monster.Activate(_player!, kind);
         _active.Add(monster);
-        GD.Print($"[MONSTER] spawn at ({pos.X:F1},{pos.Y:F1}) active={_active.Count}");
+        GD.Print($"[MONSTER] spawn kind={kind} at ({pos.X:F1},{pos.Y:F1}) active={_active.Count}");
         return monster;
     }
 
@@ -235,6 +252,7 @@ public partial class MonsterField : Node2D
     /// </summary>
     public void KillForSmoke(Monster monster, bool releaseNow = true)
     {
+        for (int i = monster.Armor; i > 0; i--) monster.TakeDamage(1);
         monster.TakeDamage(99);
         if (releaseNow) Release(monster);   // false = 留着看死亡特效，淡出结束后由正常死亡链路回池
     }
@@ -280,6 +298,61 @@ public partial class MonsterField : Node2D
         }
     }
 
+    private async Task<Dictionary<string, bool>> CheckVariants(Master player)
+    {
+        var checks = new Dictionary<string, bool>();
+        Vector2 start = player.GlobalPosition;
+        Vector2 spot = start + Vector2.Right * 2.5f;
+        bool mix = true;
+        for (int wave = 1; wave <= 4; wave++)
+        {
+            var kinds = Enumerable.Range(0, wave + GameDefs.WaveExtraMonsters)
+                .Select(index => KindForWave(wave, index)).ToHashSet();
+            mix &= kinds.SetEquals(Enumerable.Range(0, wave));
+        }
+        checks["variant_waves"] = mix;
+        SpawnWarned(spot, ArmorKind);
+        await SmokeFlags.WaitPhysicsFrames(this, 55);
+        Monster armor = _active.Single();
+        armor.TakeDamage(1);
+        bool blocked = armor.Kind == ArmorKind && armor.Armor == 1 && armor.Hp == GameDefs.MonsterHp;
+        armor.TakeDamage(1);
+        armor.TakeDamage(1);
+        checks["armor_break"] = blocked && armor.Armor == 0 && armor.Hp == GameDefs.MonsterHp - 1;
+        Release(armor);
+
+        Monster caster = SpawnAt(spot, RangedKind)!;
+        int hp = player.Hp;
+        await SmokeFlags.WaitPhysicsFrames(this, 80);
+        bool locked = caster.Aiming && player.Hp == hp && caster == armor && caster.Hp == GameDefs.MonsterHp;
+        player.GlobalPosition = start + Vector2.Up * 1.2f;
+        await SmokeFlags.WaitPhysicsFrames(this, 55);
+        checks["ranged_dodge"] = locked && !caster.Aiming && player.Hp == hp;
+        await SmokeFlags.WaitPhysicsFrames(this, 150);
+        checks["ranged_hit"] = player.Hp == hp - GameDefs.RangedDamage && !player.Chilled;
+        await SmokeFlags.WaitPhysicsFrames(this, 90);
+        bool casting = caster.Aiming;
+        DissolveAll();
+        await SmokeFlags.WaitPhysicsFrames(this, 60);
+        checks["ranged_dawn_cancel"] = casting && !caster.Aiming && player.Hp == hp - GameDefs.RangedDamage;
+        _souls!.ReleaseAll();
+        player.GlobalPosition = start;
+        Monster slow = SpawnAt(start + Vector2.Left * 0.5f, SlowKind)!;
+        await SmokeFlags.WaitPhysicsFrames(this, 6);
+        Release(slow);
+        Input.ActionPress("move_right");
+        await SmokeFlags.WaitPhysicsFrames(this, 10);
+        checks["slow_speed"] = player.Chilled && Mathf.IsEqualApprox(player.Velocity.X,
+            GameDefs.MasterMoveSpeed * GameDefs.ChillSpeedMul);
+        Input.ActionRelease("move_right");
+        await SmokeFlags.WaitPhysicsFrames(this, 120);
+        checks["slow_expires"] = !player.Chilled;
+        player.GlobalPosition = start;
+        player.ResetMotion();
+        player.SetHpForSmoke(hp);
+        return checks;
+    }
+
     private async Task RunSmokeSteps(SceneTree tree)
     {
         GameRoot? root = GameRoot.Instance;
@@ -295,6 +368,8 @@ public partial class MonsterField : Node2D
         // 1) 池就绪：预实例化数量与空场起步
         bool poolOk = PoolSize == GameDefs.MonsterPoolSize && _active.Count == 0;
         int soulsSnapshot = SaveGame.Data.Souls;   // 拾取测试会加魂，结束前还原不污染存档
+
+        var variants = await CheckVariants(_player);
 
         // 2) 生成：玩家出生点在篝火净空圈内（半径 PlaneClearRadius 内无障碍），
         //    下面所有 4 格内的落点都在净空圈内 —— 怪到玩家是直线，不会被障碍绕行干扰时序。
@@ -424,7 +499,7 @@ public partial class MonsterField : Node2D
         while (!_player.Dead && wait3 < 150) { await SmokeFlags.WaitPhysicsFrames(this, 1); wait3++; }
         bool deathOk = root.PlayerDiedSeen && _player.Dead;
 
-        var assertions = new Dictionary<string, bool>
+        var assertions = new Dictionary<string, bool>(variants)
         {
             ["monster_pool_ok"] = poolOk,
             ["monster_spawn_ok"] = spawnOk,

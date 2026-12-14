@@ -176,7 +176,10 @@ public partial class NightDirector : Node
         if (_player == null || !IsInstanceValid(_player) || _monsters == null) return false;
         // 平面版：玩家周围圆环上随机落点（MonsterField 负责避开障碍与世界边）；
         // FEEL-001：先出预警叉，MonsterSpawnWarnTime 秒后怪才出现
-        bool ok = _monsters.SpawnWarned(_monsters.RingSpot(_player.GlobalPosition, GD.Randf() * Mathf.Tau));
+        int index = SpawnedInWave;
+        int kind = MonsterField.KindForWave(Wave, index);
+        bool ok = _monsters.SpawnWarned(
+            _monsters.RingSpot(_player.GlobalPosition, GD.Randf() * Mathf.Tau), kind);
         if (ok) SpawnedInWave++;
         return ok;
     }
