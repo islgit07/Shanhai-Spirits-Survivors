@@ -32,6 +32,10 @@ public partial class MapZone : Area2D
     private readonly List<Node> _inside = new();   // 正在区内的角色（灵泉 / 荆棘计时用；只在进出时增删）
     private float _timer;
     private float _interval;
+    private float _absorb;        // 血盘吸收进度 0..1（只对主角）
+    private bool _springUsed;     // 血盘已吸满回满血 → 回池消失（一次性）
+    private Master? _springPlayer; // 当前在血盘里吸收的主角
+    private int _springStartHp = -1; // 进入血盘时的血量（按进度从它慢慢补到满）
 
     public ZoneKind Kind { get; private set; }
     /// <summary>疾风带的风向（单位向量）；其它效果区为 Zero。</summary>
@@ -41,6 +45,9 @@ public partial class MapZone : Area2D
     /// <summary>疾风带长度；其它效果区为 0。</summary>
     public float Length { get; private set; }
     public bool IsActive { get; private set; }
+
+    /// <summary>血盘吸收进度 0..1（冒烟核对用）。</summary>
+    public float AbsorbProgress => _absorb;
 
     public override void _Ready()
     {
@@ -75,6 +82,11 @@ public partial class MapZone : Area2D
     public void Activate()
     {
         _inside.Clear();
+        _absorb = 0f;
+        _springUsed = false;
+        _springPlayer = null;
+        _springStartHp = -1;
+        _visual.SetProgress(0f);
         IsActive = true;
         Visible = true;
         SetDeferred(Area2D.PropertyName.Monitoring, true);
@@ -96,7 +108,13 @@ public partial class MapZone : Area2D
 
     public override void _PhysicsProcess(double delta)
     {
-        _timer -= (float)delta;
+        float dt = (float)delta;
+        if (Kind == ZoneKind.Spring)
+        {
+            TickSpring(dt);
+            return;
+        }
+        _timer -= dt;
         if (_timer > 0f) return;
         _timer = _interval;
         // 倒序遍历：对象可能在本轮计时里死亡 / 回收，需要就地移除
@@ -117,13 +135,62 @@ public partial class MapZone : Area2D
         }
     }
 
+    /// <summary>
+    /// 血盘（灵泉）吸收：玩家在区内时进度按 SpringAbsorbTime 秒涨到 1；每帧按进度把血补到
+    /// 从进入时的血量逐渐升到满血（能看见慢慢吸收）；离开则进度按 SpringRevertSpeed 快速倒退回 0。
+    /// 进度到 1 → 回满血 → 血盘回池消失（一次性）。已用 / 玩家死亡时直接停。
+    /// </summary>
+    private void TickSpring(float dt)
+    {
+        if (_springUsed) return;
+        Master? player = _springPlayer;
+        bool inside = player != null && GodotObject.IsInstanceValid(player) && !player.Dead && player.IsInsideZone(this);
+        if (inside && player != null && player.Hp >= GameDefs.MasterMaxHp)
+        {
+            // 满血进血盘：不消耗血盘（没有血可吸），进度不涨也不倒退。
+            _absorb = 0f;
+            _visual.SetProgress(0f);
+            return;
+        }
+        if (inside)
+        {
+            // 进入血盘时记下初始血量：按进度从它慢慢补到满血（不是每帧叠加）。
+            if (_springStartHp < 0) _springStartHp = player!.Hp;
+            _absorb = Mathf.Min(1f, _absorb + dt / GameDefs.SpringAbsorbTime);
+        }
+        else
+        {
+            _absorb = Mathf.Max(0f, _absorb - dt * GameDefs.SpringRevertSpeed);
+            if (_absorb <= 0f)
+            {
+                _visual.SetProgress(0f);
+                _springPlayer = null;
+                _springStartHp = -1;
+                SetPhysicsProcess(false);   // 进度归零 → 停止处理（等再次进入）
+            }
+        }
+        _visual.SetProgress(_absorb);
+        if (inside && player != null)
+        {
+            int start = Mathf.Max(0, _springStartHp);
+            // 进度未满时按 floor 慢慢补（避免提前满血导致血盘不消失）；满进度才回满。
+            int target = _absorb >= 1f
+                ? GameDefs.MasterMaxHp
+                : Mathf.Min(GameDefs.MasterMaxHp,
+                    start + (int)Mathf.Floor(_absorb * (GameDefs.MasterMaxHp - start)));
+            player.HealTo(target);
+            if (_absorb >= 1f)
+            {
+                _springUsed = true;
+                player.HealTo(GameDefs.MasterMaxHp);
+                Deactivate();   // 血盘用掉 → 消失回池（一次性）
+            }
+        }
+    }
+
     private void Hit(Node node)
     {
-        if (Kind == ZoneKind.Spring)
-        {
-            if (node is Master master && master.Hp < GameDefs.MasterMaxHp) master.Heal(1);
-        }
-        else if (Kind == ZoneKind.Thorns)
+        if (Kind == ZoneKind.Thorns)
         {
             if (node is Master master) master.TakeDamage(GameDefs.ThornsDamage);
             else if (node is Monster monster) monster.TakeDamage(GameDefs.ThornsDamage);
@@ -133,6 +200,7 @@ public partial class MapZone : Area2D
     private void OnEntered(Node body)
     {
         if (body is IZoneTarget target) target.ApplyZone(Kind, WindDir, true);
+        if (body is Master enterMaster) enterMaster.NoteZone(this, true);
         if (Kind is not (ZoneKind.Spring or ZoneKind.Thorns)) return;
         if (body is not Master and not Monster) return;
         if (_inside.Contains(body)) return;
@@ -143,12 +211,23 @@ public partial class MapZone : Area2D
             SetPhysicsProcess(true);
         }
         if (Kind == ZoneKind.Thorns) Hit(body);   // 荆棘进入即扣一次
+        if (Kind == ZoneKind.Spring && body is Master springMaster)
+        {
+            // 记录正在吸收的主角：离开后还要继续倒退进度，所以不在这里清零。
+            _springPlayer = springMaster;
+        }
     }
 
     private void OnExited(Node body)
     {
         if (body is IZoneTarget target) target.ApplyZone(Kind, WindDir, false);
+        if (body is Master exitMaster) exitMaster.NoteZone(this, false);
         _inside.Remove(body);
+        if (Kind == ZoneKind.Spring)
+        {
+            // 离开后不关物理处理：进度还要快速回退到 0；等回到 0 才停（TickSpring 里清）。
+            return;
+        }
         if (_inside.Count == 0) SetPhysicsProcess(false);
     }
 }

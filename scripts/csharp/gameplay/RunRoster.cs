@@ -35,7 +35,7 @@ public sealed class RunRoster
     public IReadOnlyList<RunCompanion> Members => _members;
     public int Count => _members.Count;
 
-    public static string NameOf(string id) => $"随从 {id}";
+    public static string NameOf(string id) => Localization.IsEnglish ? $"Companion {id}" : $"随从 {id}";
 
     public void Clear() => _members.Clear();
 

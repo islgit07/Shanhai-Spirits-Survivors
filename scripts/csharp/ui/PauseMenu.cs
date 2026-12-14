@@ -61,6 +61,7 @@ public partial class PauseMenu : CanvasLayer
                              .GetNode<VBoxContainer>("RosterRows");
         _offer = GetParent().GetNodeOrNull<CompanionOffer>("CompanionOffer");
 
+        Retext();
         _resumeButton.Pressed += Resume;
         _settingsButton.Pressed += OpenSettings;
         _quitButton.Pressed += QuitToStart;
@@ -82,6 +83,22 @@ public partial class PauseMenu : CanvasLayer
             return;
         }
         GD.Print("[PAUSE] ready esc=on buttons=继续/设置/退出");
+    }
+
+    /// <summary>按当前语言重写暂停菜单的全部可见文案（场景静态文本是中文，这里覆盖）。</summary>
+    private void Retext()
+    {
+        PanelContainer panel = _panel;
+        panel.GetNode<Label>("VBox/Title").Text = Localization.T("pause_title");
+        _resumeButton.Text = Localization.T("resume");
+        _settingsButton.Text = Localization.T("setting");
+        _quitButton.Text = Localization.T("quit");
+        _settingsBackButton.Text = Localization.T("back");
+        _settings.GetNode<Label>("SettingsTitle").Text = Localization.T("setting");
+        _settings.GetNode<Label>("Placeholder").Text = Localization.T("settings_hint");
+        _root.GetNode<Label>("Center/Panel/VBox/Columns/Left/Hint").Text = Localization.T("pause_hint");
+        _root.GetNode<Label>("Center/Panel/VBox/Columns/Right/VBox/RosterTitle").Text = Localization.T("roster_title");
+        _root.GetNode<Label>("Center/Panel/VBox/Columns/Right/VBox/RosterHint").Text = Localization.T("roster_hint");
     }
 
     /// <summary>主菜单三按钮的上下焦点环（键盘/手柄通用）。</summary>
@@ -113,8 +130,8 @@ public partial class PauseMenu : CanvasLayer
             RunCompanion? c = filled ? roster!.Members[i] : null;
             Color tint = filled ? UiSkin.Text : UiSkin.EmptySlot;
             string text = filled
-                ? $"{i + 1}  {c!.DisplayName}　等级 {c.Level}　资质 {c.Quality}"
-                : $"{i + 1}  空";
+                ? Localization.T("roster_row", i + 1, c!.DisplayName, c.Level, c.Quality)
+                : $"{i + 1}  {Localization.T("roster_empty")}";
             Label row = UiSkin.MakeLabel(text, 18, tint);
             row.CustomMinimumSize = new Vector2(0f, 72f);
             row.VerticalAlignment = VerticalAlignment.Center;

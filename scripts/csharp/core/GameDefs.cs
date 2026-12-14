@@ -66,7 +66,9 @@ public static class GameDefs
     public const float MudSpeedMul = 0.7f;            // 泥地里的移动倍率（主角与怪一样）
     public const int ZoneSpringCount = 2;             // 灵泉数量（固定 2 个：全图唯一的回血点）
     public const float ZoneSpringRadius = 1.5f;
-    public const float SpringHealInterval = 3.0f;     // 灵泉回血间隔（秒），每次回 1
+    public const float SpringHealInterval = 3.0f;     // （旧）灵泉回血间隔（秒）
+    public const float SpringAbsorbTime = 3.0f;       // 血盘吸满所需持续站立秒数
+    public const float SpringRevertSpeed = 2.0f;      // 离开血盘后进度每秒倒退的倍率（快速退回）
     public const int ZoneThornsCountMin = 3;          // 荆棘片数下限
     public const int ZoneThornsCountMax = 5;          // 上限
     public const float ZoneThornsRadiusMin = 1.2f;

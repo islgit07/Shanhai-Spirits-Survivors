@@ -35,6 +35,15 @@ public partial class StartPage : Control
             menu.GetNode<Button>("Exit"),
         };
 
+        // 语言：所有可见文案按当前语言写入（不依赖场景静态文本）。
+        _buttons[0].Text = Localization.T("start");
+        _buttons[1].Text = Localization.T("upgrade");
+        _buttons[2].Text = Localization.T("setting");
+        _buttons[3].Text = Localization.T("library");
+        _buttons[4].Text = Localization.T("exit");
+        if (GetNodeOrNull<Label>("Title") is Label title) title.Text = Localization.T("title");
+        if (GetNodeOrNull<Label>("Help") is Label help) help.Text = Localization.T("start_help");
+
         _buttons[0].Pressed += OnStart;
         _buttons[1].Pressed += OnUpgrade;
         _buttons[2].Pressed += OnSetting;
@@ -53,7 +62,7 @@ public partial class StartPage : Control
         // 版本号 Label：拼上 project.godot 里的 application/config/version
         var version = ProjectSettings.GetSetting("application/config/version", "dev").AsString();
         if (string.IsNullOrEmpty(version)) version = "dev";
-        GetNode<Label>("Label").Text = $"版本号：{version}";
+        GetNode<Label>("Label").Text = Localization.T("version_prefix") + version;
 
         // 仅 --smoke 生效：开始页自动进游戏，让 GameRoot 接管无头冒烟并自行退出。
         // 延迟一帧：_Ready 期间场景树正在 add/remove children，直接切场景会让新场景的

@@ -1880,3 +1880,11 @@ GameRoot 仍是枢纽（HUD / 死亡 / 相机结算都在它的分片里）；Co
 ### v0.0017 波内分批刷新
 
 将单波从“刷齐名额就转清场”改为“按时间分批刷新”：第 1 波首批 1 只，后续波首批最多 4 只；首批后每批 3 + ceil(k/2) 只，间隔从 1.05 秒逐渐降至 0.55 秒；满员时等待空位继续补刷，只有本波名额全部生成且场上怪（含预警）清空后才进入下一波休整。验证项 `night_wave1_not_dumped`、`night_wave_spread_ok` 通过；自检 244/244，smoke、night-smoke、monster-smoke、level-smoke、new-monsters-smoke 全 PASS。
+
+## 2026-12-14 · v0.0018 体验与本地化
+
+- HUD 生命改长条 `ProgressBar`（`HpBar`）+ 数值 `生命 N/M`，`GameRoot.UpdateHpHud`；旧 ♥/♡ 文本移除。
+- 魂魄避刺：`SoulField.BindPlane` 注入 `PlaneField`，`SafeDropPos` 把落在荆棘区的落点挪到最近安全点（`--map-smoke` 新增 `map_soul_avoids_thorns_ok`）。
+- 血盘（灵泉）改一次性吸收：`MapZone.TickSpring` 进度 0→1（约 3 秒）渐变回血、离开快速倒退、吸满回满血后 `Deactivate` 消失；`MapZoneVisual` 进度内圈；`Master.HealTo` / `NoteZone` / `IsInsideZone`。`--map-smoke` 的 `map_spring_heals_ok` 改为吸收 + 倒退 + 消失断言。
+- 中英双语：`Localization` 静态表 + `SettingsService.LanguageIndex`（0 中文 / 1 English，ConfigFile 持久化）；设置页新增语言下拉；开始页、设置页、图鉴、暂停菜单、HUD、本命选择、三选一、养成、死亡屏文本按语言切换。`--settings-smoke` 增语言往返断言（`_focusables` 6 项）。
+- 构建 0 警告 0 错误；自检 244/244；smoke / map / monster / night / level / feel / pause / offer / new-monsters / settings / library 冒烟全 PASS。

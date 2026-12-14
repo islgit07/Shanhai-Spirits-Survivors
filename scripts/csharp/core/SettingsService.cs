@@ -20,11 +20,15 @@ public static class SettingsService
     private const string KeyMasterVolume = "master_volume";
     private const string KeyWindowMode = "window_mode";
     private const string KeyContentScale = "content_scale";
+    private const string KeyLanguage = "language";
 
     /// <summary>画面缩放档位（索引 → 倍率），设置页 OptionButton 与之一一对应。</summary>
     public static readonly float[] ScaleSteps = { 0.75f, 1.0f, 1.25f, 1.5f };
     public static readonly string[] ScaleLabels = { "小 (75%)", "标准 (100%)", "大 (125%)", "特大 (150%)" };
     public static readonly string[] WindowModeLabels = { "窗口", "最大化", "全屏" };
+    /// <summary>语言选项（索引 → 显示名）；文案在设置页按当前语言本地化。</summary>
+    public static readonly string[] LanguageLabelsZh = { "简体中文", "English" };
+    public static readonly string[] LanguageLabelsEn = { "Simplified Chinese", "English" };
 
     private static ConfigFile? _cache;
 
@@ -40,6 +44,7 @@ public static class SettingsService
             cfg.SetValue(Section, KeyMasterVolume, cfg.GetValue(Section, KeyMasterVolume, 1.0f));
             cfg.SetValue(Section, KeyWindowMode, cfg.GetValue(Section, KeyWindowMode, 0));
             cfg.SetValue(Section, KeyContentScale, cfg.GetValue(Section, KeyContentScale, 1));
+            cfg.SetValue(Section, KeyLanguage, cfg.GetValue(Section, KeyLanguage, 0));
         }
         else
         {
@@ -48,6 +53,7 @@ public static class SettingsService
             cfg.SetValue(Section, KeyMasterVolume, 1.0f);
             cfg.SetValue(Section, KeyWindowMode, 0);
             cfg.SetValue(Section, KeyContentScale, 1);
+            cfg.SetValue(Section, KeyLanguage, 0);
         }
         return cfg;
     }
@@ -63,6 +69,10 @@ public static class SettingsService
 
     /// <summary>画面缩放档位索引（对应 ScaleSteps / ScaleLabels）。</summary>
     public static int ContentScaleIndex => Mathf.Clamp(Data.GetValue(Section, KeyContentScale, 1).AsInt32(), 0, ScaleSteps.Length - 1);
+
+    /// <summary>语言索引：0=简体中文，1=English。</summary>
+    public static int LanguageIndex => Mathf.Clamp(Data.GetValue(Section, KeyLanguage, 0).AsInt32(), 0, 1);
+    public static bool IsEnglish => LanguageIndex == 1;
 
     // ---------------------------------------------------------------- 写（每次立即落盘）
     public static void SetReducedMotion(bool value)
@@ -90,6 +100,13 @@ public static class SettingsService
         Data.SetValue(Section, KeyContentScale, Mathf.Clamp(index, 0, ScaleSteps.Length - 1));
         Save();
         ApplyScale();
+    }
+
+    public static void SetLanguage(int index)
+    {
+        Data.SetValue(Section, KeyLanguage, Mathf.Clamp(index, 0, 1));
+        Save();
+        Localization.Apply();
     }
 
     private static void Save()

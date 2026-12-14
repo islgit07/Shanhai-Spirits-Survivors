@@ -39,6 +39,8 @@ public partial class UpgradeScreen : Control
         _heroPanel = GetNode<VBoxContainer>("HeroPanel");
         _growthPanel = GetNode<VBoxContainer>("GrowthPanel");
         _hint = GetNode<Label>("Hint");
+        if (GetNodeOrNull<Label>("Title") is Label title) title.Text = Localization.T("upgrade_title");
+        if (GetNodeOrNull<Button>("Back") is Button back) back.Text = Localization.T("back");
 
         StyleStaticText();
         _spirits = SpiritCatalog.All;
@@ -108,15 +110,15 @@ public partial class UpgradeScreen : Control
     {
         ClearChildren(_heroPanel);
         ClearChildren(_growthPanel);
-        _soulsLabel.Text = $"魂魄：{SaveGame.Data.Souls}";
+        _soulsLabel.Text = Localization.T("souls", SaveGame.Data.Souls);
         if (_spirits.Count == 0)
         {
-            _hint.Text = "没有随从定义卡，请检查 resources/spirits/";
+            _hint.Text = Localization.T("upgrade_empty");
             return;
         }
 
         SpiritDef def = _spirits[_activeTab];
-        _hint.Text = $"当前本命：{def.DisplayName}　·　升级消耗魂魄，自动存档　·　Enter / A 确认";
+        _hint.Text = Localization.T("upgrade_hint", Localization.IsEnglish ? Localization.T($"spirit_{def.Id}") : def.DisplayName);
         BuildHeroTree(def);
         BuildGrowthRows(def);
         GD.Print($"[UPGRADE] refresh id={def.Id} souls={SaveGame.Data.Souls}");
@@ -129,11 +131,11 @@ public partial class UpgradeScreen : Control
 
     private void BuildHeroTree(SpiritDef def)
     {
-        AddSectionTitle(_heroPanel, $"主角升级树 · {def.DisplayName}");
+        AddSectionTitle(_heroPanel, Localization.T("upgrade_hero_tree", def.DisplayName));
         UpgradeTreeDef tree = UpgradeCatalog.Tree(def.Id);
         if (!tree.IsValid(out string reason))
         {
-            AddNote(_heroPanel, $"升级树配置异常：{reason}（已用默认树展示）");
+            AddNote(_heroPanel, Localization.T("upgrade_tree_bad", reason));
             tree = UpgradeTreeDef.CreateFallback(def.Id, def.DisplayName);
         }
 
@@ -151,8 +153,11 @@ public partial class UpgradeScreen : Control
             bool affordable = SaveGame.Data.Souls >= cost;
 
             string prefix = depth[i] == 0 ? "◆ " : new string('　', Math.Min(depth[i], 5)) + "├ ";
-            string state = maxed ? "（已满）" : !unlocked ? "（需前置）" : !affordable ? "（魂魄不足）" : "";
-            string text = $"{prefix}{tree.NodeNames[i]}　Lv {level}/{tree.MaxLevelPerNode}　+{tree.NodeHpBonus[i]}血　{cost}魂 {state}";
+            string state = maxed ? Localization.T("upgrade_node_max")
+                : !unlocked ? Localization.T("upgrade_node_lock")
+                : !affordable ? Localization.T("upgrade_node_poor") : "";
+            string text = Localization.T("upgrade_node_text", prefix, tree.NodeNames[i], level,
+                tree.MaxLevelPerNode, tree.NodeHpBonus[i], cost, state);
 
             var btn = UiSkin.MakeButton(text, 17);
             btn.FocusMode = Control.FocusModeEnum.All;
@@ -180,7 +185,7 @@ public partial class UpgradeScreen : Control
 
     private void BuildGrowthRows(SpiritDef def)
     {
-        AddSectionTitle(_growthPanel, $"随从局外养成 · {def.DisplayName}");
+        AddSectionTitle(_growthPanel, Localization.T("upgrade_growth", def.DisplayName));
         SpiritGrowth growth = SaveGame.Growth(def.Id);
         foreach (GrowthStat stat in Enum.GetValues<GrowthStat>())
         {
@@ -189,14 +194,16 @@ public partial class UpgradeScreen : Control
 
             int stepCount = growth.StepCount(stat);
             bool maxed = stepCount >= GameDefs.GrowthMaxStep;
+            string statName = Localization.IsEnglish ? stat.ToString() : growth.Label(stat);
             var label = UiSkin.MakeLabel(
-                $"{growth.Label(stat)}：{growth.Value(stat)}（已加 {stepCount}/{GameDefs.GrowthMaxStep}）", 18, UiSkin.Text);
+                Localization.T("upgrade_growth_row", statName, growth.Value(stat), stepCount, GameDefs.GrowthMaxStep), 18, UiSkin.Text);
             label.CustomMinimumSize = new Vector2(280f, 52f);
             label.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             label.VerticalAlignment = VerticalAlignment.Center;
             row.AddChild(label);
 
-            var btn = UiSkin.MakeButton(maxed ? "已满" : $"+1（{GameDefs.GrowthStepCost}魂）", 17);
+            var btn = UiSkin.MakeButton(maxed ? Localization.T("upgrade_growth_max")
+                : Localization.T("upgrade_growth_btn", GameDefs.GrowthStepCost), 17);
             btn.CustomMinimumSize = new Vector2(150f, 44f);
             btn.FocusMode = Control.FocusModeEnum.All;
             btn.Disabled = maxed || SaveGame.Data.Souls < GameDefs.GrowthStepCost;
@@ -205,7 +212,7 @@ public partial class UpgradeScreen : Control
             _growthPanel.AddChild(row);
         }
 
-        AddNote(_growthPanel, "随从成长会保存至存档，当前仅在局外生效。");
+        AddNote(_growthPanel, Localization.T("upgrade_growth_note"));
     }
 
     private void AddSectionTitle(VBoxContainer panel, string text)

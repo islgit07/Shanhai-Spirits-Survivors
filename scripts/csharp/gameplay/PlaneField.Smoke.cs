@@ -126,7 +126,8 @@ public partial class PlaneField
                            && Mathf.Abs(monsterSpeedMud - GameDefs.MonsterMoveSpeed * GameDefs.MudSpeedMul) < 0.15f;
         }
 
-        // 5) 灵泉：扣到 3 血后站进去，SpringHealInterval 内回到 4 血（且不会超过上限）
+        // 5) 血盘（灵泉）：扣到 3 血后站进去持续吸收 → 满血后血盘消失（一次性）。
+        //    还要验证「离开会快速倒退、再回来从头吸」。
         monsters.ReleaseAll();
         MapZone? spring = FirstZone(ZoneKind.Spring);
         bool springOk = false;
@@ -136,8 +137,26 @@ public partial class PlaneField
             player.SetHpForSmoke(3);
             player.GlobalPosition = spring.GlobalPosition;
             player.ResetMotion();
-            while (player.Hp < 4 && springWait < 300) { await SmokeFlags.WaitPhysicsFrames(this, 1); springWait++; }
-            springOk = player.Hp == 4;
+            // 先站一小会儿（未吸满），看进度确实在涨。
+            await SmokeFlags.WaitPhysicsFrames(this, 45);
+            float partialProgress = spring.AbsorbProgress;
+            // 离开：进度应快速倒退。
+            player.GlobalPosition = GameDefs.PlayerSpawnPos;
+            player.ResetMotion();
+            await SmokeFlags.WaitPhysicsFrames(this, 30);
+            float afterLeave = spring.AbsorbProgress;
+            bool revertOk = partialProgress > 0f && afterLeave < partialProgress;
+            // 再站到吸满：血盘回满血并消失。
+            player.SetHpForSmoke(3);
+            player.GlobalPosition = spring.GlobalPosition;
+            player.ResetMotion();
+            while (player.Hp < GameDefs.MasterMaxHp && springWait < 300 && spring.IsActive)
+            {
+                player.GlobalPosition = spring.GlobalPosition;
+                await SmokeFlags.WaitPhysicsFrames(this, 1);
+                springWait++;
+            }
+            springOk = player.Hp == GameDefs.MasterMaxHp && !spring.IsActive && revertOk;
         }
 
         // 6) 荆棘：主角进去扣血；怪进去也扣血
@@ -235,6 +254,15 @@ public partial class PlaneField
             deadwoodOk = !IsObstacleAlive(wood) && IsFree(woodPos, 0.2f) && BrokenDeadwood >= 1;
         }
 
+        // 10) 魂魄避刺：落在荆棘里的落点会被挪到荆棘外的安全点。
+        bool soulAvoidsThornsOk = true;
+        if (thorn != null && monsters.Souls != null)
+        {
+            Vector2 safe = monsters.Souls.SafeDropPos(thorn.GlobalPosition);
+            MapZone? landed = ZoneAt(safe);
+            soulAvoidsThornsOk = landed == null || landed.Kind != ZoneKind.Thorns;
+        }
+
         var assertions = new Dictionary<string, bool>
         {
             ["map_budget_ok"] = budgetOk,
@@ -247,6 +275,7 @@ public partial class PlaneField
             ["map_wind_boosts_ok"] = windOk,
             ["map_chest_opens_ok"] = chestOk,
             ["map_deadwood_breaks_ok"] = deadwoodOk,
+            ["map_soul_avoids_thorns_ok"] = soulAvoidsThornsOk,
         };
         bool ok = assertions.Values.All(v => v);
         SaveGame.SetSoulsForSmoke(soulsSnapshot);   // 还原存档魂魄（开箱测试的净零证明见报告）

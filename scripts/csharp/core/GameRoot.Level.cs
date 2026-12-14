@@ -94,8 +94,8 @@ public partial class GameRoot
 	{
 		if (_levelLabel == null) return;   // 开局重置早于 HUD 绑定时什么都不做，BindLevelHud 会补一次
 		string text = _level.IsMax
-			? $"等级 {_level.Level} · 满级"
-			: $"等级 {_level.Level}   经验 {_level.Xp}/{_level.XpToNext}";
+			? Localization.T("level_label_max", _level.Level)
+			: Localization.T("level_xp", _level.Level, _level.Xp, _level.XpToNext);
 		if (text != _lastLevelText)
 		{
 			_levelLabel.Text = text;

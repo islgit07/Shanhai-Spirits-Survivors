@@ -16,6 +16,7 @@ public partial class SoulField : Node2D
     private readonly List<SoulPickup> _pool = new();
     private readonly List<SoulPickup> _groundOrder = new();   // 地上的魂魄，按掉落先后（池满时并入最早的一枚）
     private Master? _player;
+    private PlaneField? _plane;   // 魂魄落点避开荆棘（不好捡不起来）
     private PackedScene? _soulScene;
 
     /// <summary>当前地上等待拾取的魂魄数（诊断 / 冒烟读取）。</summary>
@@ -45,6 +46,9 @@ public partial class SoulField : Node2D
     /// <summary>绑定收集者（GameRoot 调用一次）。</summary>
     public void Bind(Master player) => _player = player;
 
+    /// <summary>绑定平面世界：掉落时把落在荆棘上的落点挪到最近安全点（不好捡）。</summary>
+    public void BindPlane(PlaneField plane) => _plane = plane;
+
     /// <summary>地上最早掉落的那枚魂魄的价值（冒烟核对「池满并入」用）。</summary>
     public int OldestValue => _groundOrder.Count > 0 ? _groundOrder[0].Value : 0;
 
@@ -62,12 +66,38 @@ public partial class SoulField : Node2D
             GD.Print($"[SOUL] 地上魂魄已满（{GameDefs.SoulPickupPoolSize}），本次掉落并入最早的一枚 → 价值 {_groundOrder[0].Value}");
             return;
         }
-        soul.GlobalPosition = pos;
+        soul.GlobalPosition = SafeDropPos(pos);
         soul.Activate(_player!);
         _groundOrder.Add(soul);
         ActiveCount++;
         SpawnedCount++;
         GD.Print($"[SOUL] drop at ({pos.X:F1},{pos.Y:F1}) on_ground={ActiveCount}");
+    }
+
+    /// <summary>
+    /// 魂魄落点：落在荆棘区（不好捡、还会被扎）就沿离开该区的方向挪到最近的非荆棘安全点。
+    /// 优先保持原位置（绝大多数掉落不受影响）；没有场景引用或已经是安全点时原样返回。
+    /// </summary>
+    public Vector2 SafeDropPos(Vector2 pos)
+    {
+        if (_plane == null || _plane.ZoneAt(pos) is not MapZone zone || zone.Kind != ZoneKind.Thorns)
+            return pos;
+        // 从荆棘圆心指向落点的方向再推一点：走到区外并避开挡路物。
+        Vector2 dir = pos - zone.GlobalPosition;
+        if (dir.LengthSquared() < 0.0001f) dir = Vector2.Right;
+        dir = dir.Normalized();
+        float radius = zone.Radius + 0.6f;
+        Vector2 center = zone.GlobalPosition;
+        var rng = new RandomNumberGenerator { Seed = 12345 };
+        for (int i = 0; i < 14; i++)
+        {
+            float angle = Mathf.Atan2(dir.Y, dir.X) + i * 0.42f * (i % 2 == 0 ? 1f : -1f);
+            Vector2 candidate = GameDefs.ClampToWorld(center + Vector2.FromAngle(angle) * radius, GameDefs.PlaneEdgeMargin);
+            if (!_plane.IsFree(candidate, 0.35f)) continue;
+            MapZone? at = _plane.ZoneAt(candidate);
+            if (at == null || at.Kind != ZoneKind.Thorns) return candidate;
+        }
+        return pos;   // 找不到更安全的位置：保持原位（不丢魂魄）
     }
 
     /// <summary>回收一枚魂魄（玩家拾取后由 SoulPickup 回调，或开局清空）。</summary>

@@ -1,6 +1,6 @@
 {
   "project": "山海幻灵",
-  "version": "0.0017",
+  "version": "0.0018",
   "result": "PASS",
   "checks": [
     {
@@ -64,7 +64,7 @@
       "detail": ""
     },
     {
-      "name": "config/version = 0.0017",
+      "name": "config/version = 0.0018",
       "ok": true,
       "detail": ""
     },
@@ -74,7 +74,7 @@
       "detail": ""
     },
     {
-      "name": "overview 现行版本与脚本一致（现行 0.0017）",
+      "name": "overview 现行版本与脚本一致（现行 0.0018）",
       "ok": true,
       "detail": ""
     },
@@ -134,9 +134,9 @@
       "detail": ""
     },
     {
-      "name": "C# 脚本数量 = 53",
+      "name": "C# 脚本数量 = 54",
       "ok": true,
-      "detail": "53 个"
+      "detail": "54 个"
     },
     {
       "name": "零 GDScript",
@@ -379,7 +379,7 @@
       "detail": ""
     },
     {
-      "name": "怪物系统：HP HUD（♥/♡ 文本 + HealthChanged 重绘；节点在 Hud.tscn，脚本只取引用不 new）",
+      "name": "怪物系统：HP HUD（长条进度 + 生命数值 + HealthChanged 重绘；节点在 Hud.tscn，脚本只取引用不 new）",
       "ok": true,
       "detail": ""
     },

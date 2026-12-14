@@ -37,6 +37,7 @@ public partial class Setting : Control
     private Label _volumeValue = null!;
     private OptionButton _windowMode = null!;
     private OptionButton _contentScale = null!;
+    private OptionButton _language = null!;
     private readonly List<Control> _focusables = new();
 
     public override void _Ready()
@@ -47,19 +48,22 @@ public partial class Setting : Control
         _rows = GetNode<VBoxContainer>("Panel/Margin/Rows");
         _back = GetNode<Button>("Back");
         _hint = GetNode<Label>("Hint");
+        GetNode<Label>("Title").Text = Localization.T("settings_title");
+        _back.Text = Localization.T("back");
 
         BuildHeader();
         BuildReducedMotion();
         BuildVolume();
         BuildWindowMode();
         BuildContentScale();
+        BuildLanguage();
         BuildControlsHelp();
         BuildAbout();
 
         _back.Pressed += OnBack;
         UiSkin.StyleButton(_back);
         UiSkin.StyleLabel(_hint, 15, UiSkin.SubtleText);
-        _hint.Text = "鼠标点击　·　摇杆选择　·　Enter / A 确认　·　ESC / B 返回";
+        _hint.Text = Localization.T("settings_hint");
 
         // 焦点链：所有可交互控件（含返回）串成上下环，键盘/手柄通用。
         _focusables.Add(_back);
@@ -95,7 +99,7 @@ public partial class Setting : Control
     // ---------------------------------------------------------------- 控件构造
     private void BuildHeader()
     {
-        Label l = UiSkin.MakeLabel("画面与操作", 21, UiSkin.Gold);
+        Label l = UiSkin.MakeLabel(Localization.T("settings_header"), 21, UiSkin.Gold);
         l.MouseFilter = Control.MouseFilterEnum.Ignore;
         _rows.AddChild(l);
     }
@@ -121,13 +125,13 @@ public partial class Setting : Control
 
     private void BuildReducedMotion()
     {
-        HBoxContainer row = MakeRow("减弱动效", out _);
+        HBoxContainer row = MakeRow(Localization.T("reduced_motion"), out _);
         _reduced = new CheckButton { ButtonPressed = SettingsService.ReducedMotion };
         _reduced.FocusMode = Control.FocusModeEnum.All;
         _reduced.Toggled += pressed =>
         {
             SettingsService.SetReducedMotion(pressed);
-            _hint.Text = pressed ? "已开启：界面动效减弱" : "已关闭：界面动效完整";
+            _hint.Text = Localization.T(pressed ? "reduced_on" : "reduced_off");
         };
         _focusables.Add(_reduced);
         row.AddChild(_reduced);
@@ -136,7 +140,7 @@ public partial class Setting : Control
 
     private void BuildVolume()
     {
-        HBoxContainer row = MakeRow("主音量", out _);
+        HBoxContainer row = MakeRow(Localization.T("master_volume"), out _);
         _volume = new HSlider
         {
             MinValue = 0f,
@@ -162,11 +166,11 @@ public partial class Setting : Control
 
     private void BuildWindowMode()
     {
-        HBoxContainer row = MakeRow("窗口模式", out _);
+        HBoxContainer row = MakeRow(Localization.T("window_mode"), out _);
         _windowMode = new OptionButton { CustomMinimumSize = new Vector2(360f, 0f) };
         _windowMode.FocusMode = Control.FocusModeEnum.All;
         for (int i = 0; i < SettingsService.WindowModeLabels.Length; i++)
-            _windowMode.AddItem(SettingsService.WindowModeLabels[i], i);
+            _windowMode.AddItem(Localization.T($"window_mode_{i}"), i);
         _windowMode.Selected = SettingsService.WindowModeIndex;
         _windowMode.ItemSelected += index => SettingsService.SetWindowMode((int)index);
         _focusables.Add(_windowMode);
@@ -176,11 +180,11 @@ public partial class Setting : Control
 
     private void BuildContentScale()
     {
-        HBoxContainer row = MakeRow("画面大小", out _);
+        HBoxContainer row = MakeRow(Localization.T("content_scale"), out _);
         _contentScale = new OptionButton { CustomMinimumSize = new Vector2(360f, 0f) };
         _contentScale.FocusMode = Control.FocusModeEnum.All;
         for (int i = 0; i < SettingsService.ScaleLabels.Length; i++)
-            _contentScale.AddItem(SettingsService.ScaleLabels[i], i);
+            _contentScale.AddItem(Localization.T($"scale_{i}"), i);
         _contentScale.Selected = SettingsService.ContentScaleIndex;
         _contentScale.ItemSelected += index => SettingsService.SetContentScale((int)index);
         _focusables.Add(_contentScale);
@@ -188,14 +192,42 @@ public partial class Setting : Control
         _rows.AddChild(row);
     }
 
+    private void BuildLanguage()
+    {
+        HBoxContainer row = MakeRow(Localization.T("language"), out _);
+        _language = new OptionButton { CustomMinimumSize = new Vector2(360f, 0f) };
+        _language.FocusMode = Control.FocusModeEnum.All;
+        string[] labels = Localization.IsEnglish
+            ? SettingsService.LanguageLabelsEn : SettingsService.LanguageLabelsZh;
+        for (int i = 0; i < labels.Length; i++)
+            _language.AddItem(labels[i], i);
+        _language.Selected = SettingsService.LanguageIndex;
+        _language.ItemSelected += index =>
+        {
+            SettingsService.SetLanguage((int)index);
+            // 语言切换后需要重建本页文本：直接重新载入设置页。
+            ReloadAfterLanguage();
+        };
+        _focusables.Add(_language);
+        row.AddChild(_language);
+        _rows.AddChild(row);
+    }
+
+    private void ReloadAfterLanguage()
+    {
+        if (OverlayMode)
+        {
+            // overlay 下不切场景：发 Closed 让暂停菜单重建设置页即可（下次打开即新语言）。
+            _hint.Text = Localization.T("language") + " ✓";
+            return;
+        }
+        GetTree().ChangeSceneToFile(StartScenePath);
+    }
+
     private void BuildControlsHelp()
     {
-        SectionTitle("控制说明");
-        var help = UiSkin.MakeLabel(
-            "移动　WASD / 方向键 / 手柄十字键·左摇杆\n" +
-            "交互　E / 手柄 A（点火·祈祷·开宝箱）\n" +
-            "暂停　ESC / 手柄 Start　　确认　Enter / 手柄 A　　返回　ESC / 手柄 B",
-            17, UiSkin.SubtleText);
+        SectionTitle(Localization.T("controls_title"));
+        var help = UiSkin.MakeLabel(Localization.T("controls_text"), 17, UiSkin.SubtleText);
         help.MouseFilter = Control.MouseFilterEnum.Ignore;
         help.AutowrapMode = TextServer.AutowrapMode.Word;
         _rows.AddChild(help);
@@ -203,11 +235,9 @@ public partial class Setting : Control
 
     private void BuildAbout()
     {
-        SectionTitle("关于");
+        SectionTitle(Localization.T("about_title"));
         string version = ProjectSettings.GetSetting("application/config/version", "dev").AsString();
-        var about = UiSkin.MakeLabel(
-            $"山海幻灵　版本 {version}\n以篝火为始，御山海之灵，渡二十夜。",
-            17, UiSkin.SubtleText);
+        var about = UiSkin.MakeLabel(Localization.T("about_text", version), 17, UiSkin.SubtleText);
         about.MouseFilter = Control.MouseFilterEnum.Ignore;
         about.AutowrapMode = TextServer.AutowrapMode.Word;
         _rows.AddChild(about);
@@ -232,27 +262,32 @@ public partial class Setting : Control
         bool defaultsOk = !SettingsService.ReducedMotion
                           && Mathf.IsEqualApprox(SettingsService.MasterVolume, 1f)
                           && SettingsService.WindowModeIndex == 0
-                          && SettingsService.ContentScaleIndex == 1;
+                          && SettingsService.ContentScaleIndex == 1
+                          && SettingsService.LanguageIndex == 0;
 
         // 逐项改 → 落盘 → 清缓存重读，验证 ConfigFile 往返。
         SettingsService.SetReducedMotion(true);
         SettingsService.SetMasterVolume(0.4f);
         SettingsService.SetWindowMode(2);
         SettingsService.SetContentScale(3);
+        SettingsService.SetLanguage(1);
         _reduced.ButtonPressed = SettingsService.ReducedMotion;
         _volume.Value = SettingsService.MasterVolume * 100f;
         _windowMode.Selected = SettingsService.WindowModeIndex;
         _contentScale.Selected = SettingsService.ContentScaleIndex;
+        _language.Selected = SettingsService.LanguageIndex;
         SettingsService.ResetCache();
 
         bool roundTripOk = SettingsService.ReducedMotion
                            && Mathf.IsEqualApprox(SettingsService.MasterVolume, 0.4f, 0.01f)
                            && SettingsService.WindowModeIndex == 2
-                           && SettingsService.ContentScaleIndex == 3;
+                           && SettingsService.ContentScaleIndex == 3
+                           && SettingsService.LanguageIndex == 1;
         bool uiReflectOk = _reduced.ButtonPressed && Mathf.IsEqualApprox(_volume.Value, 40f, 1f)
-                           && _windowMode.Selected == 2 && _contentScale.Selected == 3;
+                           && _windowMode.Selected == 2 && _contentScale.Selected == 3
+                           && _language.Selected == 1;
 
-        bool focusOk = _focusables.Count == 5
+        bool focusOk = _focusables.Count == 6
                        && _focusables.All(c => c.FocusMode == Control.FocusModeEnum.All)
                        && _focusables.All(c => c.FocusNeighborBottom != c.GetPath())
                        && _focusables.All(c => c.FocusNeighborTop != c.GetPath());

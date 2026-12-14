@@ -72,10 +72,25 @@ layout_mode = 2
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
 
-[node name="HpLabel" type="Label" parent="Root/TopLeft/HpPanel"]
+[node name="HpBox" type="VBoxContainer" parent="Root/TopLeft/HpPanel"]
 layout_mode = 2
 mouse_filter = 2
-text = "生命"
+theme_override_constants/separation = 4
+
+[node name="HpLabel" type="Label" parent="Root/TopLeft/HpPanel/HpBox"]
+layout_mode = 2
+mouse_filter = 2
+text = "生命 8/8"
+
+[node name="HpBar" type="ProgressBar" parent="Root/TopLeft/HpPanel/HpBox"]
+custom_minimum_size = Vector2(150, 14)
+layout_mode = 2
+mouse_filter = 2
+modulate = Color(1, 0.45, 0.42, 1)
+theme_override_styles/background = SubResource("StyleBoxFlat_bar_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_bar_fill")
+max_value = 100.0
+show_percentage = false
 
 [node name="LevelPanel" type="PanelContainer" parent="Root/TopLeft"]
 layout_mode = 2

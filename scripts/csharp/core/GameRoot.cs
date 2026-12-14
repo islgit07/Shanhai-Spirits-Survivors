@@ -74,6 +74,7 @@ public partial class GameRoot : Node2D
 	private Label _winLabel = null!;
 	private const string StartScenePath = "res://scenes/StartPage.tscn";
 	private Label _hpLabel = null!;
+	private ProgressBar _hpBar = null!;
 
 	public Master? Player;
 
@@ -94,6 +95,7 @@ public partial class GameRoot : Node2D
 		_campfire = GetNode<Campfire>("Campfire");
 		_companionOffer = GetNode<CompanionOffer>("CompanionOffer");
 		_soulField.Bind(Player!);   // 魂魄拾取判定需要主角引用（Area2D 只认这个 body）
+		_soulField.BindPlane(_plane);   // 魂魄落点避开荆棘（不好捡）
 		_night.Bind(Player!, _monsterField, _soulField);
 		_campfire.Bind(Player!);
 
@@ -231,9 +233,11 @@ public partial class GameRoot : Node2D
 	private void BindHud()
 	{
 		var hud = GetNode<CanvasLayer>("Hud");
-		_hpLabel = hud.GetNode<Label>("Root/TopLeft/HpPanel/HpLabel");
+		_hpLabel = hud.GetNode<Label>("Root/TopLeft/HpPanel/HpBox/HpLabel");
 		UiSkin.StyleLabel(_hpLabel, 18, new Color("ff9892"));
-		_hpLabel.Text = HpHudText(Player!.Hp);
+		_hpBar = hud.GetNode<ProgressBar>("Root/TopLeft/HpPanel/HpBox/HpBar");
+		UiSkin.StyleBar(_hpBar, new Color("ff9892"));
+		UpdateHpHud(Player!.Hp);
 		_phaseLabel = hud.GetNode<Label>("Root/PhaseLabel");
 		UiSkin.StyleLabel(_phaseLabel, 17, UiSkin.Gold);
 		_phaseLabel.Text = "";
@@ -242,7 +246,7 @@ public partial class GameRoot : Node2D
 		_winLabel = hud.GetNode<Label>("Root/WinLabel");
 		UiSkin.StyleLabel(_winLabel, 32, UiSkin.Gold);
 		UiSkin.Reveal(_winLabel);
-		_winLabel.Text = $"{GameDefs.NightWaveTotal} 波已坚持下来 · 胜利";
+		_winLabel.Text = Localization.T("win_banner", GameDefs.NightWaveTotal);
 		BindLevelHud(hud);   // RUN-LEVEL：血条下方的等级 / 经验
 		BindFeelHud(hud);    // FEEL-001：受击红闪 + YOU DIED 结算层
 	}
@@ -257,9 +261,9 @@ public partial class GameRoot : Node2D
 			string text = phase switch
 			{
 				NightDirector.Phase.Day => lit
-					? "白天 · 安静（篝火旁按 E 点燃下一夜）"
-					: "白天 · 安静（篝火旁按 E 点燃黑夜）",
-				_ => $"黑夜 {_night.Night} · 第 {_night.Wave}/{GameDefs.NightWaveTotal} 波",
+					? Localization.T("day_quiet_lit")
+					: Localization.T("day_quiet"),
+				_ => Localization.T("night_wave", _night.Night, _night.Wave, GameDefs.NightWaveTotal),
 			};
 			if (text != _lastPhaseText)
 			{
@@ -317,17 +321,17 @@ public partial class GameRoot : Node2D
 	}
 
 	// ---------------------------------------------------------------- 生命 HUD 与死亡处理（MONSTER-001）
-	/// <summary>左上角生命显示：♥ = 当前血 / ♡ = 已损失血（节点在 Hud.tscn；HealthChanged 时重绘）。</summary>
-
-	private static string HpHudText(int hp)
+	/// <summary>左上角生命显示：长条进度 + 数值（节点在 Hud.tscn；HealthChanged 时重绘）。</summary>
+	private void UpdateHpHud(int hp)
 	{
 		hp = Mathf.Clamp(hp, 0, GameDefs.MasterMaxHp);
-		return "生命 " + new string('♥', hp) + new string('♡', GameDefs.MasterMaxHp - hp);
+		_hpLabel.Text = Localization.T("hp", hp, GameDefs.MasterMaxHp);
+		_hpBar.Value = hp * 100.0 / GameDefs.MasterMaxHp;
 	}
 
 	private void OnHealthChanged(int newHp)
 	{
-		_hpLabel.Text = HpHudText(newHp);
+		UpdateHpHud(newHp);
 		if (newHp < _lastHp) PlayHurtFx();   // FEEL-001：掉血才有受击特效（回血不算）
 		_lastHp = newHp;
 	}

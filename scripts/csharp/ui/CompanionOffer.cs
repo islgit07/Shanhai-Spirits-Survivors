@@ -38,6 +38,10 @@ public partial class CompanionOffer : CanvasLayer
                      .GetNode<PanelContainer>("Panel")
                      .GetNode<VBoxContainer>("VBox");
         _cards = _vbox.GetNode<HBoxContainer>("Cards");
+        // 语言：标题 / 提示 / 底部（场景静态为中文，这里按当前语言覆盖）。
+        _vbox.GetNode<Label>("Title").Text = Localization.T("offer_title");
+        _vbox.GetNode<Label>("Hint").Text = Localization.T("offer_hint");
+        _vbox.GetNode<Label>("Footer").Text = Localization.T("offer_footer");
         UiSkin.Reveal(_vbox);
         _cardButtons = new Button[3];
         for (int i = 0; i < _cardButtons.Length; i++)
@@ -98,9 +102,9 @@ public partial class CompanionOffer : CanvasLayer
         {
             string id = _cardIds[i];
             string status = roster.Has(id)
-                ? $"已拥有 · 资质 {roster.QualityOf(id)}（合成）"
-                : "新随从";
-            _cardButtons[i].Text = $"{RunRoster.NameOf(id)}\n等级 1\n{status}";
+                ? Localization.T("offer_owned", roster.QualityOf(id))
+                : Localization.T("offer_new");
+            _cardButtons[i].Text = Localization.T("offer_card", RunRoster.NameOf(id), 1, status);
         }
 
         _isOpen = true;

@@ -162,13 +162,33 @@ public partial class Master : CharacterBody2D, IZoneTarget
 	}
 
 	/// <summary>
-	/// 回血唯一入口（灵泉调用）。已死亡 / 非正数忽略；不超过上限；HUD 经 HealthChanged 重绘。
+	/// 回血唯一入口（回血宝箱 / 血盘进度吸收调用）。已死亡 / 非正数忽略；不超过上限；HUD 经 HealthChanged 重绘。
 	/// </summary>
 	public void Heal(int amount)
 	{
 		if (Dead || amount <= 0 || Hp >= GameDefs.MasterMaxHp) return;
 		Hp = Mathf.Min(GameDefs.MasterMaxHp, Hp + amount);
 		EmitSignal(SignalName.HealthChanged, Hp);
+	}
+
+	/// <summary>把血量升到不大于上限的目标值（血盘进度吸收用，能看见慢慢回满）。</summary>
+	public void HealTo(int target)
+	{
+		if (Dead || target <= Hp) return;
+		Hp = Mathf.Min(GameDefs.MasterMaxHp, target);
+		EmitSignal(SignalName.HealthChanged, Hp);
+	}
+
+	/// <summary>是否正站在某个效果区内（血盘吸收判断玩家是否还在区内）。</summary>
+	public bool IsInsideZone(MapZone zone) => _inZone == zone;
+
+	private MapZone? _inZone;
+
+	/// <summary>效果区进出通知（MapZone 调用）：记录当前所在区。</summary>
+	public void NoteZone(MapZone zone, bool enter)
+	{
+		if (enter) _inZone = zone;
+		else if (_inZone == zone) _inZone = null;
 	}
 
 	/// <summary>

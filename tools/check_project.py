@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""山海幻灵 v0.0017 工程静态自检（离线，不启动 Godot）
+"""山海幻灵 v0.0018 工程静态自检（离线，不启动 Godot）
 
 检查：工程配置 / 零 autoload / C# 工具链 / 脚本与 UID 配对 /
 保留项完整（移动手感常量、GND-001 地板硬约束、白箱、冒烟）/
@@ -14,11 +14,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
-VERSION = "0.0017"
+VERSION = "0.0018"
 # GameRoot 已按职责拆成 partial 文件（P1 重构）。断言按「清单内全部文件拼接」检查，
 # 且校验清单与磁盘一致——新增 partial 必须同步清单，否则自检直接红（防止拆分文件绕过回归网）。
 # v0.001 平面化：BlockField 的五个 partial 已随平台内核删除，SpiritFollow 的三个 partial 已并回主文件。
-EXPECTED_CS = 53
+EXPECTED_CS = 54
 
 # RUN-LEVEL：等级与经验（击杀 → 经验 → 升级弹三选一 + 血条下方 HUD）单独一分片。
 # v0.0012：手感与反馈（受击特效 / YOU DIED / --feel-smoke）单独一分片。
@@ -318,7 +318,8 @@ check("地图内容：效果区经 IZoneTarget 向下通知，主角与怪同口
       and "InMud ? GameDefs.MudSpeedMul : 1f" in master_cs and "InMud ? GameDefs.MudSpeedMul : 1f" in monster_cs
       and "if (node is Master master) master.TakeDamage(GameDefs.ThornsDamage);" in zone_cs
       and "else if (node is Monster monster) monster.TakeDamage(GameDefs.ThornsDamage);" in zone_cs
-      and "if (node is Master master && master.Hp < GameDefs.MasterMaxHp) master.Heal(1);" in zone_cs)
+      and "private void TickSpring(float dt)" in zone_cs
+      and "player.HealTo(target)" in zone_cs)
 check("地图内容：疾风带按自身速度百分比叠加，站着不动不漂（怪逆风仍能挪进来，不会卡在波次外）",
       "input != Vector2.Zero && _wind != Vector2.Zero" in master_cs
       and "GameDefs.WindSpeedMul * speed" in monster_cs
@@ -393,8 +394,10 @@ check("怪物系统：死亡回开始页（Died 信号 + 定格延迟 + 存活�
       "Died" in root_cs and "PlayerDiedSeen" in root_cs
       and "StartPage.tscn" in root_cs and "DeathRestartDelay" in root_cs
       and "IsInstanceValid" in root_cs)
-check("怪物系统：HP HUD（♥/♡ 文本 + HealthChanged 重绘；节点在 Hud.tscn，脚本只取引用不 new）",
-      "BindHud" in root_cs and 'Root/TopLeft/HpPanel/HpLabel' in root_cs and "HealthChanged" in root_cs and "生命" in root_cs)
+check("怪物系统：HP HUD（长条进度 + 生命数值 + HealthChanged 重绘；节点在 Hud.tscn，脚本只取引用不 new）",
+      "BindHud" in root_cs and 'Root/TopLeft/HpPanel/HpBox/HpLabel' in root_cs
+      and 'Root/TopLeft/HpPanel/HpBox/HpBar' in root_cs and "HealthChanged" in root_cs
+      and "UpdateHpHud" in root_cs and 'Localization.T("hp"' in root_cs)
 check("怪物系统：--monster-smoke 独立冒烟（池/生成/横竖双向追踪/复用/接触/无敌/上限/死亡/血量/魂魄/近战/迎击）",
       "MONSTER_SMOKE_JSON_BEGIN" in mfield_cs
       and all(k in mfield_cs for k in ("monster_pool_ok", "monster_spawn_ok",

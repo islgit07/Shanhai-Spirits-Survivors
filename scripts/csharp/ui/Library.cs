@@ -28,11 +28,13 @@ public partial class Library : Control
         _detail = GetNode<VBoxContainer>("DetailPanel/Margin/Detail");
         _back = GetNode<Button>("Back");
         _hint = GetNode<Label>("Hint");
+        if (GetNodeOrNull<Label>("Title") is Label title) title.Text = Localization.T("codex_title");
+        _back.Text = Localization.T("back");
 
         BuildList();
         UiSkin.StyleButton(_back);
         UiSkin.StyleLabel(_hint, 15, UiSkin.SubtleText);
-        _hint.Text = "↑↓ / 摇杆选择　·　Enter / A 查看　·　ESC / B 返回";
+        _hint.Text = Localization.T("library_hint");
 
         _back.Pressed += OnBack;
         // 焦点链：列表上下首尾循环，列表末尾接返回，返回上接列表末尾。
@@ -64,7 +66,7 @@ public partial class Library : Control
         {
             MonsterCodex.Entry e = MonsterCodex.All[i];
             int index = i;
-            var btn = UiSkin.MakeButton($"第 {e.FirstWave,2} 波　{e.Name}", 19);
+            var btn = UiSkin.MakeButton(Localization.T("library_item", e.FirstWave.ToString("00"), e.LocalizedName), 19);
             btn.CustomMinimumSize = new Vector2(0f, 52f);
             btn.FocusMode = Control.FocusModeEnum.All;
             btn.Pressed += () => Select(index);
@@ -87,19 +89,19 @@ public partial class Library : Control
             child.QueueFree();
         }
 
-        Label name = UiSkin.MakeLabel(e.Name, 30, e.Tint);
+        Label name = UiSkin.MakeLabel(e.LocalizedName, 30, e.Tint);
         name.MouseFilter = Control.MouseFilterEnum.Ignore;
         _detail.AddChild(name);
 
         _detail.AddChild(UiSkin.MakeLabel("────────────────", 16, UiSkin.SubtleText));
-        AddDetailLine("出处", e.Source);
-        AddDetailLine("机制", e.Mechanism);
-        AddDetailLine("解锁", $"第 {e.FirstWave} 波");
+        AddDetailLine(Localization.T("library_source"), e.LocalizedSource);
+        AddDetailLine(Localization.T("library_mechanic"), e.LocalizedMechanism);
+        AddDetailLine(Localization.T("library_unlock"), Localization.T("library_wave", e.FirstWave));
 
         Label mark = UiSkin.MakeLabel("■", 26, e.Tint);
         mark.MouseFilter = Control.MouseFilterEnum.Ignore;
         _detail.AddChild(mark);
-        _hint.Text = $"{index + 1}/{MonsterCodex.Count}　{e.Name}　·　第 {e.FirstWave} 波解锁";
+        _hint.Text = Localization.T("library_hint_n", index + 1, MonsterCodex.Count, e.LocalizedName, e.FirstWave);
     }
 
     private void AddDetailLine(string key, string value)

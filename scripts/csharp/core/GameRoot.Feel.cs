@@ -74,6 +74,7 @@ public partial class GameRoot
 		_deathLabel = _deathLayer.GetNode<Label>("Root/Column/DeathLabel");
 		UiSkin.StyleLabel(_deathLabel, 72, UiSkin.Crimson);
 		_deathButton = _deathLayer.GetNode<Button>("Root/Column/ButtonCenter/DeathButton");
+		_deathButton.Text = Localization.T("death_confirm");
 		UiSkin.StyleButton(_deathButton, 22);
 		UiSkin.Reveal(_deathButton);
 		_deathButton.Pressed += ConfirmDeath;

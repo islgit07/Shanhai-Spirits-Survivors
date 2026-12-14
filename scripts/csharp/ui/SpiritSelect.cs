@@ -43,6 +43,9 @@ public partial class SpiritSelect : Control
     {
         foreach (string name in new[] { "Title", "Hint", "Footer" })
             GetNode<Label>(name).HorizontalAlignment = HorizontalAlignment.Center;
+        GetNode<Label>("Title").Text = Localization.T("select_title");
+        GetNode<Label>("Hint").Text = Localization.T("select_subtitle");
+        GetNode<Label>("Footer").Text = Localization.T("select_hint");
         UiSkin.Reveal(GetNode<Label>("Title"));
     }
 
@@ -75,9 +78,11 @@ public partial class SpiritSelect : Control
             card.AddThemeStyleboxOverride("normal", panel);
             card.GetNode<TextureRect>("Halo").Modulate = def.Tint;
             var name = card.GetNode<Label>("Name");
-            name.Text = def.DisplayName;
+            name.Text = Localization.IsEnglish ? Localization.T($"spirit_{def.Id}") : def.DisplayName;
             name.AddThemeColorOverride("font_color", def.Tint);
-            card.GetNode<Label>("Lore").Text = def.Lore;
+            card.GetNode<Label>("Lore").Text = Localization.IsEnglish
+                ? Localization.T($"lore_{def.Id}") : def.Lore;
+            card.GetNode<Label>("Confirm").Text = Localization.T("select_card_confirm");
             card.GetNode<Label>("Confirm").AddThemeColorOverride("font_color", def.Tint);
 
             // 随从预览：直接实例化 tscn，按 UI 像素高度配置，颜色来自定义卡。

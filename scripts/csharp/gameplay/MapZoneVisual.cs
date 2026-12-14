@@ -27,6 +27,7 @@ public partial class MapZoneVisual : Node2D
     private float _radius;
     private float _length;
     private float _angle;
+    private float _progress;   // 血盘吸收进度 0..1（画内圈填充用）
 
     public override void _Ready() => QueueRedraw();
 
@@ -37,6 +38,17 @@ public partial class MapZoneVisual : Node2D
         _radius = radius;
         _length = length;
         _angle = angle;
+        _progress = 0f;
+        QueueRedraw();
+    }
+
+    /// <summary>血盘吸收进度（0..1）：内圈填充随进度变大，表示「慢慢吸收」。其它区忽略。</summary>
+    public void SetProgress(float progress)
+    {
+        if (_kind != ZoneKind.Spring) return;
+        progress = Mathf.Clamp(progress, 0f, 1f);
+        if (Mathf.IsEqualApprox(progress, _progress)) return;
+        _progress = progress;
         QueueRedraw();
     }
 
@@ -50,6 +62,9 @@ public partial class MapZoneVisual : Node2D
             case ZoneKind.Spring:
                 DrawCircle(Vector2.Zero, _radius, SpringTint);
                 DrawArc(Vector2.Zero, _radius * 0.65f, 0f, Mathf.Tau, 32, SpringRingTint, 0.08f);
+                // 血盘吸收进度：内圈随进度从 0 涨到满（能看见慢慢吸收）
+                if (_progress > 0f)
+                    DrawCircle(Vector2.Zero, _radius * 0.85f * _progress, new Color(1f, 0.95f, 0.72f, 0.55f));
                 break;
             case ZoneKind.Thorns:
             {
