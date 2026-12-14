@@ -5,8 +5,9 @@ namespace ShanhaiSpiritsSurvivors;
 /// <summary>
 /// 开始页（主菜单）：键鼠双通道。
 /// 鼠标点击按钮；或 ↑/↓ 切换焦点、Enter/Space 确认（走 Godot 内置 ui_* 动作，不新增映射）。
-/// 五个按钮：开始 / 养成 / 设置 / 图鉴 / 退出；设置与图鉴尚未实装，先打日志占位。
-/// 「开始」先进本命选择页 SpiritSelect.tscn，选完再进 Main.tscn；「养成」进升级界面 UpgradeScreen.tscn。
+/// 五个按钮：开始 / 养成 / 设置 / 图鉴 / 退出。
+/// 「开始」先进本命选择页 SpiritSelect.tscn，选完再进 Main.tscn；「养成」进升级界面 UpgradeScreen.tscn；
+/// 「设置」进 Setting.tscn（写来源 meta）、「图鉴」进 Library.tscn。
 /// --smoke 时也走这条链（选择页会自动选第一只），整条链路无头可验证。
 /// 节点在 StartPage.tscn 里摆好，脚本连接焦点、动效、跳转与版本号。
 /// </summary>
@@ -16,6 +17,10 @@ public partial class StartPage : Control
     [Export] private string _gameScenePath = "res://scenes/ui/SpiritSelect.tscn";
     /// <summary>「养成」按钮跳到升级界面（v0.0005 随从系统第 3 块）。</summary>
     [Export] private string _upgradeScenePath = "res://scenes/ui/UpgradeScreen.tscn";
+    /// <summary>「设置」按钮跳到设置页（v0.0014+）。</summary>
+    private const string _settingScenePath = "res://scenes/ui/Setting.tscn";
+    /// <summary>「图鉴」按钮跳到怪物图鉴（v0.0014+）。</summary>
+    private const string _libraryScenePath = "res://scenes/ui/Library.tscn";
 
     private Button[] _buttons = null!;
 
@@ -98,14 +103,12 @@ public partial class StartPage : Control
 
     private void OnSetting()
     {
-        // TODO: 设置页实装后改为 GetTree().ChangeSceneToFile("res://scenes/Setting.tscn");
-        GD.Print("[START] 设置页尚未实装");
+        GetTree().ChangeSceneToFile(_settingScenePath);
     }
 
     private void OnLibrary()
     {
-        // TODO: 图鉴页实装后改为 GetTree().ChangeSceneToFile("res://scenes/Library.tscn");
-        GD.Print("[START] 图鉴页尚未实装");
+        GetTree().ChangeSceneToFile(_libraryScenePath);
     }
 
     private void OnExit()

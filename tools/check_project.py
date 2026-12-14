@@ -18,7 +18,7 @@ VERSION = "0.0014"
 # GameRoot 已按职责拆成 partial 文件（P1 重构）。断言按「清单内全部文件拼接」检查，
 # 且校验清单与磁盘一致——新增 partial 必须同步清单，否则自检直接红（防止拆分文件绕过回归网）。
 # v0.001 平面化：BlockField 的五个 partial 已随平台内核删除，SpiritFollow 的三个 partial 已并回主文件。
-EXPECTED_CS = 48
+EXPECTED_CS = 52
 # RUN-LEVEL：等级与经验（击杀 → 经验 → 升级弹三选一 + 血条下方 HUD）单独一分片。
 # v0.0012：手感与反馈（受击特效 / YOU DIED / --feel-smoke）单独一分片。
 GAMEROOT_PARTS = ["core/GameRoot.cs", "core/GameRoot.Feel.cs", "core/GameRoot.Level.cs", "core/GameRoot.Smoke.cs"]
@@ -1148,6 +1148,64 @@ check("新怪·--new-monsters-smoke 专项冒烟：六机制逐项断言（狰/�
                                        "mengji_lurk_then_pounce", "ziyu_horn_buff",
                                        "zhujian_knockback", "bifang_fire_zone", "fire_zone_burn"))
       and "NEWMON_SMOKE_JSON_BEGIN" in mfield_cs)
+
+# ------------------------------------------------- 17. v0.0014+ 设置页 / 怪物图鉴
+settings_cs = cs("core/SettingsService.cs")
+setting_ui_cs = cs("ui/Setting.cs")
+library_ui_cs = cs("ui/Library.cs")
+codex_cs = cs("gameplay/MonsterCodex.cs")
+setting_tscn = read(ROOT / "scenes" / "ui" / "Setting.tscn")
+library_tscn = read(ROOT / "scenes" / "ui" / "Library.tscn")
+start_cs = cs("ui/StartPage.cs")
+pause_cs = cs("ui/PauseMenu.cs")
+check("设置·ConfigFile 持久化：user:// 路径 + 四项真实生效设置（减弱动效/音量/窗口/缩放），不写 res://、不引入 autoload",
+      'SettingsPath = "user://shanhai_settings.cfg"' in settings_cs
+      and all(x in settings_cs for x in ("KeyReducedMotion", "KeyMasterVolume", "KeyWindowMode", "KeyContentScale",
+                                          "SetBusVolumeDb", "WindowSetMode", "ContentScaleFactor", "LinearToDb"))
+      and "new ConfigFile()" in settings_cs
+      and "class SettingsService" in settings_cs)
+check("设置·UiSkin 减弱动效改读游戏内设置（统一开关，不再只读系统无障碍）",
+      "bool ReducedMotion => SettingsService.ReducedMotion" in cs("ui/UiSkin.cs"))
+check("设置·场景与脚本齐备：Setting.tscn + Setting.cs，控制说明/音量/窗口/画面大小/关于五类控件",
+      'path="res://scripts/csharp/ui/Setting.cs"' in setting_tscn
+      and all(x in setting_ui_cs for x in ("BuildReducedMotion", "BuildVolume", "BuildWindowMode",
+                                            "BuildContentScale", "BuildControlsHelp", "BuildAbout"))
+      and "WindowModeLabels" in settings_cs and "ScaleLabels" in settings_cs)
+check("设置·overlay 模式：暂停菜单内嵌不切场景（保住当局进度），ProcessMode=Always + Closed 信号",
+      "public bool OverlayMode" in setting_ui_cs
+      and "ProcessMode = ProcessModeEnum.Always" in setting_ui_cs
+      and "EmitSignal(SignalName.Closed)" in setting_ui_cs
+      and "scene.Instantiate<Setting>()" in pause_cs
+      and "_settingOverlay.Closed += OnSettingOverlayClosed" in pause_cs
+      and "_settingOverlay.QueueFree()" in pause_cs)
+check("设置·--settings-smoke 专项冒烟（默认值/落盘往返/UI 反映/焦点链/overlay/还原）",
+      'SmokeFlags.Has("--settings-smoke")' in setting_ui_cs
+      and "!OverlayMode && SmokeFlags.Has" in setting_ui_cs   # 防 overlay 副本递归触发冒烟
+      and "SETTINGS_SMOKE_JSON_BEGIN" in setting_ui_cs
+      and all(x in setting_ui_cs for x in ("config_round_trip", "ui_reflects_settings", "pause_overlay_mode",
+                                            "smoke_restores_defaults")))
+check("图鉴·数据表十条覆盖全部 kind：中文名/出处/机制/解锁波次，波次取 GameDefs 常量（不硬编码数值）",
+      "public readonly record struct Entry" in codex_cs
+      and codex_cs.count("new(MonsterField.") == 10
+      and all(x in codex_cs for x in ("ShamblerKind", "ArmorKind", "RangedKind", "SlowKind", "ZhengKind",
+                                       "QinyuanKind", "BifangKind", "MengjiKind", "ZiyuKind", "ZhujianKind"))
+      and all(x in codex_cs for x in ("土蝼", "旋龟", "蠃鱼", "冰夷", "狰", "钦原", "毕方", "孟极", "足訾", "诸犍"))
+      and "GameDefs.ZhengFirstWave" in codex_cs and "GameDefs.ZhujianFirstWave" in codex_cs)
+check("图鉴·场景与脚本齐备：Library.tscn + Library.cs，左列表右详情、逐条选中更新、焦点链",
+      'path="res://scripts/csharp/ui/Library.cs"' in library_tscn
+      and all(x in library_ui_cs for x in ("BuildList", "Select(", "AddDetailLine", "FocusEntered += () => Select"))
+      and "MonsterCodex.Count" in library_ui_cs)
+check("图鉴·--library-smoke 专项冒烟（十条覆盖 kind/波次单调/列表/焦点/逐条详情/返回）",
+      'SmokeFlags.Has("--library-smoke")' in library_ui_cs
+      and "LIBRARY_SMOKE_JSON_BEGIN" in library_ui_cs
+      and all(x in library_ui_cs for x in ("ten_entries_cover_all_kinds", "waves_ascending",
+                                            "detail_updates_per_entry")))
+check("UI 入口·开始页设置/图鉴按钮接线（不再打日志占位），设置场景路径存在",
+      "GetTree().ChangeSceneToFile(_settingScenePath)" in start_cs
+      and "GetTree().ChangeSceneToFile(_libraryScenePath)" in start_cs
+      and 'res://scenes/ui/Setting.tscn' in start_cs
+      and 'res://scenes/ui/Library.tscn' in start_cs
+      and "设置页尚未实装" not in start_cs and "图鉴页尚未实装" not in start_cs)
 
 
 ok_all = all(c["ok"] for c in checks)

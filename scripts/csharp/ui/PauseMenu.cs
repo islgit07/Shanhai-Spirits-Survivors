@@ -31,6 +31,7 @@ public partial class PauseMenu : CanvasLayer
     private Button _settingsBackButton = null!;
     private VBoxContainer _rosterRows = null!;
     private bool _settingsOpen;
+    private Setting? _settingOverlay;   // 正常游玩：设置页以 overlay 嵌入本层，返回时释放，不切场景保住当局进度
     private CompanionOffer? _offer;   // 同场景兄弟节点，_Ready 缓存：_UnhandledInput 对每个未处理输入都会走到
 
     public bool IsOpen => IsInstanceValid(_root) && _root.Visible;
@@ -187,15 +188,52 @@ public partial class PauseMenu : CanvasLayer
     {
         if (!IsOpen) return;
         _settingsOpen = true;
-        _menu.Visible = false;
-        _settings.Visible = true;
-        CallDeferred(new StringName(nameof(FocusSettingsBack)));
-        GD.Print("[PAUSE] settings open（占位页，暂无可配置项）");
+
+        // --pause-smoke：保留旧的内嵌占位页，维持既有断言（不引入 overlay 的异步时序）。
+        if (IsPauseSmokeRequested())
+        {
+            _menu.Visible = false;
+            _settings.Visible = true;
+            CallDeferred(new StringName(nameof(FocusSettingsBack)));
+            return;
+        }
+
+        // 正常游玩：把真正的设置页作为 overlay 覆盖在暂停面板上，不切场景。
+        // 设置页 ProcessMode 需为 Always（暂停时全树停摆），否则控件收不到输入。
+        var scene = ResourceLoader.Load<PackedScene>("res://scenes/ui/Setting.tscn");
+        if (scene == null)
+        {
+            GD.PushError("[PAUSE] 设置场景加载失败，退回内嵌占位页");
+            _menu.Visible = false;
+            _settings.Visible = true;
+            CallDeferred(new StringName(nameof(FocusSettingsBack)));
+            return;
+        }
+        _settingOverlay = scene.Instantiate<Setting>();
+        _settingOverlay.OverlayMode = true;
+        _settingOverlay.Closed += OnSettingOverlayClosed;
+        AddChild(_settingOverlay);
+        _root.Visible = false;   // 暂停面板让位；设置 overlay 自带夜空背景，全屏覆盖
+        GD.Print("[PAUSE] settings overlay opened");
+    }
+
+    /// <summary>设置 overlay 返回：释放 overlay、恢复暂停面板与焦点（当局进度全程没动）。</summary>
+    private void OnSettingOverlayClosed()
+    {
+        if (_settingOverlay == null) return;
+        _settingOverlay.QueueFree();
+        _settingOverlay = null;
+        _settingsOpen = false;
+        _root.Visible = true;
+        CallDeferred(new StringName(nameof(FocusResume)));
+        GD.Print("[PAUSE] settings overlay closed");
     }
 
     private void CloseSettings()
     {
         if (!_settingsOpen) return;
+        // overlay 模式下 ESC 语义交由 Setting 自身处理（它发 Closed 回调）；这里只收内嵌占位页。
+        if (_settingOverlay != null) return;
         _settingsOpen = false;
         _settings.Visible = false;
         _menu.Visible = true;

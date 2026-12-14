@@ -63,7 +63,11 @@ public static class UiSkin
         return b;
     }
 
-    public static bool ReducedMotion => DisplayServer.AccessibilityShouldReduceAnimation() == 1;
+    /// <summary>
+    /// 是否减弱动效：优先读玩家在设置页的选择（持久化到 user://），首次进入时默认跟随系统无障碍开关。
+    /// 改这一处即可让全部按钮/入场动效统一响应设置，无需各场景单独判断。
+    /// </summary>
+    public static bool ReducedMotion => SettingsService.ReducedMotion;
 
     /// <summary>字体和各状态由 Moon.tres 提供。每个按钮只在创建时绑定一次反馈。</summary>
     public static void StyleButton(Button b, int size = 18, float emphasis = 1.025f)

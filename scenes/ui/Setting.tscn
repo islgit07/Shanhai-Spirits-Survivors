@@ -1,0 +1,85 @@
+[gd_scene format=3 uid="uid://csetting9m4k2x7"]
+
+[ext_resource type="Theme" path="res://scenes/ui/Moon.tres" id="theme_moon"]
+[ext_resource type="PackedScene" path="res://scenes/ui/MoonSky.tscn" id="sky"]
+[ext_resource type="Script" path="res://scripts/csharp/ui/Setting.cs" id="1_setting"]
+
+[node name="Setting" type="Control" unique_id=1934008112]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("theme_moon")
+script = ExtResource("1_setting")
+
+[node name="MoonSky" parent="." instance=ExtResource("sky")]
+layout_mode = 1
+
+[node name="Title" type="Label" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = -560.0
+offset_top = -322.0
+offset_right = 560.0
+offset_bottom = -262.0
+theme_type_variation = &"MoonTitle"
+text = "设置"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Panel" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = -560.0
+offset_top = -240.0
+offset_right = 560.0
+offset_bottom = 248.0
+mouse_filter = 2
+
+[node name="Margin" type="MarginContainer" parent="Panel"]
+layout_mode = 2
+theme_override_constants/margin_left = 28
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 28
+theme_override_constants/margin_bottom = 24
+
+[node name="Rows" type="VBoxContainer" parent="Panel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="Back" type="Button" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = -560.0
+offset_top = 268.0
+offset_right = -380.0
+offset_bottom = 320.0
+text = "返回"
+
+[node name="Hint" type="Label" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = -360.0
+offset_top = 268.0
+offset_right = 560.0
+offset_bottom = 320.0
+vertical_alignment = 1
+text = ""

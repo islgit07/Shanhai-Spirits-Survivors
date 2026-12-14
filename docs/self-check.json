@@ -134,9 +134,9 @@
       "detail": ""
     },
     {
-      "name": "C# 脚本数量 = 48",
+      "name": "C# 脚本数量 = 52",
       "ok": true,
-      "detail": "48 个"
+      "detail": "52 个"
     },
     {
       "name": "零 GDScript",
@@ -1175,6 +1175,51 @@
     },
     {
       "name": "新怪·--new-monsters-smoke 专项冒烟：六机制逐项断言（狰/钦原/孟极/足訾/诸犍/毕方+灼烧）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "设置·ConfigFile 持久化：user:// 路径 + 四项真实生效设置（减弱动效/音量/窗口/缩放），不写 res://、不引入 autoload",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "设置·UiSkin 减弱动效改读游戏内设置（统一开关，不再只读系统无障碍）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "设置·场景与脚本齐备：Setting.tscn + Setting.cs，控制说明/音量/窗口/画面大小/关于五类控件",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "设置·overlay 模式：暂停菜单内嵌不切场景（保住当局进度），ProcessMode=Always + Closed 信号",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "设置·--settings-smoke 专项冒烟（默认值/落盘往返/UI 反映/焦点链/overlay/还原）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "图鉴·数据表十条覆盖全部 kind：中文名/出处/机制/解锁波次，波次取 GameDefs 常量（不硬编码数值）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "图鉴·场景与脚本齐备：Library.tscn + Library.cs，左列表右详情、逐条选中更新、焦点链",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "图鉴·--library-smoke 专项冒烟（十条覆盖 kind/波次单调/列表/焦点/逐条详情/返回）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "UI 入口·开始页设置/图鉴按钮接线（不再打日志占位），设置场景路径存在",
       "ok": true,
       "detail": ""
     }
