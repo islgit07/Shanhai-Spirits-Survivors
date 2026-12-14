@@ -223,8 +223,10 @@ public static class GameDefs
     public const int MonstersPerWaveLinear = 3;
     public const int MonstersPerWaveQuadraticDivisor = 4;
     public static int MonstersForWave(int wave) => wave <= 0 ? 0 : InitialMonstersPerWave + wave * MonstersPerWaveLinear + (3 * wave * wave) / MonstersPerWaveQuadraticDivisor;
-    public static int WaveBatch(int wave) => 6 + wave;
-    public static float WaveSpawnInterval(int wave) => Mathf.Max(0.28f, 0.95f - 0.035f * (wave - 1));
+    public static int WaveBatch(int wave) => 3 + Mathf.CeilToInt(wave / 2f);
+    public static float WaveSpawnInterval(int wave) => Mathf.Max(0.55f, 1.05f - 0.025f * (wave - 1));
+    public static float WaveSpawnSpread(int wave) => Mathf.Max(0f, (MonstersForWave(wave) - 1) * WaveSpawnInterval(wave));
+    public static int WaveInitialBurst(int wave) => Mathf.Min(4, 1 + wave / 3);
     public const float WaveBreatherTime = 5.0f;       // 清波后留出祈祷时间
     public const float CampfireHoldTime = 3.0f;       // 祈祷天亮的长按时长（秒），期间受伤即重置
     public const float CampfireRange = 2.0f;          // 篝火交互半径（格，Area2D 感应区）

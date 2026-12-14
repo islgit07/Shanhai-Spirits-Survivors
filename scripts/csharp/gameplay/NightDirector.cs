@@ -119,17 +119,17 @@ public partial class NightDirector : Node
         {
             case Phase.Spawning:
                 _timer -= dt;
-                if (_timer <= 0f && _monsters.Active.Count + _monsters.PendingCount < GameDefs.MonsterMaxActive)
+                if (_timer <= 0f)
                 {
                     int slots = GameDefs.MonsterMaxActive - _monsters.Active.Count - _monsters.PendingCount;
-                    int batch = Mathf.Min(GameDefs.WaveBatch(Wave), Mathf.Min(slots, WaveCount - SpawnedInWave));
+                    int waveBatch = GameDefs.WaveBatch(Wave);
+                    int batch = Mathf.Min(waveBatch, Mathf.Min(slots, WaveCount - SpawnedInWave));
                     for (int i = 0; i < batch; i++)
                         if (!SpawnOneNearPlayer()) break;
-                    if (SpawnedInWave >= WaveCount)
-                        Current = Phase.Clearing;   // 本波刷完 → 等场上清空（含还在闪的预警叉）
-                    else
-                        _timer = _spawnIntervalForSmoke ?? GameDefs.WaveSpawnInterval(Wave);
+                    _timer = _spawnIntervalForSmoke ?? GameDefs.WaveSpawnInterval(Wave);
                 }
+                if (SpawnedInWave >= WaveCount && _monsters.Active.Count == 0 && _monsters.PendingCount == 0)
+                    Current = Phase.Clearing;
                 break;
 
             case Phase.Clearing:
@@ -166,14 +166,20 @@ public partial class NightDirector : Node
         _waveCleared = false;
         SpawnedInWave = 0;
         Current = Phase.Spawning;
-        _timer = 0f;   // 第一只立即刷出
+        _timer = 0f;
+        int initial = Mathf.Min(GameDefs.WaveInitialBurst(Wave), WaveCount);
+        for (int i = 0; i < initial; i++)
+            if (!SpawnOneNearPlayer()) break;
         EmitSignal(SignalName.WaveStarted, Wave, GameDefs.NightWaveTotal);
     }
 
     /// <summary>本波总量与同屏上限分开，满场后等空位再补。</summary>
+    /// <summary>本波计划总量；分批经 WaveSpawnInterval 拉开整波节奏。</summary>
     public int WaveCount => GameDefs.MonstersForWave(Wave);
 
     private float? _spawnIntervalForSmoke;   // 冒烟用：临时调快刷怪间隔（null = 用 GameDefs）
+
+    public float WaveSpawnIntervalForCurrent => GameDefs.WaveSpawnInterval(Wave);
 
     private bool SpawnOneNearPlayer()
     {
@@ -231,10 +237,12 @@ public partial class NightDirector : Node
         // 首波分批生成，每只都有预警。
         bool igniteOk = Night == 1 && Wave == 1 && root.Campfire.Lit;
 
-        // 3) 波 1 刷出（第一只先出预警叉，预警时间过后怪才出现）
+        // 3) 波 1 刷出（先有首批预警叉，预警时间过后怪才出现），同时确认不是一次吐完
         int wait1 = 0;
         while (_monsters.Active.Count == 0 && wait1 < 120) { await SmokeFlags.WaitPhysicsFrames(this, 1); wait1++; }
-        bool wave1SpawnOk = _monsters.Active.Count >= 1 && Wave == 1;
+        bool wave1SpawnOk = _monsters.Active.Count >= 1 && Wave == 1
+                            && SpawnedInWave > 0 && SpawnedInWave < WaveCount;
+        bool wave1NotDumped = SpawnedInWave < WaveCount;
 
         // 4) 清场（直接打空血；随从也可能补刀，ToArray 防遍历中修改）→ 波间休整 → 波 2 自动开始
         //    本波会陆续刷怪（含还在闪预警的）：一直杀到进入休整为止
@@ -251,7 +259,8 @@ public partial class NightDirector : Node
         for (int k = 2; k <= GameDefs.NightWaveTotal; k++)
             waveCountOk &= GameDefs.MonstersForWave(k) == 12 + k * 3 + (3 * k * k) / 4
                            && GameDefs.MonstersForWave(k) > GameDefs.MonstersForWave(k - 1)
-                           && GameDefs.WaveSpawnInterval(k) < GameDefs.WaveSpawnInterval(k - 1);
+                           && GameDefs.WaveSpawnInterval(k) < GameDefs.WaveSpawnInterval(k - 1)
+                           && GameDefs.WaveBatch(k) < GameDefs.MonstersForWave(k);
         int wait2 = 0;
         while (Wave < 2 && wait2 < 750) { await SmokeFlags.WaitPhysicsFrames(this, 1); wait2++; }
         bool wave2Ok = Wave == 2 && Current == Phase.Spawning;
@@ -313,6 +322,8 @@ public partial class NightDirector : Node
             ["night_wave1_spawn_ok"] = wave1SpawnOk,
             ["night_wave1_clear_ok"] = wave1ClearOk,
             ["night_wave_count_ok"] = waveCountOk,
+            ["night_wave_spread_ok"] = WaveCount > GameDefs.WaveBatch(Wave) && GameDefs.WaveSpawnSpread(Wave) > 0f,
+            ["night_wave1_not_dumped"] = wave1NotDumped,
             ["night_wave2_ok"] = wave2Ok,
             ["night_breather_ok"] = breatherOk,
             ["night_prayer_reset_ok"] = prayerResetOk,

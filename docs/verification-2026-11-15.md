@@ -1876,3 +1876,7 @@ GameRoot 仍是枢纽（HUD / 死亡 / 相机结算都在它的分片里）；Co
 ## 2026-12-14 · v0.0016 怪潮曲线调整
 
 第 1 波 15 只，每波数量为 `12 + 3×wave + floor(3×wave² / 4)`：第 1 波 15，第 5 波 45，第 10 波 117，第 15 波 225，第 20 波 372；全局上限 128 在场/预警，间隔按波次缩短，波间休整 5 秒。玩家8血、基础怪2血、随从单击2伤，怪物血量从第4波起每4波增加1。构建 0 警告 0 错误；自检 244/244；smoke、night-smoke、monster-smoke、level-smoke、new-monsters-smoke 全部通过。
+
+### v0.0017 波内分批刷新
+
+将单波从“刷齐名额就转清场”改为“按时间分批刷新”：第 1 波首批 1 只，后续波首批最多 4 只；首批后每批 3 + ceil(k/2) 只，间隔从 1.05 秒逐渐降至 0.55 秒；满员时等待空位继续补刷，只有本波名额全部生成且场上怪（含预警）清空后才进入下一波休整。验证项 `night_wave1_not_dumped`、`night_wave_spread_ok` 通过；自检 244/244，smoke、night-smoke、monster-smoke、level-smoke、new-monsters-smoke 全 PASS。

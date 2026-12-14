@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""山海幻灵 v0.0016 工程静态自检（离线，不启动 Godot）
+"""山海幻灵 v0.0017 工程静态自检（离线，不启动 Godot）
 
 检查：工程配置 / 零 autoload / C# 工具链 / 脚本与 UID 配对 /
 保留项完整（移动手感常量、GND-001 地板硬约束、白箱、冒烟）/
@@ -14,7 +14,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
-VERSION = "0.0016"
+VERSION = "0.0017"
 # GameRoot 已按职责拆成 partial 文件（P1 重构）。断言按「清单内全部文件拼接」检查，
 # 且校验清单与磁盘一致——新增 partial 必须同步清单，否则自检直接红（防止拆分文件绕过回归网）。
 # v0.001 平面化：BlockField 的五个 partial 已随平台内核删除，SpiritFollow 的三个 partial 已并回主文件。
@@ -984,7 +984,7 @@ check("刷怪预警：波次刷怪一律走 SpawnWarned（先出叉，SpawnWarnT
       and "if (SpawnAt(marker.GlobalPosition, kind) != null)" in mfield_cs)
 check("刷怪预警：清场与场上上限都把还没变成怪的预警算进去（不会提前判清波 / 超上限）；天亮与重开会收掉预警",
       "_monsters.Active.Count == 0 && _monsters.PendingCount == 0" in night_cs
-      and "_monsters.Active.Count + _monsters.PendingCount < GameDefs.MonsterMaxActive" in night_cs
+      and "GameDefs.MonsterMaxActive - _monsters.Active.Count - _monsters.PendingCount" in night_cs
       and mfield_cs.count("CancelPending();") == 2)
 check("刷怪预警：预警叉来自场景 spawn_marker.tscn、启动期按怪池等量实例化，闪烁只改 Modulate，外观程序化零 PNG",
       "markerScene.Instantiate<SpawnMarker>()" in mfield_cs and "new SpawnMarker" not in mfield_cs

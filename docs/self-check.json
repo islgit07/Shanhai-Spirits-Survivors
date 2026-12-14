@@ -1,6 +1,6 @@
 {
   "project": "山海幻灵",
-  "version": "0.0016",
+  "version": "0.0017",
   "result": "PASS",
   "checks": [
     {
@@ -64,7 +64,7 @@
       "detail": ""
     },
     {
-      "name": "config/version = 0.0016",
+      "name": "config/version = 0.0017",
       "ok": true,
       "detail": ""
     },
@@ -74,7 +74,7 @@
       "detail": ""
     },
     {
-      "name": "overview 现行版本与脚本一致（现行 0.0016）",
+      "name": "overview 现行版本与脚本一致（现行 0.0017）",
       "ok": true,
       "detail": ""
     },
