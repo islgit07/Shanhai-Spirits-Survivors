@@ -133,6 +133,7 @@ public partial class Monster : CharacterBody2D, IZoneTarget
 		_slowZones = 0;     // 效果区状态全量重置（池规范）
 		_wind = Vector2.Zero;
 		ResetSkills();
+		ResetAllyAndBlind();   // FATE-001：倒戈 / 失明全量重置（池规范）
 		Velocity = Vector2.Zero;
 		int wave = GameRoot.Instance?.Night.Wave ?? 1;
 		Hp = GameDefs.MonsterHpForWave(wave);
@@ -166,6 +167,7 @@ public partial class Monster : CharacterBody2D, IZoneTarget
 		_shot.Cancel();
 		_armor = 0;
 		ResetSkills();
+		ResetAllyAndBlind();
 		_touchingPlayer = false;
 		Velocity = Vector2.Zero;
 		Visible = false;
@@ -176,9 +178,10 @@ public partial class Monster : CharacterBody2D, IZoneTarget
 	/// 受击入口（随从近战组件调用）。无无敌帧——多只随从同时命中可叠加；
 	/// 受击白闪反馈（HDR 提亮后回落）；血量归零 → Dead + Died（MonsterField 掉魂魄并回池）。
 	/// </summary>
-	public void TakeDamage(int amount)
+	public void TakeDamage(int amount, Node? source = null)
 	{
 		if (!_active || Dead || amount <= 0) return;
+		if (source != null) _lastAttacker = source;   // FATE-001：击杀归因（吞噬回血）
 		GameAudio.Cue(this, "hit");
 		if (_armor > 0)
 		{
@@ -190,7 +193,7 @@ public partial class Monster : CharacterBody2D, IZoneTarget
 		{
 			_fxTween?.Kill();
 			_fxTween = CreateTween();
-			_fxTween.TweenProperty(_sprite, "modulate", TintFor(_kind), 0.12f)
+			_fxTween.TweenProperty(_sprite, "modulate", CurrentTint, 0.12f)
 				.From(new Color(2.2f, 2.2f, 2.2f, 1f));
 		}
 		if (Hp > 0) return;

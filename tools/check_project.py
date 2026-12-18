@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""山海幻灵 v0.0020 工程静态自检（离线，不启动 Godot）
+"""山海幻灵 v0.0021 工程静态自检（离线，不启动 Godot）
 
 检查：工程配置 / 零 autoload / C# 工具链 / 脚本与 UID 配对 /
 保留项完整（移动手感常量、GND-001 地板硬约束、白箱、冒烟）/
@@ -14,21 +14,23 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
-VERSION = "0.0020"
+VERSION = "0.0021"
 # GameRoot 已按职责拆成 partial 文件（P1 重构）。断言按「清单内全部文件拼接」检查，
 # 且校验清单与磁盘一致——新增 partial 必须同步清单，否则自检直接红（防止拆分文件绕过回归网）。
 # v0.001 平面化：BlockField 的五个 partial 已随平台内核删除，SpiritFollow 的三个 partial 已并回主文件。
-EXPECTED_CS = 57
+EXPECTED_CS = 62
 
 # RUN-LEVEL：等级与经验（击杀 → 经验 → 升级弹三选一 + 血条下方 HUD）单独一分片。
 # v0.0012：手感与反馈（受击特效 / YOU DIED / --feel-smoke）单独一分片。
-GAMEROOT_PARTS = ["core/GameRoot.cs", "core/GameRoot.Feel.cs", "core/GameRoot.Level.cs", "core/GameRoot.Smoke.cs"]
+GAMEROOT_PARTS = ["core/GameRoot.cs", "core/GameRoot.Feel.cs", "core/GameRoot.Level.cs", "core/GameRoot.Smoke.cs",
+                  "core/GameRoot.Fate.cs"]   # FATE-001 v0.0021：本命树 / 技能点 / 三个主角技能 / --fate-smoke
 # v0.0011：PlaneField 按职责拆分——主文件（地面 / 挡路物池 / 查询）、形态生成、效果区与宝箱摆放、--map-smoke。
 PLANEFIELD_PARTS = ["gameplay/PlaneField.cs", "gameplay/PlaneField.Formations.cs",
                     "gameplay/PlaneField.Zones.cs", "gameplay/PlaneField.Smoke.cs"]
 # v0.0014：Monster 按职责拆成核心（字段/生命周期/受击）+ 移动分片（追击/绕行/开火/接触伤害）
 # + 技能分片（狰突进/孟极伏击/足訾号角/诸犍吼退）。新增 partial 必须同步本清单。
-MONSTER_PARTS = ["gameplay/Monster.cs", "gameplay/Monster.Movement.cs", "gameplay/Monster.Skills.cs"]
+MONSTER_PARTS = ["gameplay/Monster.cs", "gameplay/Monster.Movement.cs", "gameplay/Monster.Skills.cs",
+                "gameplay/Monster.Ally.cs"]   # FATE-001 v0.0021：倒戈（怪打怪）与失明
 checks = []
 
 
@@ -151,13 +153,14 @@ check("全部 .cs 配对 .uid", not missing_uid, ",".join(missing_uid))
 # ---------------------------------------------------------------- 4. 输入映射（v0.001 平面：四向移动 + 交互键）
 # project.godot 由 4.8 保存成多行（"key": 值），这里统一去掉冒号后的空白再比对。
 pg_n = pg.replace(": ", ":")
-check("输入映射（6 action：左右上下 WASD + interact=E + pause=ESC/Start；v0.001 跳跃键换成 move_up；ui_accept 键盘三键用于手柄补丁前的键盘确认）",
-      all(x in pg_n for x in ("move_left={", "move_right={", "move_down={", "move_up={", "interact={", "pause={"))
+check("输入映射（8 action：左右上下 WASD + interact=E + pause=ESC/Start + 本命技能 Q + 本命树 Tab；v0.001 跳跃键换成 move_up；ui_accept 键盘三键用于手柄补丁前的键盘确认）",
+      all(x in pg_n for x in ("move_left={", "move_right={", "move_down={", "move_up={", "interact={", "pause={",
+                                "fate_skill={", "fate_tree={"))
       and "jump={" not in pg_n
       and all(x in pg_n for x in ('"physical_keycode":65', '"physical_keycode":68', '"physical_keycode":83',
                                   '"physical_keycode":87', '"physical_keycode":69'))
       and '"physical_keycode":32' not in pg_n            # 空格（旧跳跃键）已解绑，ui_accept 的 Space 用 keycode=32 不算
-      and pg_n.count('"physical_keycode"') == 10         # 6 gameplay + 3 ui_accept + ui_cancel 的 ESC 条目
+      and pg_n.count('"physical_keycode"') == 12         # 6 gameplay + 3 ui_accept + ui_cancel 的 ESC 条目 + 本命技能 Q + 本命树 Tab
       and pg_n.count('"keycode":4194305') == 2)   # ESC：pause 与 ui_cancel 各一份
 
 
@@ -177,8 +180,8 @@ check("手柄映射：下/上 = 十字键 12/11 + 左摇杆 axis1 ±1（v0.001 �
 check("手柄映射：每个 action 的事件数（四向各 3 个：键盘 + 十字键 + 摇杆；交互 2 个：E + 手柄 A）",
       all(_ev[n].count("Object(InputEvent") == 3 for n in _ev)
       and _action_events("interact").count("Object(InputEvent") == 2)
-check("手柄映射：事件类型为 Godot 4 joypad button / motion（移动 4 键 4 轴 + 交互 A + 暂停 Start + 菜单四向 4 键 4 轴 + UI 确认/返回 A/B）",
-      pg_n.count("Object(InputEventJoypadButton") == 12
+check("手柄映射：事件类型为 Godot 4 joypad button / motion（移动 4 键 4 轴 + 交互 A + 暂停 Start + 菜单四向 4 键 4 轴 + UI 确认/返回 A/B + 本命技能 X + 本命树 L1）",
+      pg_n.count("Object(InputEventJoypadButton") == 14   # + 本命技能 X + 本命树 L1（FATE-001）
       and pg_n.count("Object(InputEventJoypadMotion") == 8)
 check("手柄 UI 确认：ui_accept 显式含手柄 A（button 0）+ 键盘 Enter/KP/Space，按钮/卡片才能用手柄选中（v0.0012 手柄补丁）",
       '"button_index":0' in _action_events("ui_accept")
@@ -656,7 +659,7 @@ check("随从跟随：--follow-smoke 十条断言（数量/收敛/不重叠/追�
                                       "catch_up_when_far", "yield_no_block", "spirit_no_overlap",
                                       "follow_through_obstacle", "recall_when_lost",
                                       "actor_layers", "has_collision_body")))
-check("随从跟随：技能 / 数值 / 本命升级仍未实现（逐块推进，不越界）",
+check("灵兽跟随：实体 / 跟随文件不碰战斗字眼（近战与特殊技能结算都在 SpiritMeleeAttack；FATE-001 起技能内容由用户给出）",
       not any(k in pet_cs for k in ("Skill", "Attack", "Damage"))
       and not any(k in follow_cs for k in ("Skill", "Attack", "Damage"))
       and "Damage" not in spirit_root)
@@ -831,14 +834,19 @@ offer_cs = cs("ui/CompanionOffer.cs")
 offer_tscn = read(ROOT / "scenes" / "ui" / "CompanionOffer.tscn")
 hud_cs = cs("ui/CompanionHud.cs")
 hud_tscn = read(ROOT / "scenes" / "ui" / "CompanionHud.tscn")
-check("局内随从：当局临时队伍，选新加入 / 同名合成资质+1，不写存档",
-      "public const int MaxSlots = 4" in roster_cs
+check("局内灵兽（FATE-001）：队伍 6 格、本命占第一格；同名 N 两只合成升档并连锁到 SSR；不写存档",
+      "public const int MaxSlots = 6" in roster_cs
       and "public IReadOnlyList<RunCompanion> Members" in roster_cs
-      and "existing.Quality++" in roster_cs
-      and "_members.Add(new RunCompanion(id, NameOf(id)))" in roster_cs
+      and "public void SetFate(string id)" in roster_cs
+      and "private RunCompanion Collapse(RunCompanion member)" in roster_cs
+      and "while (member.Rarity < BeastRarity.SSR)" in roster_cs
+      and "if (_members.IndexOf(twin) < _members.IndexOf(member)) (twin, member) = (member, twin);" in roster_cs
+      and "_members.Add(new RunCompanion(id))" in roster_cs
       and "SaveGame" not in roster_cs and "user://" not in roster_cs)
-check("局内随从：卡片纯占位（随从 A / 等级 1），零技能 / 零属性效果",
-      "随从 {id}" in roster_cs and "等级 1" in offer_cs
+check("局内灵兽：三选一卡片 = 名字 + 稀有度 N + 合成 / 新灵兽 / 满队提示；满队不消耗三选一；保底抽卡",
+      "灵兽·甲" in cs("gameplay/BeastCatalog.cs") and "稀有度 N" in offer_cs and "offer_full" in offer_cs
+      and "if (!ok) return;" in offer_cs and ".PickOffer(OfferRng)" in offer_cs
+      and "public string[] PickOffer(Random rng)" in roster_cs
       and not any(k in roster_cs for k in ("Skill", "Attack", "Damage", "Experience"))
       and not any(k in offer_cs for k in ("SkillDef", "NodeSkill", "Attack(")))
 check("局内随从：三选一弹窗场景（3 卡 + 暂停 + 占位提示）由 Main 挂载",
@@ -1124,7 +1132,7 @@ check("新怪·刷怪配比按 FirstWave 逐步解锁（AvailableKinds 累计 10
       and "ZhengKind, QinyuanKind, BifangKind, MengjiKind, ZiyuKind, ZhujianKind" in mfield_cs)
 check("新怪·狰/孟极用 enum 状态机（蓄力→冲刺 / 潜伏→扑出），技能分片与移动钩子接上",
       "enum SpecialPhase" in monster_all and "TrySpecial" in monster_all
-      and "specialMoves = TrySpecial(" in monster_all
+      and "specialMoves = !blind && TrySpecial(" in monster_all
       and "case MonsterField.ZhengKind" in monster_skills_cs
       and "case MonsterField.MengjiKind" in monster_skills_cs
       and "DashChargeTime" in monster_skills_cs and "LurkTriggerRange" in monster_skills_cs)
@@ -1248,6 +1256,115 @@ check("HUD·右上角徽章由种子改为魂魄数量显示（随魂魄变化�
       "MakeSoulBadge" in cs("ui/UiSkin.cs") and "RefreshSoulBadge" in root_cs
       and "SoulText" in cs("ui/UiSkin.cs") and "UiSkin.MakeSeedBadge" not in root_cs
       and "UiSkin.SoulText(SaveGame.Data.Souls)" in root_cs)
+
+
+# ------------------------------------------------- 20. v0.0021 本命系统 + 灵兽合成（FATE-001）
+beast_cs = cs("gameplay/BeastCatalog.cs")
+fate_tree_cs = cs("gameplay/FateTree.cs")
+fate_root_cs = cs("core/GameRoot.Fate.cs")
+fate_panel_cs = cs("ui/FateTreePanel.cs")
+fate_tscn = read(ROOT / "scenes" / "ui" / "FateTree.tscn")
+monster_ally_cs = cs("gameplay/Monster.Ally.cs")
+loc_cs = cs("core/Localization.cs")
+FATE_ASSERTS = ["points_follow_level", "tree_branches", "tree_ultimate_gate", "lifesteal_heals",
+                "tree_modifiers", "invisible_blinds", "recruit_ally", "charm_flips_monster", "charm_expires",
+                "mist_blinds", "devour_heals", "merge_to_ssr", "six_slots", "offer_guarantee",
+                "fate_panel", "pets_sync_rarity", "input_actions"]
+
+
+def _four(name):
+    m = re.search(rf"{name} = \{{([^}}]*)\}}", defs)
+    return [float(x.strip().rstrip("fF")) for x in m.group(1).split(",")] if m else []
+
+
+check("FATE·灵兽特殊技能只有用户给出的三种（吞噬 / 迷雾 / 颠倒），分别属于饕餮 / 烛龙 / 穷奇",
+      sorted(re.findall(r"^\s*(\w+) = \d+,?\s*$", beast_cs.split("public enum BeastSpecial")[1].split("}")[0], re.M))
+      == ["Charm", "Devour", "Mist", "None"]
+      and 'new("taotie", "饕餮", "Taotie", BeastSpecial.Devour)' in beast_cs
+      and 'new("zhulong", "烛龙", "Zhulong", BeastSpecial.Mist)' in beast_cs
+      and 'new("qiongqi", "穷奇", "Qiongqi", BeastSpecial.Charm)' in beast_cs
+      and all(f'new("{c}", "灵兽' in beast_cs for c in "ABCDEF"))
+check("FATE·稀有度 N→R→SR→SSR 四档，灵兽数值按档位单调变强（伤害↑ 间隔↓ 射程↑；特殊技能 R 起生效）",
+      all(len(_four(n)) == 4 for n in ("BeastDamage", "BeastCooldown", "BeastRange", "DevourHeal", "MistCooldown",
+                                       "MistDuration", "MistRadius", "CharmChance", "CharmDuration"))
+      and _four("BeastDamage") == sorted(_four("BeastDamage")) and _four("BeastCooldown") == sorted(_four("BeastCooldown"), reverse=True)
+      and _four("BeastRange") == sorted(_four("BeastRange")) and _four("CharmChance") == sorted(_four("CharmChance"))
+      and _four("DevourHeal")[0] == 0 and _four("CharmChance")[0] == 0
+      and "BeastSpecialMinRarity = 1" in defs and "BeastMaxSlots = 6" in defs
+      and "SpiritAttackDamage = 2" in defs and _four("BeastDamage")[0] == 2)
+check("FATE·近战按稀有度取数；颠倒先掷骰（中的那一下不造成伤害），吞噬在打死之后回血",
+      "GameDefs.BeastDamage[r]" in attack_cs and "GameDefs.BeastCooldown[r]" in attack_cs and "GameDefs.BeastRange[r]" in attack_cs
+      and "target.TakeDamage(_amount, this);" in attack_cs
+      and attack_cs.index("_field?.Recruit(target, GameDefs.CharmDuration[r], GameDefs.CharmBonusHp)")
+      < attack_cs.index("target.TakeDamage(_amount, this);")
+      and "_player.Heal(GameDefs.DevourHeal[r]);" in attack_cs
+      and "TakeDamage(int amount, Node? source = null)" in monster_cs)
+check("FATE·迷雾在灵兽实体结算：周期展开雾圈，圈内敌怪丢失目标；雾圈 _Draw 不建节点",
+      "BindField" in pet_cs and "_field.BlindAround(" in pet_cs and "public override void _Draw()" in pet_cs
+      and "MistColor" in pet_cs and "SetProcess(Special == BeastSpecial.Mist" in pet_cs)
+check("FATE·怪物的失明：迷雾 / 主角隐形期间不追、不放技能、不造成接触伤害；池激活 / 回收全量重置",
+      "bool blind = IsBlindToPlayer(dt);" in monster_all
+      and "if (_isAlly) { TickAlly(dt); return; }" in monster_all
+      and "&& DealsContactDamage && !blind)" in monster_all
+      and "if (blind) dir = Vector2.Zero;" in monster_all
+      and "_player.Unseen" in monster_ally_cs and "public void MarkBlind(float seconds)" in monster_ally_cs
+      and monster_all.count("ResetAllyAndBlind();") == 2 and "gameplay/Monster.Ally.cs" in MONSTER_PARTS)
+check("FATE·倒戈（怪打怪）：吸收永久 / 颠倒限时，倒戈单位离开 Active 进 Allies，到期变回，阵亡走正常死亡链路",
+      "public bool Recruit(Monster monster, float duration, int bonusHp)" in mfield_cs
+      and "public void RevertAlly(Monster monster)" in mfield_cs and "public void BlindAround(" in mfield_cs
+      and "private void DissolveAllies()" in mfield_cs and mfield_cs.count("_allies.Remove(monster);") == 2
+      and "monster.Kind != ShamblerKind && float.IsInfinity(duration)" in mfield_cs
+      and "private void TickAlly(float dt)" in monster_ally_cs and "field.RevertAlly(this);" in monster_ally_cs
+      and "TintFor(_kind) * new Color(0.6f, 1.15f, 0.9f)" in monster_ally_cs)
+check("FATE·主角隐形：Master.Unseen 置位期间半透明，恢复后颜色 / 移速还原",
+      "public bool Unseen { get; set; }" in master_cs and "public float UnseenSpeedMul { get; set; } = 1f;" in master_cs
+      and "Unseen ? GameDefs.UnseenAlpha" in master_cs and "* (Unseen ? UnseenSpeedMul : 1f)" in master_cs
+      and "Player.Unseen = false;" in fate_root_cs and "Player.UnseenSpeedMul = 1f;" in fate_root_cs)
+check("FATE·本命树 6 格从下往上：解锁(1) → 效果¹/冷却¹(各 2) → 效果²/冷却²(各 3) → 顶层合流(4，任一支线到顶)",
+      "public const int NodeCount = 6;" in fate_tree_cs
+      and all(x in fate_tree_cs for x in (
+          "new(FateNodeId.Unlock, 1, null)", "new(FateNodeId.Power1, 2, FateNodeId.Unlock)",
+          "new(FateNodeId.Haste1, 2, FateNodeId.Unlock)", "new(FateNodeId.Power2, 3, FateNodeId.Power1)",
+          "new(FateNodeId.Haste2, 3, FateNodeId.Haste1)",
+          "new(FateNodeId.Ultimate, 4, FateNodeId.Power2, FateNodeId.Haste2)"))
+      and "public static bool PrereqMet(" in fate_tree_cs)
+check("FATE·主角技能只有用户给出的三种（吸血 / 隐形 / 吸收），按本命灵兽对应，起点数值与用户给的一致",
+      '"zhulong" => FatePower.Invisible' in fate_tree_cs and '"qiongqi" => FatePower.Recruit' in fate_tree_cs
+      and all(x in defs for x in ("LifestealDuration = 5.0", "LifestealCooldown = 20.0", "LifestealHeal = 1",
+                                  "InvisibleDuration = 4.0", "InvisibleCooldown = 25.0", "RecruitCooldown = 30.0"))
+      and all(x in fate_root_cs for x in ("case FatePower.Invisible:", "case FatePower.Recruit:", "_lifestealTimer ="))
+      and "MonsterField.ShamblerKind" in fate_root_cs)
+check("FATE·技能点 = 局内主角等级（Lv1 一点，每升一级 +1），每局清零；不花魂魄、不读局外养成",
+      "FateSkillPoints => Math.Max(0, _level.Level - FateSpent())" in fate_root_cs
+      and "Array.Fill(_fateLearned, false);" in fate_root_cs and "private void ResetFateForNewRun()" in fate_root_cs
+      and "ResetFateForNewRun();" in root_cs and "SetupFate(_chosenSpirit.Id);" in root_cs
+      and not any(k in fate_root_cs for k in ("SaveGame", "AddSouls", "GrowthStat", "UpgradeCatalog", "SpendSouls")))
+check("FATE·按键：Q / 手柄 X 放本命技能，Tab / 手柄 L1 开关本命树（Input Map 有两个 action）",
+      '"physical_keycode":81' in _action_events("fate_skill") and '"button_index":2' in _action_events("fate_skill")
+      and '"keycode":4194306' in _action_events("fate_tree") and '"button_index":9' in _action_events("fate_tree")
+      and 'new("fate_skill")' in fate_root_cs and 'new("fate_tree")' in fate_root_cs
+      and "CastFate();" in fate_root_cs and "ToggleFateTree();" in fate_root_cs)
+check("FATE·本命树面板：独立场景（6 格 + 标题 / 点数 / 提示 / 底注）挂在 Main，开时暂停、关时恢复，手柄焦点链在场景里",
+      (ROOT / "scenes" / "ui" / "FateTree.tscn").exists() and "res://scenes/ui/FateTree.tscn" in main_tscn
+      and all(f'name="{n}" type="Button"' in fate_tscn for n in ("Unlock", "Power1", "Haste1", "Power2", "Haste2", "Ultimate"))
+      and fate_tscn.count("focus_neighbor_top") == 6 and fate_tscn.count("focus_neighbor_bottom") == 6
+      and "process_mode = 3" in fate_tscn
+      and "GetTree().Paused = true;" in fate_panel_cs and "GetTree().Paused = false;" in fate_panel_cs
+      and "root.TryLearnFate(id, out _)" in fate_panel_cs and "[Signal] public delegate void LearnedEventHandler();" in fate_panel_cs
+      and "FateTreeIsOpen" in pause_cs and "FateTreeIsOpen" in root_cs)
+check("FATE·HUD：等级条下方常驻本命技能状态与技能点提示（节点在 Hud.tscn），文本变化才重写",
+      'name="FateLabel" type="Label" parent="Root/TopLeft/LevelPanel/LevelBox"' in game_hud_tscn
+      and "Root/TopLeft/LevelPanel/LevelBox/FateLabel" in fate_root_cs and "BindFateHud(hud);" in root_cs
+      and "private int _lastFateCd = -1;" in fate_root_cs)
+check("FATE·中英双语：本命树 / 技能 / 卡片 / 队伍文案键齐全",
+      all(k in loc_cs for k in ("fate_tree_title", "fate_tree_points", "fate_node_learned", "fate_node_locked",
+                                "fate_power_lifesteal", "fate_power_invisible", "fate_power_recruit",
+                                "fate_d_unlock_recruit", "fate_d_ult_lifesteal", "fate_d_power_allyhp",
+                                "offer_owned", "offer_full", "roster_fate", "fate_hud", "fate_cooling")))
+check("FATE·--fate-smoke 覆盖技能点 / 树 / 三技能 / 三特殊技能 / 合成 / 界面（17 条断言，断言只增不减）",
+      "FATE_SMOKE_JSON_BEGIN" in fate_root_cs and '"--fate-smoke"' in root_cs
+      and all(f'assertions["{k}"]' in fate_root_cs for k in FATE_ASSERTS)
+      and "RunFateSmoke" in root_cs and "core/GameRoot.Fate.cs" in GAMEROOT_PARTS)
 
 
 ok_all = all(c["ok"] for c in checks)

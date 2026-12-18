@@ -1,12 +1,12 @@
 {
   "project": "山海幻灵",
-  "version": "0.0020",
+  "version": "0.0021",
   "result": "PASS",
   "checks": [
     {
       "name": "GameRoot partial 拆分清单与磁盘一致（手感在 GameRoot.Feel.cs，等级在 GameRoot.Level.cs，冒烟在 GameRoot.Smoke.cs）",
       "ok": true,
-      "detail": "GameRoot.Feel.cs,GameRoot.Level.cs,GameRoot.Smoke.cs,GameRoot.cs"
+      "detail": "GameRoot.Fate.cs,GameRoot.Feel.cs,GameRoot.Level.cs,GameRoot.Smoke.cs,GameRoot.cs"
     },
     {
       "name": "SpiritFollow 已合并为单文件（v0.001 平面化：让路 / 身体规则并回主文件，无 partial 残留）",
@@ -26,7 +26,7 @@
     {
       "name": "Monster partial 拆分清单与磁盘一致（核心 + 移动 + 技能分片）",
       "ok": true,
-      "detail": "Monster.cs,Monster.Movement.cs,Monster.Skills.cs"
+      "detail": "Monster.cs,Monster.Movement.cs,Monster.Skills.cs,Monster.Ally.cs"
     },
     {
       "name": "project.godot 存在",
@@ -64,7 +64,7 @@
       "detail": ""
     },
     {
-      "name": "config/version = 0.0020",
+      "name": "config/version = 0.0021",
       "ok": true,
       "detail": ""
     },
@@ -74,7 +74,7 @@
       "detail": ""
     },
     {
-      "name": "overview 现行版本与脚本一致（现行 0.0020）",
+      "name": "overview 现行版本与脚本一致（现行 0.0021）",
       "ok": true,
       "detail": ""
     },
@@ -134,9 +134,9 @@
       "detail": ""
     },
     {
-      "name": "C# 脚本数量 = 57",
+      "name": "C# 脚本数量 = 62",
       "ok": true,
-      "detail": "57 个"
+      "detail": "62 个"
     },
     {
       "name": "零 GDScript",
@@ -149,7 +149,7 @@
       "detail": ""
     },
     {
-      "name": "输入映射（6 action：左右上下 WASD + interact=E + pause=ESC/Start；v0.001 跳跃键换成 move_up；ui_accept 键盘三键用于手柄补丁前的键盘确认）",
+      "name": "输入映射（8 action：左右上下 WASD + interact=E + pause=ESC/Start + 本命技能 Q + 本命树 Tab；v0.001 跳跃键换成 move_up；ui_accept 键盘三键用于手柄补丁前的键盘确认）",
       "ok": true,
       "detail": ""
     },
@@ -169,7 +169,7 @@
       "detail": ""
     },
     {
-      "name": "手柄映射：事件类型为 Godot 4 joypad button / motion（移动 4 键 4 轴 + 交互 A + 暂停 Start + 菜单四向 4 键 4 轴 + UI 确认/返回 A/B）",
+      "name": "手柄映射：事件类型为 Godot 4 joypad button / motion（移动 4 键 4 轴 + 交互 A + 暂停 Start + 菜单四向 4 键 4 轴 + UI 确认/返回 A/B + 本命技能 X + 本命树 L1）",
       "ok": true,
       "detail": ""
     },
@@ -774,7 +774,7 @@
       "detail": ""
     },
     {
-      "name": "随从跟随：技能 / 数值 / 本命升级仍未实现（逐块推进，不越界）",
+      "name": "灵兽跟随：实体 / 跟随文件不碰战斗字眼（近战与特殊技能结算都在 SpiritMeleeAttack；FATE-001 起技能内容由用户给出）",
       "ok": true,
       "detail": ""
     },
@@ -904,12 +904,12 @@
       "detail": ""
     },
     {
-      "name": "局内随从：当局临时队伍，选新加入 / 同名合成资质+1，不写存档",
+      "name": "局内灵兽（FATE-001）：队伍 6 格、本命占第一格；同名 N 两只合成升档并连锁到 SSR；不写存档",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "局内随从：卡片纯占位（随从 A / 等级 1），零技能 / 零属性效果",
+      "name": "局内灵兽：三选一卡片 = 名字 + 稀有度 N + 合成 / 新灵兽 / 满队提示；满队不消耗三选一；保底抽卡",
       "ok": true,
       "detail": ""
     },
@@ -1245,6 +1245,81 @@
     },
     {
       "name": "HUD·右上角徽章由种子改为魂魄数量显示（随魂魄变化刷新）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "FATE·灵兽特殊技能只有用户给出的三种（吞噬 / 迷雾 / 颠倒），分别属于饕餮 / 烛龙 / 穷奇",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "FATE·稀有度 N→R→SR→SSR 四档，灵兽数值按档位单调变强（伤害↑ 间隔↓ 射程↑；特殊技能 R 起生效）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "FATE·近战按稀有度取数；颠倒先掷骰（中的那一下不造成伤害），吞噬在打死之后回血",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "FATE·迷雾在灵兽实体结算：周期展开雾圈，圈内敌怪丢失目标；雾圈 _Draw 不建节点",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "FATE·怪物的失明：迷雾 / 主角隐形期间不追、不放技能、不造成接触伤害；池激活 / 回收全量重置",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "FATE·倒戈（怪打怪）：吸收永久 / 颠倒限时，倒戈单位离开 Active 进 Allies，到期变回，阵亡走正常死亡链路",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "FATE·主角隐形：Master.Unseen 置位期间半透明，恢复后颜色 / 移速还原",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "FATE·本命树 6 格从下往上：解锁(1) → 效果¹/冷却¹(各 2) → 效果²/冷却²(各 3) → 顶层合流(4，任一支线到顶)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "FATE·主角技能只有用户给出的三种（吸血 / 隐形 / 吸收），按本命灵兽对应，起点数值与用户给的一致",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "FATE·技能点 = 局内主角等级（Lv1 一点，每升一级 +1），每局清零；不花魂魄、不读局外养成",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "FATE·按键：Q / 手柄 X 放本命技能，Tab / 手柄 L1 开关本命树（Input Map 有两个 action）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "FATE·本命树面板：独立场景（6 格 + 标题 / 点数 / 提示 / 底注）挂在 Main，开时暂停、关时恢复，手柄焦点链在场景里",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "FATE·HUD：等级条下方常驻本命技能状态与技能点提示（节点在 Hud.tscn），文本变化才重写",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "FATE·中英双语：本命树 / 技能 / 卡片 / 队伍文案键齐全",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "FATE·--fate-smoke 覆盖技能点 / 树 / 三技能 / 三特殊技能 / 合成 / 界面（17 条断言，断言只增不减）",
       "ok": true,
       "detail": ""
     }

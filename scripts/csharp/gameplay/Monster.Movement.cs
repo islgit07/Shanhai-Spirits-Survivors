@@ -13,6 +13,8 @@ public partial class Monster
 	{
 		if (!_active || Dead || _player == null || !IsInstanceValid(_player)) return;
 		float dt = (float)delta;
+		if (_isAlly) { TickAlly(dt); return; }   // FATE-001：倒戈单位走 Monster.Ally.cs
+		bool blind = IsBlindToPlayer(dt);        // FATE-001：迷雾 / 主角隐形 → 丢失目标
 
 		// ---- 追击方向：朝玩家直追；正在绕行时沿切线走
 		Vector2 toPlayer = _player.GlobalPosition - GlobalPosition;
@@ -23,7 +25,9 @@ public partial class Monster
 
 		// v0.0014：技能钩子——狰的蓄力/冲刺、孟极的潜伏/扑出会接管移动；
 		// 足訾/诸犍只做周期副作用返回 false。钦原/毕方走默认追击。
-		bool specialMoves = TrySpecial(dt, toPlayer, dist, out Vector2 specialDir, out float specialSpeed);
+		Vector2 specialDir = Vector2.Zero;
+		float specialSpeed = 0f;
+		bool specialMoves = !blind && TrySpecial(dt, toPlayer, dist, out specialDir, out specialSpeed);
 
 		if (_kind == MonsterField.RangedKind)
 		{
@@ -32,7 +36,7 @@ public partial class Monster
 			if (toPlayer.LengthSquared() <= GameDefs.RangedReach * GameDefs.RangedReach)
 			{
 				dir = Vector2.Zero;
-				if (_attackCooldown <= 0f && !Aiming)
+				if (_attackCooldown <= 0f && !Aiming && !blind)
 				{
 					_shot.Launch(GlobalPosition, _player.GlobalPosition);
 					_attackCooldown = GameDefs.RangedCooldown;
@@ -44,6 +48,7 @@ public partial class Monster
 		float speed = specialMoves ? specialSpeed
 			: GameDefs.MonsterMoveSpeed * (InMud ? GameDefs.MudSpeedMul : 1f) * SpeedMultiplier;
 		if (specialMoves) dir = specialDir;
+		if (blind) dir = Vector2.Zero;
 		Velocity = dir * speed;
 		if (dir != Vector2.Zero && _wind != Vector2.Zero) Velocity += _wind * (GameDefs.WindSpeedMul * speed);
 		MoveAndSlide();
@@ -65,7 +70,7 @@ public partial class Monster
 
 		// ---- 接触伤害：每帧尝试一次，无敌窗口由 Master 消化（怪侧无计时器、零分配）
 		// v0.0014：足訾（辅助怪）不造成伤害；钦原接触施毒走 OnContactPlayer；冰夷仍减速。
-		if (_touchingPlayer && _kind != MonsterField.RangedKind && DealsContactDamage)
+		if (_touchingPlayer && _kind != MonsterField.RangedKind && DealsContactDamage && !blind)
 		{
 			if (_kind == MonsterField.SlowKind) _player.ApplyChill(GameDefs.ChillDuration);
 			if (_kind == MonsterField.QinyuanKind) OnContactPlayer();

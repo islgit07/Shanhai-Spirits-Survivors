@@ -67,7 +67,7 @@ public partial class SpiritFollowGroup : Node2D
         }
 
         // 1) 队伍注入 A/B/C/D 满编 → 场上 = 本命 + 4 队友，共 5 只（验证环绕落点互不重叠）
-        root.Companions.Clear();
+        root.Companions.SetFate(root.Companions.FateId);
         root.Companions.TryApply("A", out _);
         root.Companions.TryApply("B", out _);
         root.Companions.TryApply("C", out _);
@@ -177,7 +177,7 @@ public partial class SpiritFollowGroup : Node2D
         GD.Print(JsonSerializer.Serialize(report, SmokeFlags.IndentedJson));
         GD.Print("FOLLOW_SMOKE_JSON_END");
         GD.Print($"[SPIRIT] smoke result={(ok ? "PASS" : "FAIL")}");
-        root.Companions.Clear();
+        root.Companions.SetFate(root.Companions.FateId);
         GetTree().Quit(ok ? 0 : 1);
     }
 
@@ -226,18 +226,18 @@ public partial class SpiritFollowGroup : Node2D
         _petScene ??= GD.Load<PackedScene>(PetScenePath);
         if (_petScene == null) return;
 
-        SpiritDef? fate = root.ChosenSpirit;
         RunRoster roster = root.Companions;
 
-        // 期望序列：本命固定 0 号位，队友按领取顺序排在后面。
-        var wanted = new List<(string Key, SpiritDef? Def, RunCompanion? Member)>();
-        if (fate != null) wanted.Add(($"fate:{fate.Id}", fate, null));
-        foreach (RunCompanion m in roster.Members) wanted.Add(($"member:{m.Id}", null, m));
+        // 期望序列 = RunRoster.Members（本命固定第一格；每格按 Key 对实体，合成后留下的那格不重建）
+        var wanted = new List<RunCompanion>(roster.Members);
+        // 没登记本命（目录缺卡 / 冒烟直起 Main）：仍按 ChosenSpirit 生成一只本命实体
+        if (wanted.Count == 0 && root.ChosenSpirit != null)
+            wanted.Add(new RunCompanion(root.ChosenSpirit.Id, true));
 
         // 1) 移除不在期望里的实体
         for (int i = _pets.Count - 1; i >= 0; i--)
         {
-            if (wanted.Exists(w => w.Key == KeyOf(_pets[i]))) continue;
+            if (wanted.Exists(w => w.Key == _pets[i].MemberKey)) continue;
             SpiritPet gone = _pets[i];
             _pets.RemoveAt(i);
             gone.QueueFree();
@@ -246,22 +246,19 @@ public partial class SpiritFollowGroup : Node2D
         // 2) 按期望顺序补齐 / 同步，并重排槽位
         for (int i = 0; i < wanted.Count; i++)
         {
-            (string Key, SpiritDef? Def, RunCompanion? Member) w = wanted[i];
-            SpiritPet? pet = _pets.Find(p => KeyOf(p) == w.Key);
+            RunCompanion m = wanted[i];
+            SpiritPet? pet = _pets.Find(p => p.MemberKey == m.Key);
             if (pet == null)
             {
                 pet = _petScene.Instantiate<SpiritPet>();
-                if (w.Def != null) pet.Setup(w.Def);
-                else pet.SetupCompanion(w.Member!.Id, w.Member.DisplayName,
-                                        w.Member.Level, w.Member.Quality, TintFor(w.Member.Id));
-                pet.Name = $"Spirit_{w.Member?.Id ?? w.Def!.Id}";
+                pet.MemberKey = m.Key;
+                pet.SetupCompanion(m.Id, (int)m.Rarity, m.IsFate, BeastCatalog.TintOf(m.Id));
+                pet.Name = $"Spirit_{m.Id}_{m.Key}";
                 AddChild(pet);
                 _pets.Add(pet);
             }
-            else if (w.Member != null)
-            {
-                pet.UpdateCompanionStats(w.Member.Level, w.Member.Quality);
-            }
+            else pet.UpdateRarity((int)m.Rarity);
+            pet.BindField(root.MonsterField);   // FATE-001：迷雾需要怪物池
 
             SpiritFollow? follow = pet.GetNodeOrNull<SpiritFollow>("Follow");
             if (follow == null) continue;
@@ -269,22 +266,13 @@ public partial class SpiritFollowGroup : Node2D
             follow.Enable(_player, i);
             if (firstBind) follow.SnapToTarget();   // 新实体直接落位，不从远处跑过来
 
-            // MONSTER-001：随从近战攻击（独立组件，移动/跟随行为不受影响；伤害数值在 GameDefs）
-            pet.GetNodeOrNull<SpiritFollow>("Follow")
-               ?.GetNodeOrNull<SpiritMeleeAttack>("MeleeAttack")?.Enable(root.MonsterField);
+            // MONSTER-001：近战攻击（独立组件，移动 / 跟随行为不受影响；数值按稀有度在 GameDefs）
+            var melee = follow.GetNodeOrNull<SpiritMeleeAttack>("MeleeAttack");
+            if (melee != null) melee.Enable(root.MonsterField, root.Player);
         }
 
         // 3) 列表顺序与槽位保持一致（后续冒烟 / 界面按顺序读）
         _pets.Sort((a, b) =>
-            wanted.FindIndex(w => w.Key == KeyOf(a)).CompareTo(wanted.FindIndex(w => w.Key == KeyOf(b))));
-    }
-
-    private static string KeyOf(SpiritPet p) =>
-        p.IsFate ? $"fate:{p.SpiritId}" : $"member:{p.SpiritId}";
-
-    private static Color TintFor(string id)
-    {
-        int idx = System.Array.IndexOf(RunRoster.CandidateIds, id);
-        return PlaceholderTints[(idx >= 0 ? idx : 0) % PlaceholderTints.Length];
+            wanted.FindIndex(w => w.Key == a.MemberKey).CompareTo(wanted.FindIndex(w => w.Key == b.MemberKey)));
     }
 }

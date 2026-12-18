@@ -47,6 +47,7 @@ public partial class GameRoot
     // 需与读取方（Master._PhysicsProcess）同帧；本节点先于子节点执行 → 同帧注入同帧生效。
     public override void _PhysicsProcess(double delta)
     {
+        TickFate(delta);   // FATE-001：本命技能计时（非冒烟也要跑）
         if (!SmokeMode) return;
         _smokeTimer += (float)delta;
         bool hasPlayer = Player != null && IsInstanceValid(Player);

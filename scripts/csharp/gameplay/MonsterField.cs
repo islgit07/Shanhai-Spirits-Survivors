@@ -46,6 +46,7 @@ public partial class MonsterField : Node2D
 
     private readonly List<Monster> _pool = new();
     private readonly List<Monster> _active = new();
+    private readonly List<Monster> _allies = new();   // FATE-001：倒戈单位
     private PackedScene? _monsterScene;
     private readonly RandomNumberGenerator _spotRng = new();   // 落点随机流（与地图种子隔离）
     private Master? _player;
@@ -54,6 +55,57 @@ public partial class MonsterField : Node2D
 
     /// <summary>当前场上激活的怪物（顺序 = 激活顺序，冒烟 / 波次读取）。</summary>
     public IReadOnlyList<Monster> Active => _active;
+    public IReadOnlyList<Monster> Allies => _allies;   // FATE-001：倒戈单位（吸收 / 颠倒），不计入 Active
+
+    /// <summary>
+    /// FATE-001：让一只在场怪物倒戈为己方（本命「吸收」= 永久，灵兽「颠倒」= duration 秒后变回敌人）。
+    /// 成功后它离开 Active 进入 Allies；bonusHp = 收服时补的生命（让它「有血量」能扛一会儿）。
+    /// </summary>
+    public bool Recruit(Monster monster, float duration, int bonusHp)
+    {
+        if (monster == null || !IsInstanceValid(monster) || !monster.Active || monster.Dead || monster.IsAlly) return false;
+        if (monster.Kind != ShamblerKind && float.IsInfinity(duration)) return false;   // 吸收只收普通怪
+        _active.Remove(monster);
+        _allies.Add(monster);
+        monster.TurnAlly(this, duration, bonusHp);
+        GD.Print($"[FATE] ally recruit kind={monster.Kind} hp={monster.Hp} allies={_allies.Count}");
+        return true;
+    }
+
+    /// <summary>倒戈到期：变回敌人，重新计入 Active（死了就不还魂）。</summary>
+    public void RevertAlly(Monster monster)
+    {
+        if (!_allies.Remove(monster)) return;
+        monster.TurnBack();
+        if (monster.Dead || !monster.Active) return;
+        _active.Add(monster);
+    }
+
+    /// <summary>FATE-001 迷雾：以 pos 为中心 radius 格内的敌怪丢失目标 seconds 秒。</summary>
+    public void BlindAround(Vector2 pos, float radius, float seconds)
+    {
+        if (radius <= 0f || seconds <= 0f) return;
+        float r2 = radius * radius;
+        for (int i = 0; i < _active.Count; i++)
+            if (!_active[i].Dead && _active[i].GlobalPosition.DistanceSquaredTo(pos) <= r2)
+                _active[i].MarkBlind(seconds);
+    }
+
+    /// <summary>天亮消散：倒戈单位一并散去（不掉魂魄——它们本来就不是这波要清的敌人）。</summary>
+    private void DissolveAllies()
+    {
+        for (int i = _allies.Count - 1; i >= 0; i--)
+        {
+            Monster m = _allies[i];
+            _allies.RemoveAt(i);
+            m.BeginDeath();
+            var tree = GetTree();
+            tree.CreateTimer(GameDefs.MonsterDeathFadeTime + 0.05).Timeout += () =>
+            {
+                if (IsInstanceValid(m) && IsInstanceValid(this)) Release(m);
+            };
+        }
+    }
 
     /// <summary>有怪被杀死了（随从打死 / 荆棘扎死；天亮消散不走这里）。GameRoot 监听后给经验。</summary>
     [Signal] public delegate void MonsterKilledEventHandler(Vector2 pos);
@@ -250,6 +302,7 @@ public partial class MonsterField : Node2D
         if (!monster.Active) return;   // 已经回池：淡出结束的定时器可能晚到一步，不能把刚被复用的实例收走
         // 死亡淡出路径在 Died 时已先行移出 Active，此处 Remove 兼容两种来源
         _active.Remove(monster);
+        _allies.Remove(monster);
         monster.Deactivate();
         monster.GlobalPosition = new Vector2(-10000f, -10000f);
     }
@@ -261,6 +314,7 @@ public partial class MonsterField : Node2D
     public void DissolveAll()
     {
         CancelPending();   // 还没刷出来的也不刷了
+        DissolveAllies();
         for (int i = _active.Count - 1; i >= 0; i--)
         {
             Monster m = _active[i];
@@ -292,6 +346,7 @@ public partial class MonsterField : Node2D
     {
         CancelPending();
         for (int i = _active.Count - 1; i >= 0; i--) Release(_active[i]);
+        for (int i = _allies.Count - 1; i >= 0; i--) Release(_allies[i]);
         FireZones?.ClearAll();
     }
 
@@ -304,6 +359,7 @@ public partial class MonsterField : Node2D
         // v0.0014：毕方死亡时在原地留火区（先记位置，BeginDeath 不改位置）
         if (monster.Kind == BifangKind) FireZones?.IgniteAt(monster.GlobalPosition);
         _active.Remove(monster);
+        _allies.Remove(monster);   // FATE-001：倒戈单位阵亡走同一条链路（掉魂魄 + 发 MonsterKilled）
         _souls?.SpawnAt(monster.GlobalPosition);
         monster.BeginDeath();
         var tree = GetTree();
@@ -614,7 +670,7 @@ public partial class MonsterField : Node2D
             while (!target.Dead && waitAtk < 300) { await SmokeFlags.WaitPhysicsFrames(this, 1); waitAtk++; }
             companionAttackOk = target.Dead && target.Hp == 0;
         }
-        root.Companions.Clear();
+        root.Companions.SetFate(root.Companions.FateId);
         root.RefreshCompanions();   // 恢复单本命队伍（临时队友本来就是当局数据）
         root.SpiritGroup.SetMeleeEnabled(false);
 

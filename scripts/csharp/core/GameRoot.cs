@@ -155,6 +155,8 @@ public partial class GameRoot : Node2D
 		string chosenId = GetTree().HasMeta(SpiritCatalog.ChosenIdMeta)
 			? GetTree().GetMeta(SpiritCatalog.ChosenIdMeta).AsString() : "";
 		_chosenSpirit = SpiritCatalog.Find(chosenId) ?? _spirits.FirstOrDefault();
+		// FATE-001：开局选的灵兽 = 本命，登记为队伍第一格并重置本命树（Lv1 有 1 点技能点）
+		if (_chosenSpirit != null) SetupFate(_chosenSpirit.Id);
 		// SPIRIT-FOLLOW：实体生成与跟随交给 SpiritFollowGroup（本命 = 槽位 0，队友按领取顺序排在后面）。
 		_spiritGroup.Bind(Player!);
 		_spiritGroup.Refresh();
@@ -179,6 +181,7 @@ public partial class GameRoot : Node2D
 			CallDeferred(new StringName(nameof(CaptureShot)));
 		if (SmokeFlags.Has("--level-smoke")) CallDeferred(new StringName(nameof(RunLevelSmoke)));
 		if (SmokeFlags.Has("--feel-smoke")) CallDeferred(new StringName(nameof(FeelSmoke)));
+		if (SmokeFlags.Has("--fate-smoke")) CallDeferred(new StringName(nameof(RunFateSmoke)));
 	}
 
 	private static bool IsAnySmokeMode()
@@ -187,7 +190,7 @@ public partial class GameRoot : Node2D
 				 {
 					 "--smoke", "--map-smoke", "--monster-smoke", "--night-smoke", "--level-smoke",
 					 "--feel-smoke", "--pause-smoke", "--offer-smoke", "--new-monsters-smoke",
-					 "--follow-smoke", "--merchant-smoke", "--audio-smoke", "--settings-smoke", "--library-smoke",
+					 "--follow-smoke", "--merchant-smoke", "--audio-smoke", "--settings-smoke", "--library-smoke", "--fate-smoke",
 				 })
 			if (SmokeFlags.Has(flag)) return true;
 		return false;
@@ -227,7 +230,7 @@ public partial class GameRoot : Node2D
 	private void BeginRun(int seed)
 	{
 		_currentSeed = seed;
-		Companions.Clear();   // 当局临时：每次开局从空队伍开始，不碰局外存档
+		ResetFateForNewRun();   // FATE-001：本命回 N 档、技能点清零（当局临时，不继承）   // 当局临时：每次开局从空队伍开始，不碰局外存档
 		_spiritGroup?.Refresh();   // 重开一局：清掉上一局的队友实体，本命保留
 		_monsterField?.ReleaseAll();   // MONSTER-001：每局从空场开始，池实例保留复用
 		_soulField?.ReleaseAll();      // 地上魂魄同样清空（捡了的不追回）
@@ -322,6 +325,7 @@ public partial class GameRoot : Node2D
 		UiSkin.StyleLabel(_winLabel, 32, UiSkin.Gold);
 		UiSkin.Reveal(_winLabel);
 		_winLabel.Text = Localization.T("win_banner", GameDefs.NightWaveTotal);
+		BindFateHud(hud);    // FATE-001：等级条下方的本命技能 / 技能点
 		BindLevelHud(hud);   // RUN-LEVEL：血条下方的等级 / 经验
 		BindFeelHud(hud);    // FEEL-001：受击红闪 + YOU DIED 结算层
 	}

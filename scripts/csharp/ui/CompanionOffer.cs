@@ -80,7 +80,9 @@ public partial class CompanionOffer : CanvasLayer
     /// <summary>正式入口：随机抽三张不重复的占位随从。</summary>
     public void Open()
     {
-        OpenWithIds(RunRoster.PickOffer(OfferRng));
+        // FATE-001：按当前队伍抽卡（保底：有可合成的名字至少出一张；满队尽量全出可合成的）
+        RunRoster? roster = GameRoot.Instance?.Companions;
+        OpenWithIds(roster != null ? roster.PickOffer(OfferRng) : RunRoster.CandidateIds.Take(3).ToArray());
     }
 
     /// <summary>确定性入口：冒烟注入固定卡片。</summary>
@@ -101,10 +103,14 @@ public partial class CompanionOffer : CanvasLayer
         for (int i = 0; i < _cardButtons.Length; i++)
         {
             string id = _cardIds[i];
-            string status = roster.Has(id)
-                ? Localization.T("offer_owned", roster.QualityOf(id))
-                : Localization.T("offer_new");
-            _cardButtons[i].Text = Localization.T("offer_card", RunRoster.NameOf(id), 1, status);
+            // FATE-001：一张卡 = 一只 N 档灵兽。队里有同名 N 档 → 合成升 R；放不下 → 提示满队
+            string rarity = BeastCatalog.RarityName(BeastRarity.N);
+            string status = roster.CanMerge(id)
+                ? Localization.T("offer_owned", BeastCatalog.RarityName(BeastRarity.R))
+                : roster.Count >= RunRoster.MaxSlots
+                    ? Localization.T("offer_full")
+                    : Localization.T("offer_new");
+            _cardButtons[i].Text = Localization.T("offer_card", BeastCatalog.NameOf(id), rarity, status);
         }
 
         _isOpen = true;
@@ -127,7 +133,8 @@ public partial class CompanionOffer : CanvasLayer
         string message = "";
         bool ok = roster != null && roster.TryApply(id, out message);
         GD.Print($"[OFFER] choose id={id} ok={ok} msg={message} roster={roster?.Count ?? -1}");
-        if (ok) GameRoot.Instance?.RefreshCompanions();   // 场上实体立刻跟上（加人 / 合成重排槽位）
+        if (!ok) return;   // 队伍已满：不消耗这张三选一，换一张能合成 / 能放下的
+        GameRoot.Instance?.RefreshCompanions();   // 场上实体立刻跟上（加人 / 合成重排槽位）
         Close(ok);
     }
 
@@ -158,20 +165,26 @@ public partial class CompanionOffer : CanvasLayer
                       && _cardButtons.All(b => b.Visible && !string.IsNullOrEmpty(b.Text));
         bool textsOk = _cardButtons.Select(b => b.Text).SequenceEqual(new[]
         {
-            "随从 A\n等级 1\n新随从", "随从 B\n等级 1\n新随从", "随从 C\n等级 1\n新随从",
+            "灵兽·甲\n稀有度 N\n新灵兽", "灵兽·乙\n稀有度 N\n新灵兽", "灵兽·丙\n稀有度 N\n新灵兽",
         });
         bool placeholderOk = _cardButtons.All(b =>
             !b.Text.Contains("技能") && !b.Text.Contains("攻击") && !b.Text.Contains("伤害"));
 
         OnCardPressed(0);   // A 加入队伍
-        bool pickNewOk = roster != null && roster.Count == 1 && roster.Has("A")
+        bool pickNewOk = roster != null && roster.RarityOf("A") == 0
                          && !IsOpen && !GetTree().Paused;
 
         OpenWithIds(ids);   // 再来一次：A 应走合成
-        bool mergeCardText = _cardButtons[0].Text.Contains("合成") && _cardButtons[0].Text.Contains("资质");
+        bool mergeCardText = _cardButtons[0].Text.Contains("合成") && _cardButtons[0].Text.Contains("R");
         OnCardPressed(0);
-        bool mergeOk = roster != null && roster.Count == 1
-                       && roster.Has("A") && roster.QualityOf("A") == 2
+        // 再抽 6 张 A（共 8 只 N）：N+R 不合、N+N→R、R+R→SR、SR+SR→SSR 连锁，最后只剩一只 SSR
+        for (int i = 0; i < 6; i++)
+        {
+            OpenWithIds(ids);
+            OnCardPressed(0);
+        }
+        bool mergeOk = roster != null && roster.RarityOf("A") == 3
+                       && roster.Members.Count(m => m.Id == "A") == 1
                        && !IsOpen && !GetTree().Paused;
 
         var assertions = new Dictionary<string, bool>
@@ -183,6 +196,28 @@ public partial class CompanionOffer : CanvasLayer
             ["merge_card_hint"] = mergeCardText,
             ["pick_same_merges"] = mergeOk,
         };
+        // 满队 6 格：第 7 种名字放不下 → 卡面提示满队，点它不消耗三选一
+        int rarityA = roster?.RarityOf("A") ?? -1;   // 连锁合成后的结果（下面满队测试会改队伍）
+        roster?.SetFate(roster.FateId);
+        foreach (string id in new[] { "A", "A", "B", "B", "C", "C", "A", "B" }) roster?.TryApply(id, out _);
+        OpenWithIds(new[] { "D", "E", "F" });
+        bool fullHintOk = _cardButtons.All(b => b.Text.Contains(Localization.T("offer_full")));
+        OnCardPressed(0);
+        bool fullKeepsOpen = IsOpen && roster?.Count == RunRoster.MaxSlots;
+        Cancel();
+        bool fullOk = fullHintOk && roster?.Count == RunRoster.MaxSlots && fullKeepsOpen && !GetTree().Paused;
+        // 保底：满队（A、B 各留一只 N）时抽到的卡至少一张、至多三张可合成
+        int mergeableNames = RunRoster.CandidateIds.Count(id => roster?.CanMerge(id) == true);
+        bool guaranteeOk = mergeableNames >= 2;   // A、B 各留一只 N（本命也是 N）
+        for (int i = 0; i < 30 && guaranteeOk; i++)
+        {
+            int n = roster!.PickOffer(OfferRng).Count(roster.CanMerge);
+            guaranteeOk = n >= 1 && n <= mergeableNames;
+        }
+
+        assertions["full_hint"] = fullOk;
+        assertions["full_keeps_open"] = fullOk;
+        assertions["offer_guarantee"] = guaranteeOk;
         bool ok = assertions.Values.All(v => v);
         var report = new Dictionary<string, object>
         {
@@ -191,7 +226,7 @@ public partial class CompanionOffer : CanvasLayer
             ["scene"] = "CompanionOffer",
             ["result"] = ok ? "PASS" : "FAIL",
             ["roster_count"] = roster?.Count ?? -1,
-            ["quality_A"] = roster?.QualityOf("A") ?? -1,
+            ["rarity_A"] = rarityA,
             ["assertions"] = assertions,
         };
         GD.Print("OFFER_SMOKE_JSON_BEGIN");
@@ -199,7 +234,7 @@ public partial class CompanionOffer : CanvasLayer
         GD.Print("OFFER_SMOKE_JSON_END");
         GD.Print($"[OFFER] smoke result={(ok ? "PASS" : "FAIL")}");
         GetTree().Paused = false;
-        roster?.Clear();
+        roster?.SetFate(roster.FateId);
         GetTree().Quit(ok ? 0 : 1);
     }
 }

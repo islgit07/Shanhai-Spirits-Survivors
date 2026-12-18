@@ -130,7 +130,8 @@ public partial class PauseMenu : CanvasLayer
             RunCompanion? c = filled ? roster!.Members[i] : null;
             Color tint = filled ? UiSkin.Text : UiSkin.EmptySlot;
             string text = filled
-                ? Localization.T("roster_row", i + 1, c!.DisplayName, c.Level, c.Quality)
+                ? Localization.T("roster_row", i + 1, c!.DisplayName, BeastCatalog.RarityName(c.Rarity),
+                    c.IsFate ? Localization.T("roster_fate") : "")
                 : $"{i + 1}  {Localization.T("roster_empty")}";
             Label row = UiSkin.MakeLabel(text, 18, tint);
             row.CustomMinimumSize = new Vector2(0f, 72f);
@@ -154,6 +155,13 @@ public partial class PauseMenu : CanvasLayer
         // 三选一弹窗开着时吞掉 ESC / 手柄 B，避免暂停菜单叠在弹窗上（弹窗要求选完才恢复）。
         CompanionOffer? offer = _offer;
         if (offer != null && offer.IsOpen)
+        {
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+
+        // FATE-001：本命树开着时同样吞掉，由本命树自己关（它也要求玩家主动退出）。
+        if (GameRoot.Instance != null && GodotObject.IsInstanceValid(GameRoot.Instance) && GameRoot.Instance.FateTreeIsOpen)
         {
             GetViewport().SetInputAsHandled();
             return;
@@ -292,11 +300,11 @@ public partial class PauseMenu : CanvasLayer
         roster?.TryApply("A", out _);
         RefreshRoster();
         bool rosterJoinOk = _rosterRows.GetChild(0) is Label joined
-                            && joined.Text.Contains("随从 A") && joined.Text.Contains("资质 1");
+                            && joined.Text.Contains("灵兽·甲") && joined.Text.Contains("稀有度 N");
         roster?.TryApply("A", out _);
         RefreshRoster();
         bool rosterMergeOk = _rosterRows.GetChild(0) is Label merged
-                             && merged.Text.Contains("资质 2")
+                             && merged.Text.Contains("稀有度 R")
                              && _rosterRows.GetChildCount() == RunRoster.MaxSlots;
         roster?.Clear();
         RefreshRoster();

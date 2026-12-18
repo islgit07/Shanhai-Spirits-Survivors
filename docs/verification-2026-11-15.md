@@ -1930,3 +1930,16 @@ GameRoot 仍是枢纽（HUD / 死亡 / 相机结算都在它的分片里）；Co
 - **Galgame 视觉小说式商人对话**：重绘透明底高分辨率半身立绘 `assets/art/merchant_portrait.png`（544×840）并补齐 `merchant.png.import` / `merchant_portrait.png.import`；`MerchantDialogue.tscn` / `.cs` 改为左侧大立绘 + 底部横贯式描金对话框 + 左上角悬浮角色名牌 + 右上「第 N 昼 / 魂魄」徽章 + 中右侧悬浮分支选项条；支持台词打字机逐字显现（兼容减弱动效与点击瞬显）、新手引导三段式对话推进、悬停/手柄聚焦货品时商人实时解说台词。
 - **程序化青绿山水地图美化（零 PNG）**：`PlaneField.cs` 地面新增苔原砂石大色块晕染、中央八卦青石灵坛与四方延伸青石板踏步、商人摊位竹席垫、240 处三叶灵草簇/碎玉野花/红枫金杏落叶、双层描金回纹世界边框；挡路物新增 `ObstacleArt` 多层绘制（14 面皴法青绿灵石与灵脉苔藓、碧玉荷叶睡莲寒潭与涟漪、沉香年轮裂纹古木桩与残枝秋叶）；`MapZoneVisual.cs` 升级青莲八瓣灵泉血盘、有机泥沼泡纹、赤棘盘藤阵与流云羽翼疾风带。
 - 验证：`dotnet build` 0 警告 0 错误；`check_project.py` **249/249 PASS**；`Main.tscn --merchant-smoke`（12/12 PASS，含 `merchant_arrives_from_offscreen` 与 `merchant_cycle_refreshes_on_dawn`，运行时 0 资源错误）、`MerchantDialogue.tscn --merchant-smoke`、`--map-smoke`、`--night-smoke`、`--pause-smoke`、`--smoke` 全 PASS。
+
+## 2026-12-19 · v0.0021 本命系统升级路径 + 灵兽合成升级路径（FATE-001）
+
+- **本命树（主角技能，局内，从下往上长）**：技能点 = 局内主角等级（Lv1 一点、每升一级 +1，每局清零，不花魂魄）；按 Tab / 手柄 L1 打开本命树加点（开时暂停）；按 Q / 手柄 X 放本命技能。树 6 格：解锁(1) → 效果¹ / 冷却¹(各 2) → 效果² / 冷却²(各 3) → 顶层大强化(4，任一支线到顶)。升级时两样都给：+1 技能点并照旧弹三选一。三个主角技能按用户给出的内容实现：饕餮吸血（5 秒 / 冷却 20 秒 / 每次击杀回 1 血）、烛龙隐形（4 秒 / 冷却 25 秒）、穷奇吸收（冷却 30 秒，收服一只普通怪为己方有血量的单位）。新增 `gameplay/FateTree.cs`、`core/GameRoot.Fate.cs`、`ui/FateTreePanel.cs`、`scenes/ui/FateTree.tscn`；HUD 等级条下方常驻本命技能 / 技能点提示；`project.godot` 新增 `fate_skill` / `fate_tree` 两个 action。
+- **灵兽线（N→R→SR→SSR）**：术语「随从」改为「灵兽」；队伍 6 格、本命占第一格；领取一只 N 档灵兽，队里有同名 N 档则两合一看升 R 并连锁合并到 SSR（本命同样可升）；三选一保底（有可合成名字至少出一张，满队尽量全出可合成，满队放不下不消耗三选一，已到顶的名字不再出）。重写 `gameplay/RunRoster.cs`，新增 `gameplay/BeastCatalog.cs`（饕餮 / 烛龙 / 穷奇 + 六只 N 档占位「灵兽·甲~己」），近战数值按稀有度取（伤害 2/3/4/6，间隔 1.0/0.85/0.7/0.55，射程 1.0/1.1/1.2/1.35）。
+- **灵兽特殊技能（用户给出，R 起生效）**：吞噬（饕餮，这只灵兽打死的怪给主角回血）、迷雾（烛龙，周期让圈内敌怪丢失目标）、颠倒（穷奇，命中有概率让怪倒戈；掷骰在伤害之前，中的那一下不造成伤害——否则基础怪一下被打死永远触发不了）。
+- **怪打怪**：新增 `gameplay/Monster.Ally.cs`（partial）；`MonsterField` 新增 `Allies` / `Recruit` / `RevertAlly` / `BlindAround`——倒戈单位离开 `Active`，追最近的敌怪贴身互殴，贴身敌怪每秒反打它一下（围得越多掉血越快），被打死即消失；颠倒到期变回敌人。怪物新增「失明」状态（迷雾 / 主角隐形期间不追、不放技能、不造成接触伤害）；`Master` 新增 `Unseen`；`Monster.TakeDamage` 增加来源参数用于击杀归因。
+- 构建：`dotnet build ShanhaiSpiritsSurvivors.sln` 0 警告 0 错误。
+- 自检：`python tools/check_project.py` **264/264 PASS**（版本 `0.0021`；旧「随从技能未实现」三条断言按新口径改写为 FATE 段 15 条，没有删断言、没有降标准）。
+- 无头冒烟：新增 `--fate-smoke`（17 条断言：技能点随等级、树前置与点数、顶层合流、吸血回血、树修正量、隐形失明、吸收倒戈与阵亡、颠倒触发与到期、迷雾失明与消退、吞噬回血、连锁合成到 SSR、6 格满员、抽卡保底、本命树面板、实体稀有度同步、输入 action），连跑 3 次 PASS；`--offer-smoke` 增加满队提示 / 满队不消耗 / 保底三条断言；其余 15 条冒烟全 PASS（见下）。
+- 决策记录：`docs/decisions/2026-12-19-fate-tree-and-beast-merge.md`。
+- 其余冒烟：`--smoke --map-smoke --monster-smoke --new-monsters-smoke --follow-smoke --night-smoke --pause-smoke --offer-smoke --level-smoke --feel-smoke --merchant-smoke --audio-smoke`（`Main.tscn`）与 `--settings-smoke`（`Setting.tscn`）、`--library-smoke`（`Library.tscn`）、`--smoke`（`UpgradeScreen.tscn`）全 PASS。注意后三条要在各自场景里跑，用 `Main.tscn` 带这些 flag 只会空转超时。
+- 顺手修了一个本轮自己引入的 bug：灵兽入队时在进场景树前按 1 倍缩放，把 512px 贴图原尺寸显示（用户报告「看不见宠物」）；现在读到场景基准缩放后才按稀有度放大。

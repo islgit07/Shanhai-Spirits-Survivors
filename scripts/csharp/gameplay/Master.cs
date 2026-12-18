@@ -60,6 +60,11 @@ public partial class Master : CharacterBody2D, IZoneTarget
 	/// <summary>是否已死亡（死亡定格，停止输入与移动；GameRoot 延迟切回开始页）。</summary>
 	public bool Dead { get; private set; }
 	public bool Chilled => _chillTimer > 0f;
+	/// <summary>FATE-001 本命「隐形」：怪丢失目标看不到主角（接触不再造成伤害），本体半透明。
+	/// 由 GameRoot.Fate 置位 / 复位；UnseenSpeedMul 给顶层大强化（隐身时移速 +30%）用。</summary>
+	public bool Unseen { get; set; }
+	public float UnseenSpeedMul { get; set; } = 1f;
+	public bool IsUnseenForSmoke => Unseen;
 	public bool Poisoned => _poisonTimer > 0f;
 
 	public void ApplyChill(float duration)
@@ -230,7 +235,8 @@ public partial class Master : CharacterBody2D, IZoneTarget
 		// 泥地减速；疾风带按自身速度的百分比叠加到输入方向上——站着不动（无输入）不会被吹走
 		float speed = GameDefs.MasterMoveSpeed
 			* (InMud ? GameDefs.MudSpeedMul : 1f)
-			* (Chilled ? GameDefs.ChillSpeedMul : 1f);
+			* (Chilled ? GameDefs.ChillSpeedMul : 1f)
+			* (Unseen ? UnseenSpeedMul : 1f);   // FATE-001：隐形期间移速
 		Vector2 drive = input;
 		if (input != Vector2.Zero && _wind != Vector2.Zero) drive += _wind * GameDefs.WindSpeedMul;
 		bool braking = drive == Vector2.Zero;
@@ -255,7 +261,7 @@ public partial class Master : CharacterBody2D, IZoneTarget
 			Color c = red ? GameDefs.MasterHurtTint
 				: Poisoned ? GameDefs.PoisonTint
 				: Chilled ? GameDefs.ChillTint : _baseSpriteTint;
-			_sprite.Modulate = new Color(c.R, c.G, c.B, _invulnTimer > 0f ? 0.45f : 1f);
+			_sprite.Modulate = new Color(c.R, c.G, c.B, Unseen ? GameDefs.UnseenAlpha : (_invulnTimer > 0f ? 0.45f : 1f));
 		}
 
 		// 朝向：按水平移动方向翻转（player.png 默认朝右）

@@ -300,4 +300,57 @@ public static class GameDefs
     public const int GrowthStepAgility = 2;   // 初始敏捷每次 +2
     public const int GrowthMaxStep = 20;      // 单项最多加 20 级（防无限点）
     public const int GrowthStepCost = 50;     // 每加一级消耗魂魄
+
+    // ---------------------------------------------------------------- FATE-001 灵兽与本命（v0.0021）
+    // 灵兽线：N → R → SR → SSR，两只同名同稀有度合成一只高一档；下标 = (int)BeastRarity。
+    // 数值内容为平衡起点（用户定规则，具体数字实测后在这里调）。
+    public const int BeastMaxSlots = 6;                        // 队伍格数（RunRoster.MaxSlots 与它一致）
+    public const int BeastSpecialMinRarity = 1;                // 特殊技能从 R（=1）起生效
+    public static readonly int[] BeastDamage = { 2, 3, 4, 6 };            // 近战每次伤害
+    public static readonly float[] BeastCooldown = { 1.0f, 0.85f, 0.7f, 0.55f };   // 近战间隔（秒）
+    public static readonly float[] BeastRange = { 1.0f, 1.1f, 1.2f, 1.35f };       // 近战射程（格）
+    // 吞噬（饕餮）：这只灵兽打死的怪给主角回血
+    public static readonly int[] DevourHeal = { 0, 1, 1, 2 };
+    // 迷雾（烛龙）：周期性让周围敌怪丢失目标（冷却 / 持续 / 半径，格）
+    public static readonly float[] MistCooldown = { 0f, 14f, 11f, 9f };
+    public static readonly float[] MistDuration = { 0f, 2.5f, 3.5f, 4.5f };
+    public static readonly float[] MistRadius = { 0f, 3.2f, 4.0f, 5.0f };
+    // 颠倒（穷奇）：命中概率让怪倒戈一段时间
+    public static readonly float[] CharmChance = { 0f, 0.18f, 0.28f, 0.40f };
+    public static readonly float[] CharmDuration = { 0f, 4f, 5f, 7f };
+    public const int CharmBonusHp = 2;                         // 颠倒倒戈时补的生命
+    // 倒戈单位（怪打怪）：追最近的敌怪、贴身互殴；被围殴掉血更快，打死即消失
+    public const float AllyMoveSpeed = 2.2f;
+    public const float AllyEngageRange = 7.0f;                 // 多远内有敌怪就上去打
+    public const float AllyFollowDist = 2.4f;                  // 没敌怪时跟主角的距离
+    public const float AllyStrikeRange = 0.75f;
+    public const float AllyStrikeInterval = 0.8f;
+    public const int AllyStrikeAmount = 1;
+    public const float AllyHurtInterval = 1.0f;                // 贴身有敌怪时每隔这么久挨 1 下
+    public const int AllyHurtStackMax = 3;                     // 最多按 3 只围殴计
+    public const int AllyHurtAmount = 1;
+    // 主角技能（本命树，局内；Lv1 有 1 点技能点，之后每升 1 级 +1 点，每局从零开始）
+    public const float FatePowerMul = 1.4f;                    // 效果支每格：持续 ×1.4（穷奇 = 收服单位生命 +50%）
+    public const float FatePowerHpMul = 1.5f;
+    public const float FateHasteMul = 0.8f;                    // 冷却支每格：冷却 ×0.8
+    // 吸血（饕餮）：一段时间内被击杀的怪给主角回血
+    public const float LifestealDuration = 5.0f;
+    public const float LifestealCooldown = 20.0f;
+    public const int LifestealHeal = 1;
+    public const int LifestealUltHeal = 2;                     // 顶层大强化：每次击杀回血翻倍
+    public const float LifestealUltDurationMul = 1.5f;         // 顶层大强化：持续再 +50%
+    // 隐形（烛龙）：怪丢失目标看不到你
+    public const float InvisibleDuration = 4.0f;
+    public const float InvisibleCooldown = 25.0f;
+    public const float InvisibleUltDurationMul = 1.5f;         // 顶层大强化：持续再 +50%
+    public const float InvisibleUltSpeedMul = 1.3f;            // 顶层大强化：隐形期间移速 +30%
+    public const float UnseenAlpha = 0.38f;                    // 隐形时本体透明度
+    // 吸收（穷奇）：收服一只普通怪成为己方单位，有血量，被打死就消失
+    public const float RecruitCooldown = 30.0f;
+    public const float RecruitRange = 6.0f;
+    public const int RecruitMaxAllies = 2;                     // 同时最多几个收服单位
+    public const int RecruitBonusHp = 6;                       // 收服时补的生命
+    public const float RecruitUltRangeMul = 1.6f;              // 顶层大强化：范围 ×1.6
+    public const int RecruitUltExtraAllies = 1;                // 顶层大强化：同时上限 +1
+    public const float RecruitUltCooldownMul = 0.75f;          // 顶层大强化：冷却 −25%
 }

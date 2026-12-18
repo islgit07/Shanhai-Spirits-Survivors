@@ -1,4 +1,4 @@
-[gd_scene load_steps=16 format=3 uid="uid://ba5pdnagvi2ii"]
+[gd_scene load_steps=17 format=3 uid="uid://ba5pdnagvi2ii"]
 
 [ext_resource type="Script" uid="uid://c6s8nd67dec2r" path="res://scripts/csharp/core/GameRoot.cs" id="1_root"]
 [ext_resource type="Script" path="res://scripts/csharp/gameplay/PlaneField.cs" id="2_plane"]
@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/PauseMenu.tscn" id="5_pause"]
 [ext_resource type="PackedScene" path="res://scenes/ui/CompanionHud.tscn" id="6_roster_hud"]
 [ext_resource type="PackedScene" path="res://scenes/ui/CompanionOffer.tscn" id="7_roster_offer"]
+[ext_resource type="PackedScene" uid="uid://bfatetreepanel" path="res://scenes/ui/FateTree.tscn" id="17_fate_tree"]
 [ext_resource type="Script" path="res://scripts/csharp/gameplay/SpiritFollowGroup.cs" id="8_follow_group"]
 [ext_resource type="Script" path="res://scripts/csharp/gameplay/MonsterField.cs" id="9_monster_field"]
 [ext_resource type="Script" path="res://scripts/csharp/gameplay/SoulField.cs" id="10_soul_field"]
@@ -56,6 +57,8 @@ PromptRoot = NodePath("../Hud/Root/PromptRoot")
 [node name="CompanionHud" parent="." instance=ExtResource("6_roster_hud")]
 
 [node name="CompanionOffer" parent="." instance=ExtResource("7_roster_offer")]
+
+[node name="FateTreePanel" parent="." instance=ExtResource("17_fate_tree")]
 
 [node name="Merchant" parent="." instance=ExtResource("15_merchant")]
 y_sort_enabled = true
