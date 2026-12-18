@@ -1,4 +1,4 @@
-[gd_scene format=3 uid="uid://csetting9m4k2x7"]
+[gd_scene format=3 uid="uid://c20o3qgxlijcc"]
 
 [ext_resource type="Theme" path="res://scenes/ui/Moon.tres" id="theme_moon"]
 [ext_resource type="PackedScene" path="res://scenes/ui/MoonSky.tscn" id="sky"]
