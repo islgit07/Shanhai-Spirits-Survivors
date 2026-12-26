@@ -433,7 +433,7 @@ public partial class GameRoot : Node2D
 		var tree = GetTree();
 		tree.CreateTimer(GameDefs.VictoryRestartDelay).Timeout += () =>
 		{
-			if (IsInstanceValid(this)) tree.ChangeSceneToFile(StartScenePath);
+			if (IsInstanceValid(this)) InkTransition.ChangeScene(this, StartScenePath, 0.52f, 0);
 		};
 	}
 

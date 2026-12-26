@@ -31,7 +31,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 0
-color = Color(0.02, 0.015, 0.01, 0.88)
+color = Color(0.92, 0.92, 0.90, 0.40)
 
 [node name="Stage" type="Control" parent="TreeRoot"]
 layout_mode = 1

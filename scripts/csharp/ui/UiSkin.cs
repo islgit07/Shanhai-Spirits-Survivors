@@ -9,13 +9,13 @@ namespace ShanhaiSpiritsSurvivors;
 /// </summary>
 public static class UiSkin
 {
-    public static readonly Color Gold = new(0.93f, 0.80f, 0.52f);
-    public static readonly Color Blue = new(0.62f, 0.78f, 0.78f);
-    public static readonly Color Crimson = new(0.86f, 0.30f, 0.22f);
-    public static readonly Color Jade = new(0.52f, 0.76f, 0.62f);
-    public static readonly Color Ink = new(0.07f, 0.058f, 0.048f);
-    public static readonly Color Panel = new(0.12f, 0.098f, 0.078f, 0.94f);
-    public static readonly Color Text = new(0.93f, 0.88f, 0.74f);
+    public static readonly Color Gold = new(0.10f, 0.10f, 0.095f);
+    public static readonly Color Blue = new(0.28f, 0.30f, 0.30f);
+    public static readonly Color Crimson = new(0.24f, 0.22f, 0.22f);
+    public static readonly Color Jade = new(0.28f, 0.30f, 0.28f);
+    public static readonly Color Ink = new(0.045f, 0.045f, 0.043f);
+    public static readonly Color Panel = new(0.94f, 0.94f, 0.92f, 0.92f);
+    public static readonly Color Text = new(0.08f, 0.08f, 0.075f);
 
     private static SystemFont? _font;
     private static readonly StringName FontKey = new("font");
@@ -34,9 +34,9 @@ public static class UiSkin
         return _font;
     }
 
-    public static readonly Color EmptySlot = new(0.64f, 0.58f, 0.46f);
-    public static readonly Color SubtleText = new(0.66f, 0.60f, 0.48f);    // 白箱面板次级说明文字
-    public static readonly Color CardBg = new(0.075f, 0.062f, 0.050f, 0.94f);
+    public static readonly Color EmptySlot = new(0.48f, 0.48f, 0.46f);
+    public static readonly Color SubtleText = new(0.38f, 0.38f, 0.36f);    // 白箱面板次级说明文字
+    public static readonly Color CardBg = new(0.98f, 0.98f, 0.96f, 0.94f);
 
     /// <summary>Ink 的半透明变体（白箱面板底色 / 种子徽章共用）。</summary>
     public static Color InkAlpha(float alpha) => new(Ink.R, Ink.G, Ink.B, alpha);

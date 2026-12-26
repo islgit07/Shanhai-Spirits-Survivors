@@ -260,7 +260,7 @@ public partial class UpgradeScreen : Control
         }
     }
 
-    private void OnBack() => GetTree().ChangeSceneToFile(StartScenePath);
+    private void OnBack() => InkTransition.ChangeScene(this, StartScenePath, 0.42f, 3);
 
     // ---------------------------------------------------------------- 无头冒烟
     private void RunSmoke()

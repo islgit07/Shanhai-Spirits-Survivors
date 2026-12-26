@@ -202,6 +202,7 @@ public partial class PauseMenu : CanvasLayer
         RefreshRoster();
         _root.Visible = true;
         GetTree().Paused = true;
+        UiSkin.Reveal(_panel, 0.04);
         CallDeferred(new StringName(nameof(FocusResume)));
         GD.Print("[PAUSE] open paused=true");
     }
@@ -275,7 +276,7 @@ public partial class PauseMenu : CanvasLayer
         GetTree().Paused = false;
         _root.Visible = false;
         GD.Print($"[PAUSE] quit → {StartScenePath}");
-        GetTree().ChangeSceneToFile(StartScenePath);
+        InkTransition.ChangeScene(this, StartScenePath, 0.48f, 3);
     }
 
     private void FocusResume() => _resumeButton.GrabFocus();

@@ -244,7 +244,7 @@ public partial class Setting : Control
         {
             SettingsService.SetLanguage((int)index);
             // 语言切换后重建本页文本：独立模式回到开始页（下次进入设置即新语言）。
-            if (!OverlayMode) GetTree().ChangeSceneToFile(StartScenePath);
+            if (!OverlayMode) InkTransition.ChangeScene(this, StartScenePath, 0.42f, 2);
         };
         _focusables.Add(_language);
         row.AddChild(_language);
@@ -260,7 +260,7 @@ public partial class Setting : Control
             EmitSignal(SignalName.Closed);
             return;
         }
-        GetTree().ChangeSceneToFile(StartScenePath);
+        InkTransition.ChangeScene(this, StartScenePath, 0.42f, 2);
     }
 
     // ---------------------------------------------------------------- 无头冒烟

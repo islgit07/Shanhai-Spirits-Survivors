@@ -114,10 +114,13 @@ public partial class CompanionOffer : CanvasLayer
         }
 
         _isOpen = true;
-        _root.Visible = true;
-        GetTree().Paused = true;
-        CallDeferred(new StringName(nameof(FocusFirstCard)));
-        GD.Print($"[OFFER] open ids=[{string.Join(",", _cardIds)}] paused=true");
+        InkTransition.Modal(this, Callable.From(() =>
+        {
+            _root.Visible = true;
+            GetTree().Paused = true;
+            CallDeferred(new StringName(nameof(FocusFirstCard)));
+            GD.Print($"[OFFER] open ids=[{string.Join(",", _cardIds)}] paused=true");
+        }), 0.18f, 0);
     }
 
     private void FocusFirstCard()

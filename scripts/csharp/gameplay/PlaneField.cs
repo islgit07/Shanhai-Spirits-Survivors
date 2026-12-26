@@ -75,16 +75,11 @@ public partial class PlaneField : Node2D
         if (groundShader != null)
         {
             _groundMat = new ShaderMaterial { Shader = groundShader };
+            Texture2D? paper = GD.Load<Texture2D>("res://assets/art/paper/paper_fiber.jpg");
+            if (paper != null) _groundMat.SetShaderParameter("paper_tex", paper);
             _ground.Material = _groundMat;
         }
         AddChild(_ground);
-        // 地面水墨画卷景观层（泼墨山脉晕染 / 水墨八卦古坛 / 乌丝栏格线 / 墨竹红梅点苔 / 装裱回纹框）：每局 Build 只画一次
-        _grid = new GridLines { ZIndex = -9 };
-        AddChild(_grid);
-        // 远景山脉 / 墨溪 / 竹林 / 亭台与流雾：独立于格线的水墨景观层，不参与碰撞。
-        // 它只读地图种子，保证同种子地图的气韵构图也保持一致。
-        _landscape = new InkLandscape { ZIndex = -8 };
-        AddChild(_landscape);
         _ground.ZIndex = -10;
 
         // 挡路物池：预先建满（石头 / 水塘 / 枯木共用），摆位时只改形状半径与视觉。
@@ -138,8 +133,6 @@ public partial class PlaneField : Node2D
         BuildZones();      // 先摆效果区：长条形的疾风带需要一整块空地，等散点撒完就很难找到
         Scatter();         // 散点避开效果区
         _groundMat?.SetShaderParameter("world_seed", (float)(seed & 4095));
-        _grid?.SetVisualSeed(seed);
-        _landscape?.SetVisualSeed(seed);
     }
 
     /// <summary>昼夜切换：整体叠色调（地面 / 格线 / 障碍一起变，替代旧的侧视背景图）。</summary>

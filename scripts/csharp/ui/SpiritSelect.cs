@@ -44,7 +44,7 @@ public partial class SpiritSelect : Control
         if (@event.IsActionPressed("ui_cancel"))
         {
             GetViewport().SetInputAsHandled();
-            GetTree().ChangeSceneToFile("res://scenes/StartPage.tscn");
+            InkTransition.ChangeScene(this, "res://scenes/StartPage.tscn", 0.42f, 3);
         }
     }
 
@@ -133,13 +133,13 @@ public partial class SpiritSelect : Control
         GameAudio.Cue(this, "pet");
         GetTree().SetMeta(SpiritCatalog.ChosenIdMeta, id);
         GD.Print($"[FATE] chosen id={id} → {GameScenePath}");
-        GetTree().ChangeSceneToFile(GameScenePath);
+        InkTransition.ChangeScene(this, GameScenePath, 0.52f, 0);
     }
 
     private void AutoPickSmoke()
     {
         var defs = SpiritCatalog.All;
         if (defs.Count > 0) OnPick(defs[0].Id);
-        else GetTree().ChangeSceneToFile(GameScenePath);
+        else InkTransition.ChangeScene(this, GameScenePath, 0.52f, 0);
     }
 }

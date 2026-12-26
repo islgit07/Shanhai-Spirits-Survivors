@@ -23,11 +23,11 @@ public static class GameDefs
     public const float PlaneEdgeMargin = 1.5f;         // 障碍与刷怪点离世界边的最小距离（格）
     public const float PlaneGridStep = 2.0f;           // 地面格线间距（格）
     public const int PlaneSpotAttempts = 12;           // 找空位最多试几次
-    public static readonly Color PlaneGroundTint = new(0.82f, 0.76f, 0.64f);     // 地面底色（古旧水墨宣纸）
-    public static readonly Color PlaneGridTint = new(0.16f, 0.13f, 0.10f, 0.06f);  // 格线（古卷乌丝栏淡墨线）
-    public static readonly Color PlaneObstacleTint = new(0.18f, 0.16f, 0.15f);   // 障碍（焦墨苍岩）
-    public static readonly Color PlaneOutsideTint = new(0.06f, 0.05f, 0.045f);   // 世界之外（浓墨深渊）
-    public static readonly Color PlaneDayTint = new(1.00f, 0.98f, 0.94f);        // 白天：宣纸清透暖光
+    public static readonly Color PlaneGroundTint = new(0.94f, 0.94f, 0.91f);     // 地面底色（明亮水墨宣纸）
+    public static readonly Color PlaneGridTint = new(0.16f, 0.16f, 0.16f, 0.08f);  // 格线（黑白淡墨线）
+    public static readonly Color PlaneObstacleTint = new(0.16f, 0.16f, 0.16f);   // 障碍（焦墨苍岩）
+    public static readonly Color PlaneOutsideTint = new(0.20f, 0.20f, 0.19f);    // 世界之外（浅灰墨边）
+    public static readonly Color PlaneDayTint = new(1.00f, 1.00f, 0.98f);        // 白天：宣纸清透白光
 
     /// <summary>把坐标夹回世界内（留 margin 给身体半径）。边界不做碰撞体，各移动体移动后自己调。</summary>
     public static Vector2 ClampToWorld(Vector2 pos, float margin)
@@ -234,7 +234,7 @@ public static class GameDefs
     public const float CampfireRange = 2.0f;          // 篝火交互半径（格，Area2D 感应区）
     public static readonly Vector2 CampfirePos = Vector2.Zero;      // 篝火位置 = 世界原点（平面净空圈中心）
     public static readonly Vector2 PlayerSpawnPos = new(0f, 1.5f); // 主角出生点：篝火正下方 1.5 格
-    public static readonly Color NightBackdropTint = new(0.52f, 0.55f, 0.63f);   // 黑夜世界整体压暗偏寒墨月色
+    public static readonly Color NightBackdropTint = new(0.74f, 0.76f, 0.80f);   // 黑夜世界整体变冷但保持可读亮度
     public const float VictoryRestartDelay = 3.0f;   // 胜利定格时长（秒），之后切回开始页
 
     // ---------------------------------------------------------------- 局内等级（RUN-LEVEL，v0.0011 内）

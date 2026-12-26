@@ -15,6 +15,7 @@ public partial class InkFilter : CanvasLayer
 
     public static void Ensure(Node owner)
     {
+        InkTransition.Ensure(owner);
         Window root = owner.GetTree().Root;
         if (root.GetNodeOrNull(NodeName) != null) return;
         if (OS.GetCmdlineUserArgs().Contains("--no-ink")) return;
@@ -33,6 +34,8 @@ public partial class InkFilter : CanvasLayer
             Color = Colors.White,
             Material = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/ink_screen.gdshader") },
         };
+        Texture2D? paper = GD.Load<Texture2D>("res://assets/art/paper/paper_soft.jpg");
+        if (paper != null) ((ShaderMaterial)rect.Material).SetShaderParameter("paper_tex", paper);
         rect.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         AddChild(rect);
     }

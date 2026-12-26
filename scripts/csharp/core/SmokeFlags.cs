@@ -29,6 +29,13 @@ public static class SmokeFlags
         Array.IndexOf(OS.GetCmdlineArgs(), flag) >= 0
         || Array.IndexOf(OS.GetCmdlineUserArgs(), flag) >= 0;
 
+    /// <summary>所有无头冒烟入口共用的快速判断，转场在自检时直接切场避免等待动画。</summary>
+    public static bool AnyRequested() =>
+        Has("--smoke") || Has("--map-smoke") || Has("--monster-smoke") || Has("--night-smoke")
+        || Has("--follow-smoke") || Has("--level-smoke") || Has("--feel-smoke") || Has("--pause-smoke")
+        || Has("--offer-smoke") || Has("--fate-smoke") || Has("--settings-smoke") || Has("--library-smoke")
+        || Has("--merchant-smoke") || Has("--shot");
+
     /// <summary>无头冒烟等 N 个物理帧（跟随 / 怪物冒烟共用；原 SpiritFollowGroup 私有实现收口）。</summary>
     public static async Task WaitPhysicsFrames(Node caller, int count)
     {

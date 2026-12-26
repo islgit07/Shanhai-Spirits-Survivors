@@ -3,11 +3,14 @@
 [ext_resource type="Script" uid="uid://csjkq7n85kw1p" path="res://scripts/csharp/ui/StartPage.cs" id="1_start"]
 
 [ext_resource type="Theme" path="res://scenes/ui/Moon.tres" id="2_theme"]
-[ext_resource type="Texture2D" path="res://assets/art/moon_qiongqi.png" id="3_moon"]
+[ext_resource type="Texture2D" path="res://assets/art/paper/paper_soft.jpg" id="3_paper"]
+[ext_resource type="Script" path="res://scripts/csharp/ui/InkDropBackdrop.cs" id="4_drop"]
+[ext_resource type="Texture2D" path="res://assets/art/ink/ink_frame.png" id="5_frame"]
+[ext_resource type="Script" path="res://scripts/csharp/ui/InkOpening.cs" id="6_opening"]
 
 [sub_resource type="Gradient" id="Shade"]
 offsets = PackedFloat32Array(0, 0.25, 0.55, 1)
-colors = PackedColorArray(0.01, 0.04, 0.1, 0.64, 0.01, 0.04, 0.1, 0.38, 0.01, 0.04, 0.1, 0, 0.01, 0.04, 0.1, 0)
+colors = PackedColorArray(0.02, 0.02, 0.02, 0.74, 0.02, 0.02, 0.02, 0.46, 0.02, 0.02, 0.02, 0.08, 0.02, 0.02, 0.02, 0)
 
 [sub_resource type="GradientTexture2D" id="Veil"]
 gradient = SubResource("Shade")
@@ -16,7 +19,7 @@ height = 4
 
 [sub_resource type="Gradient" id="Spark"]
 offsets = PackedFloat32Array(0, 0.2, 0.46, 1)
-colors = PackedColorArray(1, 1, 0.84, 1, 1, 0.89, 0.53, 0.95, 1, 0.66, 0.23, 0.34, 1, 0.5, 0.12, 0)
+colors = PackedColorArray(0.92, 0.92, 0.88, 1, 0.76, 0.76, 0.72, 0.88, 0.46, 0.46, 0.44, 0.42, 0.18, 0.18, 0.18, 0)
 
 [sub_resource type="GradientTexture2D" id="Glow"]
 gradient = SubResource("Spark")
@@ -56,15 +59,74 @@ grow_vertical = 2
 theme = ExtResource("2_theme")
 script = ExtResource("1_start")
 
-[node name="Moon" type="TextureRect" parent="."]
+[node name="Paper" type="TextureRect" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
-texture = ExtResource("3_moon")
+texture = ExtResource("3_paper")
 expand_mode = 1
 stretch_mode = 6
+modulate = Color(0.92, 0.92, 0.90, 0.96)
+z_index = -10
+
+[node name="InkDrops" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+z_index = -6
+script = ExtResource("4_drop")
+
+[node name="InkFrame" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("5_frame")
+expand_mode = 1
+stretch_mode = 6
+modulate = Color(0.08, 0.08, 0.08, 0.22)
+z_index = -4
+
+[node name="Opening" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+z_index = 30
+script = ExtResource("6_opening")
+
+[node name="OpeningTitle" type="Label" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -270.0
+offset_top = -20.0
+offset_right = 270.0
+offset_bottom = 100.0
+theme_type_variation = &"MoonTitle"
+theme_override_font_sizes/font_size = 82
+modulate = Color(1, 1, 1, 0)
+text = "山海幻灵"
+horizontal_alignment = 1
+vertical_alignment = 1
+z_index = 31
 
 [node name="Shade" type="TextureRect" parent="."]
 layout_mode = 1
@@ -83,17 +145,18 @@ preprocess = 6.0
 visibility_rect = Rect2(-1100, -800, 2200, 1600)
 process_material = SubResource("Motes")
 texture = SubResource("Glow")
+modulate = Color(0.28, 0.28, 0.27, 0.34)
 
 [node name="Menu" type="VBoxContainer" parent="."]
 layout_mode = 1
-anchor_left = 0.19
-anchor_right = 0.19
-anchor_top = 0.5
-anchor_bottom = 0.5
-offset_left = -139.0
-offset_top = -107.0
-offset_right = 139.0
-offset_bottom = 218.0
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 0.62
+anchor_bottom = 0.62
+offset_left = -150.0
+offset_top = -6.0
+offset_right = 150.0
+offset_bottom = 310.0
 theme_override_constants/separation = 9
 
 [node name="Start" type="Button" parent="Menu" unique_id=780850921]
@@ -128,14 +191,14 @@ text = "退出"
 
 [node name="Title" type="Label" parent="."]
 layout_mode = 1
-anchor_left = 0.19
-anchor_right = 0.19
-anchor_top = 0.5
-anchor_bottom = 0.5
-offset_left = -210.0
-offset_top = -276.0
-offset_right = 210.0
-offset_bottom = -160.0
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 0.15
+anchor_bottom = 0.15
+offset_left = -280.0
+offset_top = -20.0
+offset_right = 280.0
+offset_bottom = 102.0
 theme_type_variation = &"MoonTitle"
 theme_override_font_sizes/font_size = 88
 text = "山海幻灵"
@@ -144,7 +207,7 @@ vertical_alignment = 1
 
 [node name="Flourish" type="Polygon2D" parent="Title"]
 position = Vector2(210, 128)
-color = Color(1, 0.84, 0.53, 0.94)
+color = Color(0.82, 0.82, 0.78, 0.92)
 polygon = PackedVector2Array(-150, 0, -13, -1, -4, -3, 0, -10, 4, -3, 13, -1, 150, 0, 13, 1, 4, 3, 0, 10, -4, 3, -13, 1)
 antialiased = true
 

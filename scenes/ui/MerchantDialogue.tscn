@@ -6,7 +6,7 @@
 
 [sub_resource type="Gradient" id="Gradient_shade"]
 offsets = PackedFloat32Array(0, 0.42, 1)
-colors = PackedColorArray(0.04, 0.032, 0.026, 0, 0.045, 0.036, 0.028, 0.42, 0.03, 0.024, 0.02, 0.88)
+colors = PackedColorArray(0.90, 0.90, 0.88, 0, 0.88, 0.88, 0.86, 0.28, 0.86, 0.86, 0.84, 0.54)
 
 [sub_resource type="GradientTexture2D" id="GradientTexture2D_shade"]
 gradient = SubResource("Gradient_shade")
@@ -16,7 +16,7 @@ fill_to = Vector2(0, 1)
 
 [sub_resource type="Gradient" id="Gradient_halo"]
 offsets = PackedFloat32Array(0, 0.5, 1)
-colors = PackedColorArray(0.86, 0.68, 0.38, 0.22, 0.56, 0.46, 0.34, 0.09, 0.08, 0.06, 0.05, 0)
+colors = PackedColorArray(0.20, 0.20, 0.19, 0.12, 0.32, 0.32, 0.30, 0.08, 0.08, 0.08, 0.075, 0)
 
 [sub_resource type="GradientTexture2D" id="GradientTexture2D_halo"]
 gradient = SubResource("Gradient_halo")
@@ -27,17 +27,17 @@ fill_from = Vector2(0.5, 0.5)
 fill_to = Vector2(1, 0.5)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_gal_box"]
-bg_color = Color(0.095, 0.078, 0.062, 0.94)
+bg_color = Color(0.95, 0.95, 0.93, 0.94)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
-border_color = Color(0.72, 0.58, 0.36, 0.86)
+border_color = Color(0.10, 0.10, 0.095, 0.58)
 corner_radius_top_left = 4
 corner_radius_top_right = 22
 corner_radius_bottom_right = 4
 corner_radius_bottom_left = 22
-shadow_color = Color(0.02, 0.015, 0.01, 0.55)
+shadow_color = Color(0.08, 0.08, 0.075, 0.16)
 shadow_size = 18
 content_margin_left = 34.0
 content_margin_top = 34.0
@@ -45,17 +45,17 @@ content_margin_right = 34.0
 content_margin_bottom = 18.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_nameplate"]
-bg_color = Color(0.20, 0.09, 0.065, 0.98)
+bg_color = Color(0.80, 0.80, 0.78, 0.96)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
-border_color = Color(0.84, 0.32, 0.22, 0.95)
+border_color = Color(0.08, 0.08, 0.075, 0.72)
 corner_radius_top_left = 14
 corner_radius_top_right = 4
 corner_radius_bottom_right = 14
 corner_radius_bottom_left = 4
-shadow_color = Color(0.74, 0.17, 0.11, 0.24)
+shadow_color = Color(0.08, 0.08, 0.075, 0.14)
 shadow_size = 8
 content_margin_left = 22.0
 content_margin_top = 5.0
@@ -63,12 +63,12 @@ content_margin_right = 24.0
 content_margin_bottom = 5.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_badge"]
-bg_color = Color(0.14, 0.105, 0.08, 0.96)
+bg_color = Color(0.88, 0.88, 0.86, 0.94)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.72, 0.58, 0.36, 0.72)
+border_color = Color(0.10, 0.10, 0.095, 0.50)
 corner_radius_top_left = 12
 corner_radius_top_right = 12
 corner_radius_bottom_right = 12
@@ -101,7 +101,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 0
-color = Color(0.04, 0.032, 0.026, 0.56)
+color = Color(0.90, 0.90, 0.88, 0.42)
 
 [node name="BottomShade" type="TextureRect" parent="DialogueRoot"]
 layout_mode = 1

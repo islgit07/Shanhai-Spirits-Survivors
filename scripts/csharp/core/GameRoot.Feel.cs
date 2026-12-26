@@ -138,7 +138,7 @@ public partial class GameRoot
 		GD.Print("[GAME] YOU DIED 已确认 → 回开始页");
 		GetTree().Paused = false;
 		if (SkipSceneChangeForSmoke) return;
-		GetTree().ChangeSceneToFile(StartScenePath);
+        InkTransition.ChangeScene(this, StartScenePath, 0.52f, 3);
 	}
 
 	// ---------------------------------------------------------------- 无头冒烟（--feel-smoke）

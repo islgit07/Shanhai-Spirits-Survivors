@@ -23,6 +23,8 @@ public partial class StartPage : Control
     private const string _libraryScenePath = "res://scenes/ui/Library.tscn";
 
     private Button[] _buttons = null!;
+    private InkOpening _opening = null!;
+    private Label _openingTitle = null!;
 
     public override void _Ready()
     {
@@ -65,6 +67,10 @@ public partial class StartPage : Control
         if (string.IsNullOrEmpty(version)) version = "dev";
         GetNode<Label>("Label").Text = Localization.T("version_prefix") + version;
 
+        _opening = GetNode<InkOpening>("Opening");
+        _openingTitle = GetNode<Label>("OpeningTitle");
+        _opening.Finished += RevealMenu;
+
         // 仅 --smoke 生效：开始页自动进游戏，让 GameRoot 接管无头冒烟并自行退出。
         // 延迟一帧：_Ready 期间场景树正在 add/remove children，直接切场景会让新场景的
         // 建图撞上 "Parent node is busy adding/removing children"。
@@ -74,29 +80,57 @@ public partial class StartPage : Control
             return;
         }
 
-        UiSkin.Reveal(GetNode<Label>("Title"));
+        Label titleLabel = GetNode<Label>("Title");
+        Label helpLabel = GetNode<Label>("Help");
+        Label versionLabel = GetNode<Label>("Label");
+        titleLabel.Visible = false;
+        menu.Visible = false;
+        helpLabel.Visible = false;
+        versionLabel.Visible = false;
         for (int i = 0; i < n; i++)
         {
             UiSkin.StyleButton(_buttons[i], 28, 1.05f);
-            UiSkin.Reveal(_buttons[i], 0.045 * i);
         }
-        _buttons[0].GrabFocus();
 
         var motes = GetNode<GpuParticles2D>("Fireflies");
         if (UiSkin.ReducedMotion)
         {
             motes.Visible = false;
             motes.Emitting = false;
+            GetNode<InkDropBackdrop>("InkDrops").SetStill();
+            _opening.Skip();
             return;
         }
         void PlaceMotes() => motes.Position = Size * new Vector2(0.54f, 0.7f);
         Resized += PlaceMotes;
         PlaceMotes();
-        var moon = GetNode<TextureRect>("Moon");
-        moon.OffsetTransformEnabled = true;
-        moon.OffsetTransformPivotRatio = new Vector2(0.6f, 0.55f);
-        moon.CreateTween().SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.Out)
-            .TweenProperty(moon, "offset_transform_scale", Vector2.One * 1.035f, 8.0);
+        _openingTitle.Visible = true;
+        _openingTitle.Modulate = new Color(_openingTitle.Modulate, 0f);
+        Tween openingText = CreateTween().SetPauseMode(Tween.TweenPauseMode.Process)
+            .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.Out);
+        openingText.TweenInterval(1.20);
+        openingText.TweenProperty(_openingTitle, "modulate:a", 0.88f, 1.10);
+        _opening.Start();
+    }
+
+    private void RevealMenu()
+    {
+        if (!IsInstanceValid(this)) return;
+        Label title = GetNode<Label>("Title");
+        VBoxContainer menu = GetNode<VBoxContainer>("Menu");
+        Label help = GetNode<Label>("Help");
+        Label versionLabel = GetNode<Label>("Label");
+        title.Visible = true;
+        menu.Visible = true;
+        help.Visible = true;
+        versionLabel.Visible = true;
+        UiSkin.Reveal(title, 0.05);
+        for (int i = 0; i < _buttons.Length; i++) UiSkin.Reveal(_buttons[i], 0.08 * i);
+        UiSkin.Reveal(help, 0.18);
+        UiSkin.Reveal(versionLabel, 0.18);
+        _buttons[0].GrabFocus();
+
+        _openingTitle.Visible = false;
     }
 
     public override void _UnhandledInput(InputEvent @event)
@@ -113,27 +147,27 @@ public partial class StartPage : Control
 
     private void OnStart()
     {
-        GetTree().ChangeSceneToFile(_gameScenePath);
+        InkTransition.ChangeScene(this, _gameScenePath, 0.50f, 0);
     }
 
     private void OnUpgrade()
     {
         GD.Print($"[START] 养成 → {_upgradeScenePath}");
-        GetTree().ChangeSceneToFile(_upgradeScenePath);
+        InkTransition.ChangeScene(this, _upgradeScenePath, 0.46f, 1);
     }
 
     private void OnSetting()
     {
-        GetTree().ChangeSceneToFile(_settingScenePath);
+        InkTransition.ChangeScene(this, _settingScenePath, 0.42f, 3);
     }
 
     private void OnLibrary()
     {
-        GetTree().ChangeSceneToFile(_libraryScenePath);
+        InkTransition.ChangeScene(this, _libraryScenePath, 0.46f, 1);
     }
 
     private void OnExit()
     {
-        GetTree().Quit();
+        InkTransition.Quit(this);
     }
 }

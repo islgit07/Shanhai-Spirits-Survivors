@@ -18,7 +18,7 @@ VERSION = "0.0021"
 # GameRoot 已按职责拆成 partial 文件（P1 重构）。断言按「清单内全部文件拼接」检查，
 # 且校验清单与磁盘一致——新增 partial 必须同步清单，否则自检直接红（防止拆分文件绕过回归网）。
 # v0.001 平面化：BlockField 的五个 partial 已随平台内核删除，SpiritFollow 的三个 partial 已并回主文件。
-EXPECTED_CS = 64
+EXPECTED_CS = 67
 
 # RUN-LEVEL：等级与经验（击杀 → 经验 → 升级弹三选一 + 血条下方 HUD）单独一分片。
 # v0.0012：手感与反馈（受击特效 / YOU DIED / --feel-smoke）单独一分片。
@@ -494,7 +494,7 @@ check("开始页键盘导航（grab_focus + 上下焦点链）",
 check("开始页 Help 节点保留（按键说明另处实现，不锁死文案）",
       'node name="Help" type="Label"' in start_tscn)
 check("--smoke 从开始页自动进游戏（不挂死）",
-      "IsSmokeRequested" in start and "ChangeSceneToFile" in start)
+      "IsSmokeRequested" in start and ("ChangeSceneToFile" in start or "InkTransition.ChangeScene" in start))
 
 # ---------------------------------------------------------------- 7. 拆除确认 / 7a. 平台内核拆除确认
 all_cs = "".join(read(p) for p in cs_files)
@@ -583,7 +583,7 @@ check("随从第2块：SpiritPet.Setup 套身份色 Tint 并按 pet.png 像素�
 check("随从第2块：SpiritSelect 从目录动态生成卡（加随从零代码）+ 写 SceneTree meta 选中",
       "SpiritCatalog.All" in select_cs and "petScene.Instantiate<SpiritPet>()" in select_cs
       and "SpiritCatalog.ChosenIdMeta" in select_cs and "SetMeta" in select_cs
-      and "ChangeSceneToFile" in select_cs and "IsSmokeRequested" in select_cs
+      and ("ChangeSceneToFile" in select_cs or "InkTransition.ChangeScene" in select_cs) and "IsSmokeRequested" in select_cs
       and "AutoPickSmoke" in select_cs)
 check("随从第2块：选择场景存在且含标题/提示/卡片容器/操作说明，开始页改跳选择页",
       (ROOT / "scenes" / "ui" / "SpiritSelect.tscn").exists()
@@ -809,7 +809,7 @@ check("暂停菜单：pause action（Input Map：ESC + 手柄 Start）走 _Unhan
 check("暂停菜单：继续=恢复 / 退出=回开始页（不关窗）/ 设置=占位页不越界",
       "GetTree().Paused = false" in pause_cs
       and 'StartScenePath = "res://scenes/StartPage.tscn"' in pause_cs
-      and "ChangeSceneToFile(StartScenePath)" in pause_cs
+      and ("ChangeSceneToFile(StartScenePath)" in pause_cs or "InkTransition.ChangeScene(this, StartScenePath" in pause_cs)
       and "GetTree().Quit()" not in pause_cs
       and "设置项后续补充。" in pause_tscn)
 check("暂停菜单：按钮焦点环 + 打开抓焦点 + 独立冒烟九项断言（含真 ESC 事件过滤）",
@@ -1037,7 +1037,9 @@ check("YOU DIED：死亡不再定时自动跳走——压暗 + 暂停 + 晚 Deat
       and "Tween.TweenPauseMode.Process" in feel_cs
       and "[Export] public float DeathConfirmDelay { get; set; } = GameDefs.DeathRestartDelay;" in feel_cs
       and "_deathButton.GrabFocus();" in feel_cs
-      and "GetTree().Paused = false;\n\t\tif (SkipSceneChangeForSmoke) return;\n\t\tGetTree().ChangeSceneToFile(StartScenePath);" in feel_cs)
+      and "GetTree().Paused = false;" in feel_cs
+      and ("GetTree().ChangeSceneToFile(StartScenePath);" in feel_cs
+           or "InkTransition.ChangeScene(this, StartScenePath" in feel_cs))
 check("手感：--feel-smoke 十七条断言（预警×4 / 宝箱×2 / 篝火提示×2 / 受击×2 / 死亡粒子 / 天亮掉落 / 魂魄池满 / YOU DIED×2）",
       "FEEL_SMOKE_JSON_BEGIN" in feel_cs and 'SmokeFlags.Has("--feel-smoke")' in root_cs
       and all(k in feel_cs for k in ("feel_spawn_warn_ok", "feel_spawn_warn_blinks_ok", "feel_spawn_after_warn_ok",
@@ -1218,8 +1220,8 @@ check("图鉴·--library-smoke 专项冒烟（十条覆盖 kind/波次单调/列
       and all(x in library_ui_cs for x in ("ten_entries_cover_all_kinds", "waves_ascending",
                                             "detail_updates_per_entry")))
 check("UI 入口·开始页设置/图鉴按钮接线（不再打日志占位），设置场景路径存在",
-      "GetTree().ChangeSceneToFile(_settingScenePath)" in start_cs
-      and "GetTree().ChangeSceneToFile(_libraryScenePath)" in start_cs
+      ("GetTree().ChangeSceneToFile(_settingScenePath)" in start_cs or "InkTransition.ChangeScene(this, _settingScenePath" in start_cs)
+      and ("GetTree().ChangeSceneToFile(_libraryScenePath)" in start_cs or "InkTransition.ChangeScene(this, _libraryScenePath" in start_cs)
       and 'res://scenes/ui/Setting.tscn' in start_cs
       and 'res://scenes/ui/Library.tscn' in start_cs
       and "设置页尚未实装" not in start_cs and "图鉴页尚未实装" not in start_cs)

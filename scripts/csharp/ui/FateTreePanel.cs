@@ -73,17 +73,20 @@ public partial class FateTreePanel : CanvasLayer
     public void Open(string fateId, IReadOnlyList<bool> learned, int points)
     {
         _isOpen = true;
-        GetTree().Paused = true;
         ResetHold();
         Refresh(fateId, learned, points);
-        _root.Visible = true;
-        UiSkin.Reveal(_root);
-        _ink.PlayIntro();
-        // 焦点落在最下面一格可学的（没有就从根开始）
-        FateNodeId focus = FateNodeId.Unlock;
-        for (int i = 0; i < FateTree.NodeCount; i++)
-            if (CanLearn((FateNodeId)i, learned, points)) { focus = (FateNodeId)i; break; }
-        CallDeferred(new StringName(nameof(GrabFocusOn)), (int)focus);
+        InkTransition.Modal(this, Callable.From(() =>
+        {
+            GetTree().Paused = true;
+            _root.Visible = true;
+            UiSkin.Reveal(_root);
+            _ink.PlayIntro();
+            // 焦点落在最下面一格可学的（没有就从根开始）
+            FateNodeId focus = FateNodeId.Unlock;
+            for (int i = 0; i < FateTree.NodeCount; i++)
+                if (CanLearn((FateNodeId)i, learned, points)) { focus = (FateNodeId)i; break; }
+            CallDeferred(new StringName(nameof(GrabFocusOn)), (int)focus);
+        }), 0.20f, 0);
     }
 
     private void GrabFocusOn(int id)

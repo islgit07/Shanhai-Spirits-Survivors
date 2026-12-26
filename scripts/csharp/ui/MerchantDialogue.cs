@@ -124,13 +124,16 @@ public partial class MerchantDialogue : CanvasLayer
         _today.AddRange(MerchantCatalog.ForDate(_dateKey));
         MerchantDay.EnsureToday(SaveGame.Data, _dateKey);
         _page = firstTimeTutorial ? Page.Guide : Page.Menu;
-        _root.Visible = true;
-        SetProcess(true);
-        GetTree().Paused = true;
-        RefreshHeader();
-        RenderPage();
-        CallDeferred(new StringName(nameof(FocusFirstOption)));
-        GD.Print($"[SHOP] open page={_page} cycle={_dateKey} stock={string.Join(",", _today.Select(g => g.Id))} souls={SaveGame.Data.Souls}");
+        InkTransition.Modal(this, Callable.From(() =>
+        {
+            _root.Visible = true;
+            SetProcess(true);
+            GetTree().Paused = true;
+            RefreshHeader();
+            RenderPage();
+            CallDeferred(new StringName(nameof(FocusFirstOption)));
+            GD.Print($"[SHOP] open page={_page} cycle={_dateKey} stock={string.Join(",", _today.Select(g => g.Id))} souls={SaveGame.Data.Souls}");
+        }), 0.20f, 1);
     }
 
     public void Close()
