@@ -97,12 +97,13 @@ public partial class StartPage : Control
         {
             motes.Visible = false;
             motes.Emitting = false;
-            _opening.Skip();
-            return;
         }
-        void PlaceMotes() => motes.Position = Size * new Vector2(0.54f, 0.7f);
-        Resized += PlaceMotes;
-        PlaceMotes();
+        else
+        {
+            void PlaceMotes() => motes.Position = Size * new Vector2(0.54f, 0.7f);
+            Resized += PlaceMotes;
+            PlaceMotes();
+        }
         _openingTitle.Visible = true;
         _openingTitle.Modulate = new Color(_openingTitle.Modulate, 0f);
         Tween openingText = CreateTween().SetPauseMode(Tween.TweenPauseMode.Process)

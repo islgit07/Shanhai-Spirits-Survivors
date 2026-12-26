@@ -17,6 +17,7 @@ public partial class InkOpening : Control
     {
         MouseFilter = MouseFilterEnum.Ignore;
         _video = GetNode<VideoStreamPlayer>("Video");
+        GD.Print($"[INTRO] video_ready stream={_video.Stream != null} size={Size}");
         _video.Finished += OnVideoFinished;
         SetProcess(false);
     }
@@ -27,6 +28,7 @@ public partial class InkOpening : Control
         Visible = true;
         _video.Visible = true;
         _video.Play();
+        GD.Print($"[INTRO] video_playing={_video.IsPlaying()}");
     }
 
     public void Skip()
