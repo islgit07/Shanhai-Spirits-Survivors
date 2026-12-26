@@ -1,13 +1,19 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/csharp/gameplay/SpiritPet.cs" id="1_pet"]
 [ext_resource type="Texture2D" uid="uid://dgh8vnkawjl32" path="res://assets/art/pet.png" id="2_tex"]
 [ext_resource type="Script" path="res://scripts/csharp/gameplay/SpiritFollow.cs" id="3_follow"]
 [ext_resource type="Script" path="res://scripts/csharp/gameplay/SpiritMeleeAttack.cs" id="4_attack"]
+[ext_resource type="Shader" path="res://shaders/ink_entity.gdshader" id="5_ink"]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_pet"]
 radius = 0.31
 height = 0.88
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ink_pet"]
+shader = ExtResource("5_ink")
+shader_parameter/ink_amount = 0.28
+shader_parameter/contour_amount = 0.48
 
 [node name="SpiritPet" type="CharacterBody2D"]
 collision_layer = 8
@@ -19,6 +25,7 @@ shape = SubResource("CapsuleShape2D_pet")
 
 [node name="Sprite2D" type="Sprite2D" parent="."]
 offset = Vector2(0, -254)
+material = SubResource("ShaderMaterial_ink_pet")
 texture = ExtResource("2_tex")
 scale = Vector2(0.001969, 0.001969)
 

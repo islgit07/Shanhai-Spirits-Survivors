@@ -1,4 +1,4 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/csharp/gameplay/Campfire.cs" id="1_campfire"]
 [ext_resource type="Texture2D" path="res://assets/art/block_white.png" id="2_white"]
@@ -14,19 +14,29 @@ initial_velocity_max = 1.35
 gravity = Vector3(0, -85, 0)
 scale_min = 0.004
 scale_max = 0.0095
-color = Color(1, 0.72, 0.24, 0.92)
+color = Color(0.72, 0.16, 0.08, 0.92)
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_smoke"]
+direction = Vector3(0, -1, 0)
+spread = 18.0
+initial_velocity_min = 0.10
+initial_velocity_max = 0.28
+gravity = Vector3(0, -8, 0)
+scale_min = 0.002
+scale_max = 0.0045
+color = Color(0.10, 0.085, 0.07, 0.28)
 
 [node name="Campfire" type="Node2D"]
 script = ExtResource("1_campfire")
 
 [node name="LogA" type="Sprite2D" parent="."]
-modulate = Color(0.42, 0.27, 0.14, 1)
+modulate = Color(0.18, 0.14, 0.11, 1)
 rotation = 0.418879
 scale = Vector2(0.0171875, 0.00375)
 texture = ExtResource("2_white")
 
 [node name="LogB" type="Sprite2D" parent="."]
-modulate = Color(0.35, 0.22, 0.12, 1)
+modulate = Color(0.12, 0.1, 0.08, 1)
 rotation = -0.418879
 scale = Vector2(0.0171875, 0.00375)
 texture = ExtResource("2_white")
@@ -39,6 +49,15 @@ lifetime = 0.6
 texture = ExtResource("2_white")
 visibility_rect = Rect2(-4, -4, 8, 8)
 process_material = SubResource("ParticleProcessMaterial_flame")
+
+[node name="Smoke" type="GPUParticles2D" parent="."]
+position = Vector2(0, -0.25)
+emitting = true
+amount = 12
+lifetime = 1.8
+texture = ExtResource("2_white")
+visibility_rect = Rect2(-4, -6, 8, 10)
+process_material = SubResource("ParticleProcessMaterial_smoke")
 
 [node name="Zone" type="Area2D" parent="."]
 collision_layer = 0

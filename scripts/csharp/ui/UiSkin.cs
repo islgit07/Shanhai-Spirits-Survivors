@@ -9,13 +9,13 @@ namespace ShanhaiSpiritsSurvivors;
 /// </summary>
 public static class UiSkin
 {
-    public static readonly Color Gold = new(1.00f, 0.84f, 0.46f);
-    public static readonly Color Blue = new(0.55f, 0.76f, 1.00f);
-    public static readonly Color Crimson = new(0.95f, 0.42f, 0.42f);
-    public static readonly Color Jade = new(0.48f, 0.88f, 0.66f);
-    public static readonly Color Ink = new(0.07f, 0.08f, 0.13f);
-    public static readonly Color Panel = new(0.13f, 0.15f, 0.23f, 0.94f);
-    public static readonly Color Text = new(0.92f, 0.92f, 0.96f);
+    public static readonly Color Gold = new(0.93f, 0.80f, 0.52f);
+    public static readonly Color Blue = new(0.62f, 0.78f, 0.78f);
+    public static readonly Color Crimson = new(0.86f, 0.30f, 0.22f);
+    public static readonly Color Jade = new(0.52f, 0.76f, 0.62f);
+    public static readonly Color Ink = new(0.07f, 0.058f, 0.048f);
+    public static readonly Color Panel = new(0.12f, 0.098f, 0.078f, 0.94f);
+    public static readonly Color Text = new(0.93f, 0.88f, 0.74f);
 
     private static SystemFont? _font;
     private static readonly StringName FontKey = new("font");
@@ -28,15 +28,15 @@ public static class UiSkin
         _font = new SystemFont();
         var names = new Godot.Collections.Array<string>
         {
-            "Microsoft YaHei", "Microsoft YaHei UI", "Noto Sans CJK SC", "SimHei", "sans-serif",
+            "KaiTi", "楷体", "STKaiti", "Microsoft YaHei", "Microsoft YaHei UI", "Noto Sans CJK SC", "SimHei", "sans-serif",
         };
         _font.Set("font_names", names);
         return _font;
     }
 
-    public static readonly Color EmptySlot = new(0.63f, 0.70f, 0.79f);
-    public static readonly Color SubtleText = new(0.62f, 0.66f, 0.78f);    // 白箱面板次级说明文字
-    public static readonly Color CardBg = new(0.04f, 0.08f, 0.16f, 0.94f);
+    public static readonly Color EmptySlot = new(0.64f, 0.58f, 0.46f);
+    public static readonly Color SubtleText = new(0.66f, 0.60f, 0.48f);    // 白箱面板次级说明文字
+    public static readonly Color CardBg = new(0.075f, 0.062f, 0.050f, 0.94f);
 
     /// <summary>Ink 的半透明变体（白箱面板底色 / 种子徽章共用）。</summary>
     public static Color InkAlpha(float alpha) => new(Ink.R, Ink.G, Ink.B, alpha);

@@ -4,7 +4,7 @@
 
 [sub_resource type="Gradient" id="Shade"]
 offsets = PackedFloat32Array(0, 0.48, 1)
-colors = PackedColorArray(0.018, 0.037, 0.1, 0.78, 0.025, 0.065, 0.16, 0.56, 0.015, 0.02, 0.08, 0.92)
+colors = PackedColorArray(0.06, 0.05, 0.04, 0.76, 0.12, 0.10, 0.08, 0.54, 0.04, 0.032, 0.026, 0.92)
 
 [sub_resource type="GradientTexture2D" id="Veil"]
 gradient = SubResource("Shade")

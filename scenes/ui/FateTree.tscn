@@ -1,7 +1,12 @@
-[gd_scene load_steps=3 format=3 uid="uid://bfatetreepanel"]
+[gd_scene load_steps=5 format=3 uid="uid://bfatetreepanel"]
 
 [ext_resource type="Theme" path="res://scenes/ui/Moon.tres" id="theme_moon"]
 [ext_resource type="Script" path="res://scripts/csharp/ui/FateTreePanel.cs" id="1_fate_tree"]
+[ext_resource type="Script" path="res://scripts/csharp/ui/FateInkCanvas.cs" id="2_ink_canvas"]
+[ext_resource type="Shader" path="res://shaders/ink_paper.gdshader" id="3_paper"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_paper"]
+shader = ExtResource("3_paper")
 
 [node name="FateTreePanel" type="CanvasLayer"]
 process_mode = 3
@@ -26,145 +31,127 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 0
-color = Color(0.01, 0.025, 0.07, 0.82)
+color = Color(0.02, 0.015, 0.01, 0.88)
 
-[node name="Center" type="CenterContainer" parent="TreeRoot"]
+[node name="Stage" type="Control" parent="TreeRoot"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -640.0
+offset_top = -360.0
+offset_right = 640.0
+offset_bottom = 360.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Paper" type="ColorRect" parent="TreeRoot/Stage"]
+material = SubResource("ShaderMaterial_paper")
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
+color = Color(1, 1, 1, 1)
 
-[node name="Panel" type="PanelContainer" parent="TreeRoot/Center"]
-custom_minimum_size = Vector2(640, 0)
-layout_mode = 2
+[node name="Ink" type="Control" parent="TreeRoot/Stage"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("2_ink_canvas")
 
-[node name="VBox" type="VBoxContainer" parent="TreeRoot/Center/Panel"]
-layout_mode = 2
-theme_override_constants/separation = 12
-
-[node name="Title" type="Label" parent="TreeRoot/Center/Panel/VBox"]
-layout_mode = 2
-theme_type_variation = &"MoonTitle"
-theme_override_font_sizes/font_size = 32
-text = "本命"
-horizontal_alignment = 1
-
-[node name="Points" type="Label" parent="TreeRoot/Center/Panel/VBox"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 18
-text = "技能点 0"
-horizontal_alignment = 1
-
-[node name="Hint" type="Label" parent="TreeRoot/Center/Panel/VBox"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 14
-text = "从下往上点"
-horizontal_alignment = 1
-
-[node name="Row0" type="HBoxContainer" parent="TreeRoot/Center/Panel/VBox"]
-layout_mode = 2
-alignment = 1
-theme_override_constants/separation = 16
-
-[node name="Spacer0" type="Control" parent="TreeRoot/Center/Panel/VBox/Row0"]
-custom_minimum_size = Vector2(268, 0)
-layout_mode = 2
+[node name="Buttons" type="Control" parent="TreeRoot/Stage"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
 
-[node name="Ultimate" type="Button" parent="TreeRoot/Center/Panel/VBox/Row0"]
-custom_minimum_size = Vector2(268, 96)
-layout_mode = 2
+[node name="Unlock" type="Button" parent="TreeRoot/Stage/Buttons"]
+layout_mode = 0
+offset_left = 102.0
+offset_top = 352.0
+offset_right = 198.0
+offset_bottom = 448.0
 focus_mode = 2
-focus_neighbor_left = NodePath("../../../Row1/Haste2")
-focus_neighbor_right = NodePath("../../../Row1/Power2")
-focus_neighbor_top = NodePath("../../../Row1/Power2")
-focus_neighbor_bottom = NodePath("../../../Row1/Haste2")
-text = ""
+focus_neighbor_left = NodePath(".")
+focus_neighbor_top = NodePath("../Power1")
+focus_neighbor_right = NodePath("../Power1")
+focus_neighbor_bottom = NodePath("../Haste1")
+flat = true
 
-[node name="Spacer1" type="Control" parent="TreeRoot/Center/Panel/VBox/Row0"]
-custom_minimum_size = Vector2(268, 0)
-layout_mode = 2
-mouse_filter = 2
-
-[node name="Row1" type="HBoxContainer" parent="TreeRoot/Center/Panel/VBox"]
-layout_mode = 2
-alignment = 1
-theme_override_constants/separation = 16
-
-[node name="Power2" type="Button" parent="TreeRoot/Center/Panel/VBox/Row1"]
-custom_minimum_size = Vector2(268, 96)
-layout_mode = 2
+[node name="Power1" type="Button" parent="TreeRoot/Stage/Buttons"]
+layout_mode = 0
+offset_left = 302.0
+offset_top = 240.0
+offset_right = 398.0
+offset_bottom = 336.0
 focus_mode = 2
-focus_neighbor_left = NodePath("../Haste2")
-focus_neighbor_right = NodePath("../Haste2")
-focus_neighbor_top = NodePath("../../Row0/Ultimate")
-focus_neighbor_bottom = NodePath("../../Row2/Power1")
-text = ""
-
-[node name="Haste2" type="Button" parent="TreeRoot/Center/Panel/VBox/Row1"]
-custom_minimum_size = Vector2(268, 96)
-layout_mode = 2
-focus_mode = 2
-focus_neighbor_left = NodePath("../Power2")
+focus_neighbor_left = NodePath("../Unlock")
+focus_neighbor_top = NodePath(".")
 focus_neighbor_right = NodePath("../Power2")
-focus_neighbor_top = NodePath("../../Row0/Ultimate")
-focus_neighbor_bottom = NodePath("../../Row2/Haste1")
-text = ""
+focus_neighbor_bottom = NodePath("../Haste1")
+flat = true
 
-[node name="Row2" type="HBoxContainer" parent="TreeRoot/Center/Panel/VBox"]
-layout_mode = 2
-alignment = 1
-theme_override_constants/separation = 16
-
-[node name="Power1" type="Button" parent="TreeRoot/Center/Panel/VBox/Row2"]
-custom_minimum_size = Vector2(268, 96)
-layout_mode = 2
+[node name="Haste1" type="Button" parent="TreeRoot/Stage/Buttons"]
+layout_mode = 0
+offset_left = 302.0
+offset_top = 464.0
+offset_right = 398.0
+offset_bottom = 560.0
 focus_mode = 2
-focus_neighbor_left = NodePath("../Haste1")
-focus_neighbor_right = NodePath("../Haste1")
-focus_neighbor_top = NodePath("../../Row1/Power2")
-focus_neighbor_bottom = NodePath("../../Row3/Unlock")
-text = ""
+focus_neighbor_left = NodePath("../Unlock")
+focus_neighbor_top = NodePath("../Power1")
+focus_neighbor_right = NodePath("../Haste2")
+focus_neighbor_bottom = NodePath(".")
+flat = true
 
-[node name="Haste1" type="Button" parent="TreeRoot/Center/Panel/VBox/Row2"]
-custom_minimum_size = Vector2(268, 96)
-layout_mode = 2
+[node name="Power2" type="Button" parent="TreeRoot/Stage/Buttons"]
+layout_mode = 0
+offset_left = 537.0
+offset_top = 184.0
+offset_right = 633.0
+offset_bottom = 280.0
 focus_mode = 2
 focus_neighbor_left = NodePath("../Power1")
-focus_neighbor_right = NodePath("../Power1")
-focus_neighbor_top = NodePath("../../Row1/Haste2")
-focus_neighbor_bottom = NodePath("../../Row3/Unlock")
-text = ""
+focus_neighbor_top = NodePath(".")
+focus_neighbor_right = NodePath("../Ultimate")
+focus_neighbor_bottom = NodePath("../Haste2")
+flat = true
 
-[node name="Row3" type="HBoxContainer" parent="TreeRoot/Center/Panel/VBox"]
-layout_mode = 2
-alignment = 1
-theme_override_constants/separation = 16
-
-[node name="Spacer3" type="Control" parent="TreeRoot/Center/Panel/VBox/Row3"]
-custom_minimum_size = Vector2(268, 0)
-layout_mode = 2
-mouse_filter = 2
-
-[node name="Unlock" type="Button" parent="TreeRoot/Center/Panel/VBox/Row3"]
-custom_minimum_size = Vector2(268, 96)
-layout_mode = 2
+[node name="Haste2" type="Button" parent="TreeRoot/Stage/Buttons"]
+layout_mode = 0
+offset_left = 537.0
+offset_top = 520.0
+offset_right = 633.0
+offset_bottom = 616.0
 focus_mode = 2
-focus_neighbor_left = NodePath("../../../Row2/Haste1")
-focus_neighbor_right = NodePath("../../../Row2/Power1")
-focus_neighbor_top = NodePath("../../../Row2/Power1")
-focus_neighbor_bottom = NodePath("../../../Row2/Haste1")
-text = ""
+focus_neighbor_left = NodePath("../Haste1")
+focus_neighbor_top = NodePath("../Power2")
+focus_neighbor_right = NodePath("../Ultimate")
+focus_neighbor_bottom = NodePath(".")
+flat = true
 
-[node name="Spacer4" type="Control" parent="TreeRoot/Center/Panel/VBox/Row3"]
-custom_minimum_size = Vector2(268, 0)
-layout_mode = 2
-mouse_filter = 2
-
-[node name="Footer" type="Label" parent="TreeRoot/Center/Panel/VBox"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 14
-text = "↑↓ 选择 · Enter 学习 · Tab 关闭"
-horizontal_alignment = 1
+[node name="Ultimate" type="Button" parent="TreeRoot/Stage/Buttons"]
+layout_mode = 0
+offset_left = 760.0
+offset_top = 340.0
+offset_right = 880.0
+offset_bottom = 460.0
+focus_mode = 2
+focus_neighbor_left = NodePath("../Power2")
+focus_neighbor_top = NodePath("../Power2")
+focus_neighbor_right = NodePath(".")
+focus_neighbor_bottom = NodePath("../Haste2")
+flat = true

@@ -46,6 +46,7 @@ public partial class Setting : Control
 
     public override void _Ready()
     {
+        InkFilter.Ensure(this);
         // overlay 模式：暂停时全树停摆，必须 Always 才能收到 UI 输入（与 PauseMenu 同口径）。
         if (OverlayMode) ProcessMode = ProcessModeEnum.Always;
 

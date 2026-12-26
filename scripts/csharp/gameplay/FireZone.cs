@@ -71,8 +71,8 @@ public partial class FireZone : Area2D
         if (_visual != null)
         {
             // 越接近熄灭越淡，给出可读的剩余时间提示
-            float a = Mathf.Clamp(_life / GameDefs.FireZoneDuration, 0f, 1f) * 0.34f;
-            _visual.Color = new Color(1f, 0.42f, 0.24f, a);
+            float a = Mathf.Clamp(_life / GameDefs.FireZoneDuration, 0f, 1f) * 0.42f;
+            _visual.Color = new Color(GameDefs.FireZoneTint.R, GameDefs.FireZoneTint.G, GameDefs.FireZoneTint.B, a);
         }
         if (_life <= 0f)
         {

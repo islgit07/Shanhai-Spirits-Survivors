@@ -93,6 +93,7 @@ public partial class GameRoot : Node2D
 
 	public override void _Ready()
 	{
+		InkFilter.Ensure(this);
 		Instance = this;
 
 		SmokeMode = SmokeFlags.Has("--smoke");

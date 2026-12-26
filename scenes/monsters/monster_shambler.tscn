@@ -8,6 +8,7 @@
 [ext_resource type="Texture2D" path="res://assets/art/enemy_spitter.png" id="ranged"]
 [ext_resource type="Texture2D" path="res://assets/art/enemy_floater.png" id="slow"]
 [ext_resource type="PackedScene" path="res://scenes/gameplay/monster_shot.tscn" id="shot"]
+[ext_resource type="Shader" path="res://shaders/ink_entity.gdshader" id="ink"]
 
 [sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_burst"]
 spread = 180.0
@@ -25,6 +26,11 @@ height = 0.68
 radius = 0.4
 height = 1.0
 
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ink_monster"]
+shader = ExtResource("ink")
+shader_parameter/ink_amount = 0.46
+shader_parameter/contour_amount = 0.58
+
 [node name="Monster" type="CharacterBody2D" unique_id=1653926692]
 collision_layer = 4
 collision_mask = 1
@@ -40,6 +46,7 @@ position = Vector2(0, -0.34)
 shape = SubResource("CapsuleShape2D_2mbdi")
 
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=1161642698]
+material = SubResource("ShaderMaterial_ink_monster")
 texture = ExtResource("2_tex")
 offset = Vector2(0, -256)
 scale = Vector2(0.001758, 0.001758)

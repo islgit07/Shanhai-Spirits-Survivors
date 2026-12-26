@@ -23,11 +23,11 @@ public static class GameDefs
     public const float PlaneEdgeMargin = 1.5f;         // 障碍与刷怪点离世界边的最小距离（格）
     public const float PlaneGridStep = 2.0f;           // 地面格线间距（格）
     public const int PlaneSpotAttempts = 12;           // 找空位最多试几次
-    public static readonly Color PlaneGroundTint = new(0.42f, 0.55f, 0.47f);     // 地面底色（山海青碧苔原）
-    public static readonly Color PlaneGridTint = new(0.92f, 0.95f, 0.86f, 0.055f); // 格线（极淡石纹暗线）
-    public static readonly Color PlaneObstacleTint = new(0.24f, 0.34f, 0.39f);   // 障碍（石青黛岩）
-    public static readonly Color PlaneOutsideTint = new(0.06f, 0.10f, 0.15f);    // 世界之外（深谷幽墨）
-    public static readonly Color PlaneDayTint = new(1.00f, 0.98f, 0.93f);        // 白天：世界整体叠的清透日光
+    public static readonly Color PlaneGroundTint = new(0.82f, 0.76f, 0.64f);     // 地面底色（古旧水墨宣纸）
+    public static readonly Color PlaneGridTint = new(0.16f, 0.13f, 0.10f, 0.06f);  // 格线（古卷乌丝栏淡墨线）
+    public static readonly Color PlaneObstacleTint = new(0.18f, 0.16f, 0.15f);   // 障碍（焦墨苍岩）
+    public static readonly Color PlaneOutsideTint = new(0.06f, 0.05f, 0.045f);   // 世界之外（浓墨深渊）
+    public static readonly Color PlaneDayTint = new(1.00f, 0.98f, 0.94f);        // 白天：宣纸清透暖光
 
     /// <summary>把坐标夹回世界内（留 margin 给身体半径）。边界不做碰撞体，各移动体移动后自己调。</summary>
     public static Vector2 ClampToWorld(Vector2 pos, float margin)
@@ -86,12 +86,12 @@ public static class GameDefs
     public const int ChestCountMax = 3;               // 上限
     public const int ChestSouls = 30;                 // 每个宝箱的魂魄
     public static readonly Vector2 ChestSize = new(0.9f, 0.72f);   // 宝箱贴图归一化到的世界尺寸（chest.png 原图很大）
-    public static readonly Color PlanePondTint = new(0.15f, 0.48f, 0.58f);       // 水塘（碧玉寒潭）
-    public static readonly Color PlaneDeadwoodTint = new(0.46f, 0.30f, 0.19f);  // 枯木（沉香古木）
-    public static readonly Color ZoneMudTint = new(0.26f, 0.20f, 0.15f, 0.82f);
-    public static readonly Color ZoneSpringTint = new(0.28f, 0.86f, 0.88f, 0.62f);
-    public static readonly Color ZoneThornsTint = new(0.56f, 0.14f, 0.24f, 0.82f);
-    public static readonly Color ZoneWindTint = new(0.78f, 0.96f, 1.00f, 0.26f);
+    public static readonly Color PlanePondTint = new(0.14f, 0.18f, 0.19f);       // 水塘（水墨寒潭）
+    public static readonly Color PlaneDeadwoodTint = new(0.32f, 0.24f, 0.18f);   // 枯木（焦墨枯桩）
+    public static readonly Color ZoneMudTint = new(0.14f, 0.12f, 0.10f, 0.78f);  // 泥沼（泼墨湿泥）
+    public static readonly Color ZoneSpringTint = new(0.34f, 0.50f, 0.47f, 0.62f); // 灵泉（石青水墨泉）
+    public static readonly Color ZoneThornsTint = new(0.44f, 0.13f, 0.11f, 0.82f); // 荆棘（焦墨赤棘）
+    public static readonly Color ZoneWindTint = new(0.22f, 0.20f, 0.17f, 0.18f);   // 疾风（飞白墨风痕）
 
     // ---------------------------------------------------------------- 碰撞层
     // 平面口径（2026-12-13 平面化）：地形 / 角色 / 幻灵三层。
@@ -186,7 +186,7 @@ public static class GameDefs
     public const float FireZoneTickInterval = 1.2f; // 火区灼烧跳间隔（秒）
     public const int FireZoneDamage = 1;         // 火区每跳伤害
     public const int FireZonePoolSize = 12;      // 火区池容量（预实例化，游玩中零 Instantiate）
-    public static readonly Color FireZoneTint = new(1f, 0.42f, 0.24f); // 火区色（橙红）
+    public static readonly Color FireZoneTint = new(0.76f, 0.20f, 0.12f); // 火区色（朱砂烬火）
 
     // ---- 第二批新怪（v0.0014，机制展示优先）
     public const int MengjiFirstWave = 12;       // 孟极 · 潜伏伏击
@@ -234,7 +234,7 @@ public static class GameDefs
     public const float CampfireRange = 2.0f;          // 篝火交互半径（格，Area2D 感应区）
     public static readonly Vector2 CampfirePos = Vector2.Zero;      // 篝火位置 = 世界原点（平面净空圈中心）
     public static readonly Vector2 PlayerSpawnPos = new(0f, 1.5f); // 主角出生点：篝火正下方 1.5 格
-    public static readonly Color NightBackdropTint = new(0.54f, 0.62f, 0.86f);   // 黑夜世界整体压暗偏月蓝
+    public static readonly Color NightBackdropTint = new(0.52f, 0.55f, 0.63f);   // 黑夜世界整体压暗偏寒墨月色
     public const float VictoryRestartDelay = 3.0f;   // 胜利定格时长（秒），之后切回开始页
 
     // ---------------------------------------------------------------- 局内等级（RUN-LEVEL，v0.0011 内）
@@ -251,7 +251,7 @@ public static class GameDefs
     public const float MonsterSpawnWarnTime = 0.8f;   // 预警叉停留多久后怪才出现（秒）
     public const float WarnBlinkRate = 10f;           // 预警叉闪烁速度（弧度 / 秒）
     public const float WarnMarkerSize = 0.55f;        // 预警叉半边长（格）
-    public static readonly Color WarnTint = new(1.00f, 0.32f, 0.28f, 0.95f);
+    public static readonly Color WarnTint = new(0.78f, 0.17f, 0.12f, 0.95f);
     // 宝箱：随机给魂魄（= 金币）或回血
     public const float ChestHealChance = 0.5f;        // 开到回血的概率（其余给 ChestSouls 魂魄）
     public const int ChestHealAmount = 2;             // 回血宝箱回几血（满血时开到回血改给魂魄，不浪费）
@@ -268,7 +268,7 @@ public static class GameDefs
     // 怪物死亡：缩小淡出之外，原地炸开一小团粒子
     public const int MonsterDeathBurstCount = 10;     // 粒子数
     public const float MonsterDeathBurstLife = 0.35f; // 粒子寿命（秒）
-    public static readonly Color MonsterDeathBurstTint = new(0.62f, 0.94f, 1.00f, 0.95f);
+    public static readonly Color MonsterDeathBurstTint = new(0.16f, 0.13f, 0.11f, 0.92f);
 
     // ---------------------------------------------------------------- 相机
     public const float CameraViewHalfHeight = 6.5f;

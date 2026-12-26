@@ -33,6 +33,7 @@ public partial class UpgradeScreen : Control
 
     public override void _Ready()
     {
+        InkFilter.Ensure(this);
         GameAudio.ConnectScene(this, "hearth");
         _soulsLabel = GetNode<Label>("Souls");
         _tabs = GetNode<HBoxContainer>("Tabs");

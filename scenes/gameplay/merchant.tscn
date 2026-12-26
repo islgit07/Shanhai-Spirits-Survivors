@@ -1,7 +1,8 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/csharp/gameplay/Merchant.cs" id="1_merchant"]
 [ext_resource type="Texture2D" path="res://assets/art/merchant.png" id="2_merchant_tex"]
+[ext_resource type="Shader" path="res://shaders/ink_entity.gdshader" id="3_ink"]
 
 [sub_resource type="Gradient" id="Gradient_glow"]
 offsets = PackedFloat32Array(0, 0.45, 1)
@@ -14,6 +15,11 @@ height = 64
 fill = 1
 fill_from = Vector2(0.5, 0.5)
 fill_to = Vector2(1, 0.5)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ink_merchant"]
+shader = ExtResource("3_ink")
+shader_parameter/ink_amount = 0.36
+shader_parameter/contour_amount = 0.52
 
 [node name="Merchant" type="Node2D"]
 y_sort_enabled = true
@@ -36,5 +42,6 @@ texture = SubResource("GradientTexture2D_glow")
 
 [node name="Body" type="Sprite2D" parent="Visual"]
 offset = Vector2(0, -256)
+material = SubResource("ShaderMaterial_ink_merchant")
 scale = Vector2(0.00255, 0.00255)
 texture = ExtResource("2_merchant_tex")

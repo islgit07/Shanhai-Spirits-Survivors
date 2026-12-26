@@ -121,9 +121,11 @@ public static class Localization
         // 本命树（FATE-001：主角技能，局内从零开始，技能点 = 局内等级）
         ["fate_tree_title"] = ("本命 · {0}", "Fate · {0}"),
         ["fate_tree_points"] = ("技能点 {0}（每升 1 级 +1）", "Skill points {0} (+1 per level)"),
-        ["fate_tree_hint"] = ("从下往上点：先解锁，再沿「效果 / 冷却」两支往上，顶层合流", "Learn bottom-up: unlock, then climb the Power / Haste branches, merge at the top"),
-        ["fate_tree_footer"] = ("↑↓ / 摇杆选择　·　Enter / A 学习　·　Tab / ESC / B 关闭", "↑↓ / Stick select · Enter / A learn · Tab / ESC / B close"),
+        ["fate_tree_hint"] = ("由左向右修行：先解锁，再沿「效果 / 冷却」两支前行，终点合流", "Left to right: unlock, then climb the Power / Haste branches, merge at the end"),
+        ["fate_tree_footer"] = ("方向键 / 摇杆选择　·　按住 Enter / A 修行　·　Tab / ESC / B 关闭", "Arrows / Stick select · Hold Enter / A to learn · Tab / ESC / B close"),
         ["fate_node_learned"] = ("已学", "Learned"),
+        ["fate_hold_can"] = ("按住 Enter / A / 左键　消耗 {0} 点　完成修行", "Hold Enter / A / Click · spend {0} to learn"),
+        ["fate_hold_learned"] = ("已修成", "Mastered"),
         ["fate_node_can"] = ("可学 · {0} 点", "Ready · costs {0}"),
         ["fate_node_locked"] = ("需先学下方一格", "Learn the node below first"),
         ["fate_node_poor"] = ("需 {0} 点", "Needs {0} points"),

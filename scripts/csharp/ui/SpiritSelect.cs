@@ -24,6 +24,7 @@ public partial class SpiritSelect : Control
 
     public override void _Ready()
     {
+        InkFilter.Ensure(this);
         GameAudio.ConnectScene(this, "hearth");
         StyleStaticText();
         BuildCards();

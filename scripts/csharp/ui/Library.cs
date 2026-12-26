@@ -24,6 +24,7 @@ public partial class Library : Control
 
     public override void _Ready()
     {
+        InkFilter.Ensure(this);
         _list = GetNode<VBoxContainer>("ListPanel/ListScroll/List");
         _detail = GetNode<VBoxContainer>("DetailPanel/Margin/Detail");
         _back = GetNode<Button>("Back");
