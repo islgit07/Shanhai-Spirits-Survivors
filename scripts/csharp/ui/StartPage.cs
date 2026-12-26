@@ -97,7 +97,6 @@ public partial class StartPage : Control
         {
             motes.Visible = false;
             motes.Emitting = false;
-            GetNode<InkDropBackdrop>("InkDrops").SetStill();
             _opening.Skip();
             return;
         }
