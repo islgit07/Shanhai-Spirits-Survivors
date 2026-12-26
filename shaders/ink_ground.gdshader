@@ -2,7 +2,6 @@ shader_type canvas_item;
 // 俯视世界水墨宣纸地面（世界 UV 空间，随镜头自然平移，零逐帧 CPU 开销）：
 // 宣纸帘纹纤维 + 茶褐古旧晕染 + 泼墨地貌浅云 + 披麻皴山脉等高暗纹 + 卷轴焦墨毛边。
 uniform float world_seed = 1.0;
-uniform sampler2D paper_tex : filter_linear, repeat_enable;
 
 float hash21(vec2 p) {
 	p = fract(p * vec2(127.1, 311.7) + world_seed * 0.013);
@@ -45,14 +44,11 @@ void fragment() {
 	float pulp = fbm(wp * 0.45 + 11.0);
 	float bamboo_laid = sin(wp.y * 26.0 + vnoise(wp * 2.5) * 2.2) * 0.5 + 0.5;
 	float fine_grain = vnoise(wp * 7.5);
-	vec3 paper_sample = texture(paper_tex, fract(uv * vec2(1.9, 1.6))).rgb;
-	float paper_value = dot(paper_sample, vec3(0.299, 0.587, 0.114));
 
 	vec3 paper_hi = mod_col.rgb * vec3(1.06, 1.06, 1.04);
 	vec3 paper_lo = mod_col.rgb * vec3(0.88, 0.88, 0.86);
 	vec3 col = mix(paper_lo, paper_hi, smoothstep(0.22, 0.82, age_cloud));
 	col *= 0.93 + 0.11 * pulp + 0.025 * bamboo_laid + 0.03 * fine_grain;
-	col *= 0.95 + paper_value * 0.06;
 
 	// 2. 泼墨地貌浅晕（淡墨湿染，打破大面积空白，同时保持高可读性不抢角色轮廓）
 	vec2 warp = vec2(fbm(wp * 0.14 + 3.1), fbm(wp * 0.14 + 9.4)) * 2.6;

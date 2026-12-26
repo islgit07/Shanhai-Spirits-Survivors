@@ -2,7 +2,6 @@ shader_type canvas_item;
 // 全屏水墨滤镜：去饱和 → 墨色/宣纸色渐变映射 → 柔和色阶（墨分五彩）→ 描边 → 纸纹 → 墨晕暗角。
 // 强度可由 InkFilter.cs 统一调（ink_strength = 0 即关闭）。
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear, repeat_disable;
-uniform sampler2D paper_tex : filter_linear, repeat_enable;
 uniform float ink_strength : hint_range(0.0, 1.0) = 0.14;
 uniform vec4 ink_dark : source_color = vec4(0.055, 0.055, 0.055, 1.0);
 uniform vec4 paper_lit : source_color = vec4(0.98, 0.98, 0.96, 1.0);
@@ -55,11 +54,8 @@ void fragment() {
 	vec2 sp = SCREEN_UV / (px * 1.0);
 	float cloud = vnoise(sp / 220.0) * 0.6 + vnoise(sp / 60.0) * 0.4;
 	float fiber = vnoise(sp * vec2(0.9, 0.18));
-	vec3 paper_sample = texture(paper_tex, fract(SCREEN_UV * vec2(1.35, 1.20))).rgb;
-	float paper_value = luma(paper_sample);
 	col *= 0.90 + 0.10 * cloud;
 	col *= 0.97 + 0.03 * fiber;
-	col *= 0.94 + paper_value * 0.08;
 	// 暖黄纸色罩染
 	col = mix(col, col * vec3(1.01, 1.01, 1.00), 0.5);
 

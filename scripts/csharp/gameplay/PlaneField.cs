@@ -75,8 +75,6 @@ public partial class PlaneField : Node2D
         if (groundShader != null)
         {
             _groundMat = new ShaderMaterial { Shader = groundShader };
-            Texture2D? paper = GD.Load<Texture2D>("res://assets/art/paper/paper_fiber.jpg");
-            if (paper != null) _groundMat.SetShaderParameter("paper_tex", paper);
             _ground.Material = _groundMat;
         }
         AddChild(_ground);
