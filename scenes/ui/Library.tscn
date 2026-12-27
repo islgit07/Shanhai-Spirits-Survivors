@@ -1,7 +1,6 @@
 [gd_scene format=3 uid="uid://gfomnj6g2l3d"]
 
 [ext_resource type="Theme" path="res://scenes/ui/Moon.tres" id="theme_moon"]
-[ext_resource type="PackedScene" path="res://scenes/ui/MoonSky.tscn" id="sky"]
 [ext_resource type="Script" path="res://scripts/csharp/ui/Library.cs" id="1_library"]
 
 [node name="Library" type="Control" unique_id=1744009227]
@@ -14,8 +13,16 @@ grow_vertical = 2
 theme = ExtResource("theme_moon")
 script = ExtResource("1_library")
 
-[node name="MoonSky" parent="." instance=ExtResource("sky")]
+[node name="Paper" type="ColorRect" parent="."]
 layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.96, 0.96, 0.94, 1)
+z_index = -10
 
 [node name="Title" type="Label" parent="."]
 layout_mode = 1

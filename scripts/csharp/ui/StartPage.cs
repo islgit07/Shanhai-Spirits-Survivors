@@ -79,12 +79,10 @@ public partial class StartPage : Control
         }
 
         Label titleLabel = GetNode<Label>("Title");
-        Label helpLabel = GetNode<Label>("Help");
         Label versionLabel = GetNode<Label>("Label");
         titleLabel.Visible = true;
         titleLabel.Modulate = new Color(titleLabel.Modulate, 0f);
         menu.Visible = false;
-        helpLabel.Visible = false;
         versionLabel.Visible = false;
         for (int i = 0; i < n; i++)
         {
@@ -112,10 +110,8 @@ public partial class StartPage : Control
         if (!IsInstanceValid(this)) return;
         Label title = GetNode<Label>("Title");
         VBoxContainer menu = GetNode<VBoxContainer>("Menu");
-        Label help = GetNode<Label>("Help");
         Label versionLabel = GetNode<Label>("Label");
         bool reduced = UiSkin.ReducedMotion;
-        help.Visible = true;
         versionLabel.Visible = true;
         foreach (Button button in _buttons)
         {
@@ -123,7 +119,6 @@ public partial class StartPage : Control
             button.Disabled = true;
             button.Modulate = new Color(button.Modulate, 0f);
         }
-        help.Modulate = new Color(help.Modulate, 0f);
         versionLabel.Modulate = new Color(versionLabel.Modulate, 0f);
 
         Tween reveal = CreateTween().SetPauseMode(Tween.TweenPauseMode.Process)
@@ -140,7 +135,6 @@ public partial class StartPage : Control
             reveal.TweenProperty(_buttons[i], "modulate:a", 1f, reduced ? 0.16 : 0.34)
                 .SetDelay(reduced ? 0 : 0.08 * i);
         }
-        reveal.TweenProperty(help, "modulate:a", 1f, 0.30).SetDelay(reduced ? 0 : 0.12);
         reveal.TweenProperty(versionLabel, "modulate:a", 1f, 0.30).SetDelay(reduced ? 0 : 0.12);
         reveal.TweenCallback(Callable.From(() => _buttons[0].GrabFocus()));
     }
