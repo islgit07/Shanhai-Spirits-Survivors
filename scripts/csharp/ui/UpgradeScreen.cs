@@ -19,7 +19,11 @@ namespace ShanhaiSpiritsSurvivors;
 /// </summary>
 public partial class UpgradeScreen : Control
 {
+    [Signal] public delegate void ClosedEventHandler();
+
     private const string StartScenePath = "res://scenes/StartPage.tscn";
+
+    public bool OverlayMode { get; set; }
 
     private Label _soulsLabel = null!;
     private HBoxContainer _tabs = null!;
@@ -34,6 +38,7 @@ public partial class UpgradeScreen : Control
     public override void _Ready()
     {
         InkFilter.Ensure(this);
+        if (OverlayMode) ProcessMode = ProcessModeEnum.Always;
         GameAudio.ConnectScene(this, "hearth");
         _soulsLabel = GetNode<Label>("Souls");
         _tabs = GetNode<HBoxContainer>("Tabs");
@@ -260,7 +265,15 @@ public partial class UpgradeScreen : Control
         }
     }
 
-    private void OnBack() => InkTransition.ChangeScene(this, StartScenePath, 0.42f, 3);
+    private void OnBack()
+    {
+        if (OverlayMode)
+        {
+            EmitSignal(SignalName.Closed);
+            return;
+        }
+        InkTransition.ChangeScene(this, StartScenePath, 0.42f, 3);
+    }
 
     // ---------------------------------------------------------------- 无头冒烟
     private void RunSmoke()

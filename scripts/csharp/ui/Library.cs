@@ -13,7 +13,11 @@ namespace ShanhaiSpiritsSurvivors;
 /// </summary>
 public partial class Library : Control
 {
+    [Signal] public delegate void ClosedEventHandler();
+
     private const string StartScenePath = "res://scenes/StartPage.tscn";
+
+    public bool OverlayMode { get; set; }
 
     private VBoxContainer _list = null!;
     private VBoxContainer _detail = null!;
@@ -25,6 +29,7 @@ public partial class Library : Control
     public override void _Ready()
     {
         InkFilter.Ensure(this);
+        if (OverlayMode) ProcessMode = ProcessModeEnum.Always;
         _list = GetNode<VBoxContainer>("ListPanel/ListScroll/List");
         _detail = GetNode<VBoxContainer>("DetailPanel/Margin/Detail");
         _back = GetNode<Button>("Back");
@@ -131,7 +136,15 @@ public partial class Library : Control
         }
     }
 
-    private void OnBack() => InkTransition.ChangeScene(this, StartScenePath, 0.42f, 3);
+    private void OnBack()
+    {
+        if (OverlayMode)
+        {
+            EmitSignal(SignalName.Closed);
+            return;
+        }
+        InkTransition.ChangeScene(this, StartScenePath, 0.42f, 3);
+    }
 
     // ---------------------------------------------------------------- 无头冒烟
     private void RunSmoke()

@@ -3,7 +3,7 @@ using Godot;
 namespace ShanhaiSpiritsSurvivors;
 
 /// <summary>
-/// 开始页的无菜单水墨序幕。参考中心墨团逐渐扩散的遮罩素材，保持白纸留白和柔和灰阶。
+/// 开始页的水墨背景视频。视频是开始页本身的底层，不在播放结束时切换成另一张菜单背景。
 /// </summary>
 public partial class InkOpening : Control
 {
@@ -11,40 +11,48 @@ public partial class InkOpening : Control
     public delegate void FinishedEventHandler();
 
     private VideoStreamPlayer _video = null!;
-    private bool _finished;
+    private bool _announced;
+    private Tween? _idleTween;
 
     public override void _Ready()
     {
         MouseFilter = MouseFilterEnum.Ignore;
         _video = GetNode<VideoStreamPlayer>("Video");
-        GD.Print($"[INTRO] video_ready stream={_video.Stream != null} size={Size}");
         _video.Finished += OnVideoFinished;
         SetProcess(false);
     }
 
     public void Start()
     {
-        _finished = false;
+        _announced = false;
+        _idleTween?.Kill();
         Visible = true;
         _video.Visible = true;
+        _video.SelfModulate = Colors.White;
         _video.Play();
-        GD.Print($"[INTRO] video_playing={_video.IsPlaying()}");
     }
 
     public void Skip()
     {
-        _video.Stop();
-        Finish();
+        if (_announced) return;
+        _video.Paused = true;
+        AnnounceFinished();
     }
 
-    private void OnVideoFinished() => Finish();
+    private void OnVideoFinished() => AnnounceFinished();
 
-    private void Finish()
+    private void AnnounceFinished()
     {
-        if (_finished) return;
-        _finished = true;
-        _video.Stop();
-        Visible = false;
+        if (_announced) return;
+        _announced = true;
+        // 保留视频结束时的最后一帧，开始页继续使用它作为背景。
+        // 很轻的亮度呼吸让画面保持活着，避免重新播放整段墨迹造成突兀跳变。
+        _idleTween?.Kill();
+        _idleTween = CreateTween().SetPauseMode(Tween.TweenPauseMode.Process)
+            .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut)
+            .SetLoops();
+        _idleTween.TweenProperty(_video, "self_modulate", new Color(0.94f, 0.94f, 0.94f, 1f), 3.8);
+        _idleTween.TweenProperty(_video, "self_modulate", Colors.White, 4.6);
         EmitSignal(SignalName.Finished);
     }
 }

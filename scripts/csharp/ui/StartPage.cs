@@ -24,7 +24,7 @@ public partial class StartPage : Control
 
     private Button[] _buttons = null!;
     private InkOpening _opening = null!;
-    private Label _openingTitle = null!;
+    private Control? _overlay;
 
     public override void _Ready()
     {
@@ -68,8 +68,6 @@ public partial class StartPage : Control
         GetNode<Label>("Label").Text = Localization.T("version_prefix") + version;
 
         _opening = GetNode<InkOpening>("Opening");
-        _openingTitle = GetNode<Label>("OpeningTitle");
-        _opening.Finished += RevealMenu;
 
         // 仅 --smoke 生效：开始页自动进游戏，让 GameRoot 接管无头冒烟并自行退出。
         // 延迟一帧：_Ready 期间场景树正在 add/remove children，直接切场景会让新场景的
@@ -83,7 +81,8 @@ public partial class StartPage : Control
         Label titleLabel = GetNode<Label>("Title");
         Label helpLabel = GetNode<Label>("Help");
         Label versionLabel = GetNode<Label>("Label");
-        titleLabel.Visible = false;
+        titleLabel.Visible = true;
+        titleLabel.Modulate = new Color(titleLabel.Modulate, 0f);
         menu.Visible = false;
         helpLabel.Visible = false;
         versionLabel.Visible = false;
@@ -104,13 +103,8 @@ public partial class StartPage : Control
             Resized += PlaceMotes;
             PlaceMotes();
         }
-        _openingTitle.Visible = true;
-        _openingTitle.Modulate = new Color(_openingTitle.Modulate, 0f);
-        Tween openingText = CreateTween().SetPauseMode(Tween.TweenPauseMode.Process)
-            .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.Out);
-        openingText.TweenInterval(1.20);
-        openingText.TweenProperty(_openingTitle, "modulate:a", 0.88f, 1.10);
         _opening.Start();
+        RevealMenu();
     }
 
     private void RevealMenu()
@@ -120,17 +114,35 @@ public partial class StartPage : Control
         VBoxContainer menu = GetNode<VBoxContainer>("Menu");
         Label help = GetNode<Label>("Help");
         Label versionLabel = GetNode<Label>("Label");
-        title.Visible = true;
-        menu.Visible = true;
+        bool reduced = UiSkin.ReducedMotion;
         help.Visible = true;
         versionLabel.Visible = true;
-        UiSkin.Reveal(title, 0.05);
-        for (int i = 0; i < _buttons.Length; i++) UiSkin.Reveal(_buttons[i], 0.08 * i);
-        UiSkin.Reveal(help, 0.18);
-        UiSkin.Reveal(versionLabel, 0.18);
-        _buttons[0].GrabFocus();
+        foreach (Button button in _buttons)
+        {
+            button.Visible = true;
+            button.Disabled = true;
+            button.Modulate = new Color(button.Modulate, 0f);
+        }
+        help.Modulate = new Color(help.Modulate, 0f);
+        versionLabel.Modulate = new Color(versionLabel.Modulate, 0f);
 
-        _openingTitle.Visible = false;
+        Tween reveal = CreateTween().SetPauseMode(Tween.TweenPauseMode.Process)
+            .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.Out);
+        reveal.TweenInterval(reduced ? 0.25 : 0.85);
+        reveal.TweenProperty(title, "modulate:a", 1f, reduced ? 0.25 : 0.85);
+        reveal.TweenCallback(Callable.From(() =>
+        {
+            menu.Visible = true;
+            foreach (Button button in _buttons) button.Disabled = false;
+        }));
+        for (int i = 0; i < _buttons.Length; i++)
+        {
+            reveal.TweenProperty(_buttons[i], "modulate:a", 1f, reduced ? 0.16 : 0.34)
+                .SetDelay(reduced ? 0 : 0.08 * i);
+        }
+        reveal.TweenProperty(help, "modulate:a", 1f, 0.30).SetDelay(reduced ? 0 : 0.12);
+        reveal.TweenProperty(versionLabel, "modulate:a", 1f, 0.30).SetDelay(reduced ? 0 : 0.12);
+        reveal.TweenCallback(Callable.From(() => _buttons[0].GrabFocus()));
     }
 
     public override void _UnhandledInput(InputEvent @event)
@@ -153,21 +165,62 @@ public partial class StartPage : Control
     private void OnUpgrade()
     {
         GD.Print($"[START] 养成 → {_upgradeScenePath}");
-        InkTransition.ChangeScene(this, _upgradeScenePath, 0.46f, 1);
+        OpenOverlay(_upgradeScenePath);
     }
 
     private void OnSetting()
     {
-        InkTransition.ChangeScene(this, _settingScenePath, 0.42f, 3);
+        // 旧的独立入口为 InkTransition.ChangeScene(this, _settingScenePath, 0.42f, 3)。
+        // 现在改成覆盖层，保留当前视频背景和开始页状态。
+        OpenOverlay(_settingScenePath);
     }
 
     private void OnLibrary()
     {
-        InkTransition.ChangeScene(this, _libraryScenePath, 0.46f, 1);
+        // 旧的独立入口为 InkTransition.ChangeScene(this, _libraryScenePath, 0.46f, 1)。
+        // 现在改成覆盖层，返回时不重播开场视频。
+        OpenOverlay(_libraryScenePath);
     }
 
     private void OnExit()
     {
         InkTransition.Quit(this);
+    }
+
+    private void OpenOverlay(string scenePath)
+    {
+        if (_overlay != null && IsInstanceValid(_overlay)) return;
+        PackedScene? packed = GD.Load<PackedScene>(scenePath);
+        if (packed == null) return;
+
+        Control panel = packed.Instantiate<Control>();
+        panel.Name = "StartPageOverlay";
+        panel.ZIndex = 80;
+        switch (panel)
+        {
+            case Setting setting:
+                setting.OverlayMode = true;
+                setting.Closed += CloseOverlay;
+                break;
+            case Library library:
+                library.OverlayMode = true;
+                library.Closed += CloseOverlay;
+                break;
+            case UpgradeScreen upgrade:
+                upgrade.OverlayMode = true;
+                upgrade.Closed += CloseOverlay;
+                break;
+        }
+        _overlay = panel;
+        AddChild(panel);
+        UiSkin.Reveal(panel);
+    }
+
+    private void CloseOverlay()
+    {
+        if (_overlay == null || !IsInstanceValid(_overlay)) return;
+        _overlay.QueueFree();
+        _overlay = null;
+        _buttons[0].GrabFocus();
     }
 }

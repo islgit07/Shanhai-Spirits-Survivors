@@ -6,15 +6,6 @@
 [ext_resource type="Script" path="res://scripts/csharp/ui/InkOpening.cs" id="6_opening"]
 [ext_resource type="VideoStream" path="res://assets/art/ink/ink_opening.ogv" id="7_video"]
 
-[sub_resource type="Gradient" id="Shade"]
-offsets = PackedFloat32Array(0, 0.25, 0.55, 1)
-colors = PackedColorArray(0.02, 0.02, 0.02, 0.74, 0.02, 0.02, 0.02, 0.46, 0.02, 0.02, 0.02, 0.08, 0.02, 0.02, 0.02, 0)
-
-[sub_resource type="GradientTexture2D" id="Veil"]
-gradient = SubResource("Shade")
-width = 512
-height = 4
-
 [sub_resource type="Gradient" id="Spark"]
 offsets = PackedFloat32Array(0, 0.2, 0.46, 1)
 colors = PackedColorArray(0.92, 0.92, 0.88, 1, 0.76, 0.76, 0.72, 0.88, 0.46, 0.46, 0.44, 0.42, 0.18, 0.18, 0.18, 0)
@@ -76,7 +67,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-z_index = 30
+z_index = -5
 script = ExtResource("6_opening")
 
 [node name="Video" type="VideoStreamPlayer" parent="Opening"]
@@ -88,37 +79,7 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 stream = ExtResource("7_video")
-autoplay = true
 expand = true
-loop = false
-
-[node name="OpeningTitle" type="Label" parent="."]
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -270.0
-offset_top = -20.0
-offset_right = 270.0
-offset_bottom = 100.0
-theme_type_variation = &"MoonTitle"
-theme_override_font_sizes/font_size = 82
-modulate = Color(1, 1, 1, 0)
-text = "山海幻灵"
-horizontal_alignment = 1
-vertical_alignment = 1
-z_index = 31
-
-[node name="Shade" type="TextureRect" parent="."]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-mouse_filter = 2
-texture = SubResource("Veil")
-expand_mode = 1
 
 [node name="Fireflies" type="GPUParticles2D" parent="."]
 position = Vector2(680, 505)
