@@ -1176,18 +1176,20 @@ setting_tscn = read(ROOT / "scenes" / "ui" / "Setting.tscn")
 library_tscn = read(ROOT / "scenes" / "ui" / "Library.tscn")
 start_cs = cs("ui/StartPage.cs")
 pause_cs = cs("ui/PauseMenu.cs")
-check("设置·ConfigFile 持久化：user:// 路径 + 四项真实生效设置（减弱动效/音量/窗口/缩放），不写 res://、不引入 autoload",
+check("设置·ConfigFile 持久化：user:// 路径 + 音量/窗口/缩放/语言设置，不写 res://、不引入 autoload",
       'SettingsPath = "user://shanhai_settings.cfg"' in settings_cs
-      and all(x in settings_cs for x in ("KeyReducedMotion", "KeyMasterVolume", "KeyWindowMode", "KeyContentScale",
+      and all(x in settings_cs for x in ("KeyMasterVolume", "KeyWindowMode", "KeyContentScale",
                                           "SetBusVolumeDb", "WindowSetMode", "ContentScaleFactor", "LinearToDb"))
       and "new ConfigFile()" in settings_cs
       and "class SettingsService" in settings_cs)
-check("设置·UiSkin 减弱动效改读游戏内设置（统一开关，不再只读系统无障碍）",
-      "bool ReducedMotion => SettingsService.ReducedMotion" in cs("ui/UiSkin.cs"))
-check("设置·场景与脚本齐备：Setting.tscn + Setting.cs，减弱动效/主音效音乐音量/窗口/分辨率/语言（无控制说明与关于）",
+check("设置·UiSkin 动效默认开启",
+      "OffsetTransformEnabled = true" in cs("ui/UiSkin.cs")
+      and "public static bool ReducedMotion" not in cs("ui/UiSkin.cs"))
+check("设置·场景与脚本齐备：Setting.tscn + Setting.cs，主音效音乐音量/窗口/分辨率/语言（无控制说明与关于）",
       'path="res://scripts/csharp/ui/Setting.cs"' in setting_tscn
-      and all(x in setting_ui_cs for x in ("BuildReducedMotion", "BuildVolume", "BuildEffectsVolume",
+      and all(x in setting_ui_cs for x in ("BuildVolume", "BuildEffectsVolume",
                                             "BuildMusicVolume", "BuildWindowMode", "BuildContentScale", "BuildLanguage"))
+      and "BuildReducedMotion" not in setting_ui_cs
       and "BuildControlsHelp" not in setting_ui_cs and "BuildAbout" not in setting_ui_cs
       and "WindowModeLabels" in settings_cs and "ResolutionLabels" in settings_cs)
 check("设置·overlay 模式：暂停菜单内嵌不切场景（保住当局进度），ProcessMode=Always + Closed 信号",

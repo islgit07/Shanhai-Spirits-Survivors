@@ -90,17 +90,11 @@ public partial class StartPage : Control
         }
 
         var motes = GetNode<GpuParticles2D>("Fireflies");
-        if (UiSkin.ReducedMotion)
-        {
-            motes.Visible = false;
-            motes.Emitting = false;
-        }
-        else
-        {
-            void PlaceMotes() => motes.Position = Size * new Vector2(0.54f, 0.7f);
-            Resized += PlaceMotes;
-            PlaceMotes();
-        }
+        motes.Visible = true;
+        motes.Emitting = true;
+        void PlaceMotes() => motes.Position = Size * new Vector2(0.54f, 0.7f);
+        Resized += PlaceMotes;
+        PlaceMotes();
         _opening.Start();
         RevealMenu();
     }
@@ -111,7 +105,6 @@ public partial class StartPage : Control
         Label title = GetNode<Label>("Title");
         HBoxContainer menu = GetNode<HBoxContainer>("Menu");
         Label versionLabel = GetNode<Label>("Label");
-        bool reduced = UiSkin.ReducedMotion;
         versionLabel.Visible = true;
         foreach (Button button in _buttons)
         {
@@ -123,8 +116,8 @@ public partial class StartPage : Control
 
         Tween reveal = CreateTween().SetPauseMode(Tween.TweenPauseMode.Process)
             .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.Out);
-        reveal.TweenInterval(reduced ? 0.25 : 0.85);
-        reveal.TweenProperty(title, "modulate:a", 1f, reduced ? 0.25 : 0.85);
+        reveal.TweenInterval(0.85);
+        reveal.TweenProperty(title, "modulate:a", 1f, 0.85);
         reveal.TweenCallback(Callable.From(() =>
         {
             menu.Visible = true;
@@ -132,10 +125,9 @@ public partial class StartPage : Control
         }));
         for (int i = 0; i < _buttons.Length; i++)
         {
-            reveal.TweenProperty(_buttons[i], "modulate:a", 1f, reduced ? 0.16 : 0.34)
-                .SetDelay(reduced ? 0 : 0.08 * i);
+            reveal.TweenProperty(_buttons[i], "modulate:a", 1f, 0.34).SetDelay(0.08 * i);
         }
-        reveal.TweenProperty(versionLabel, "modulate:a", 1f, 0.30).SetDelay(reduced ? 0 : 0.12);
+        reveal.TweenProperty(versionLabel, "modulate:a", 1f, 0.30).SetDelay(0.12);
         reveal.TweenCallback(Callable.From(() => _buttons[0].GrabFocus()));
     }
 

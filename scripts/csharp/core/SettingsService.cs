@@ -3,14 +3,13 @@ using Godot;
 namespace ShanhaiSpiritsSurvivors;
 
 /// <summary>
-/// SET-001 游戏设置：减弱动效 / 主音量 / 音效 / 音乐 / 窗口模式 / 实际分辨率 / 语言。
+/// SET-001 游戏设置：主音量 / 音效 / 音乐 / 窗口模式 / 实际分辨率 / 语言。
 /// 使用 ConfigFile 持久化到 user://，无 autoload。设置逻辑不写 res://。
 /// </summary>
 public static class SettingsService
 {
     public const string SettingsPath = "user://shanhai_settings.cfg";
     private const string Section = "audio_visual";
-    private const string KeyReducedMotion = "reduced_motion";
     private const string KeyMasterVolume = "master_volume";
     private const string KeyMusicVolume = "music_volume";
     private const string KeyEffectsVolume = "effects_volume";
@@ -37,7 +36,6 @@ public static class SettingsService
         var cfg = new ConfigFile();
         if (cfg.Load(SettingsPath) == Error.Ok)
         {
-            cfg.SetValue(Section, KeyReducedMotion, cfg.GetValue(Section, KeyReducedMotion, SystemDefaultReducedMotion()));
             cfg.SetValue(Section, KeyMasterVolume, cfg.GetValue(Section, KeyMasterVolume, 1.0f));
             cfg.SetValue(Section, KeyMusicVolume, cfg.GetValue(Section, KeyMusicVolume, 1.0f));
             cfg.SetValue(Section, KeyEffectsVolume, cfg.GetValue(Section, KeyEffectsVolume, 1.0f));
@@ -47,7 +45,6 @@ public static class SettingsService
         }
         else
         {
-            cfg.SetValue(Section, KeyReducedMotion, SystemDefaultReducedMotion());
             cfg.SetValue(Section, KeyMasterVolume, 1.0f);
             cfg.SetValue(Section, KeyMusicVolume, 1.0f);
             cfg.SetValue(Section, KeyEffectsVolume, 1.0f);
@@ -58,10 +55,7 @@ public static class SettingsService
         return cfg;
     }
 
-    private static bool SystemDefaultReducedMotion() => DisplayServer.AccessibilityShouldReduceAnimation() == 1;
-
     // ---------------------------------------------------------------- 读
-    public static bool ReducedMotion => Data.GetValue(Section, KeyReducedMotion, false).AsBool();
     public static float MasterVolume => ReadVolume(KeyMasterVolume);
     public static float MusicVolume => ReadVolume(KeyMusicVolume);
     public static float EffectsVolume => ReadVolume(KeyEffectsVolume);
@@ -83,12 +77,6 @@ public static class SettingsService
     public static bool IsEnglish => LanguageIndex == 1;
 
     // ---------------------------------------------------------------- 写
-    public static void SetReducedMotion(bool value)
-    {
-        Data.SetValue(Section, KeyReducedMotion, value);
-        Save();
-    }
-
     public static void SetMasterVolume(float value)
     {
         Data.SetValue(Section, KeyMasterVolume, Mathf.Clamp(value, 0f, 1f));

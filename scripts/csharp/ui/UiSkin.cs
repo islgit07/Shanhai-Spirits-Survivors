@@ -63,21 +63,13 @@ public static class UiSkin
         return b;
     }
 
-    /// <summary>
-    /// 是否减弱动效：优先读玩家在设置页的选择（持久化到 user://），首次进入时默认跟随系统无障碍开关。
-    /// 改这一处即可让全部按钮/入场动效统一响应设置，无需各场景单独判断。
-    /// </summary>
-    public static bool ReducedMotion => SettingsService.ReducedMotion;
-
     /// <summary>字体和各状态由 Moon.tres 提供。每个按钮只在创建时绑定一次反馈。</summary>
     public static void StyleButton(Button b, int size = 18, float emphasis = 1.025f)
     {
         b.AddThemeFontSizeOverride(FontSizeKey, size);
         b.MouseDefaultCursorShape = Control.CursorShape.PointingHand;
-        bool reduced = ReducedMotion;
-
         // 只改绘制变换，容器布局、命中区域和手柄焦点邻居保持稳定。
-        b.OffsetTransformEnabled = !reduced;
+        b.OffsetTransformEnabled = true;
         b.OffsetTransformVisualOnly = true;
         b.OffsetTransformPivotRatio = Vector2.One * 0.5f;
         Tween? feedback = null;
@@ -90,11 +82,8 @@ public static class UiSkin
             feedback = Motion(b).SetParallel();
             Color tint = down ? new Color(0.85f, 0.77f, 0.65f) : Colors.White;
             feedback.TweenProperty(b, "self_modulate", tint, down ? 0.06 : 0.16);
-            if (!reduced)
-            {
-                float scale = down ? 0.97f : active ? emphasis : 1f;
-                feedback.TweenProperty(b, "offset_transform_scale", Vector2.One * scale, down ? 0.07 : 0.15);
-            }
+            float scale = down ? 0.97f : active ? emphasis : 1f;
+            feedback.TweenProperty(b, "offset_transform_scale", Vector2.One * scale, down ? 0.07 : 0.15);
         }
         b.ButtonDown += () => GameAudio.Cue(b, "tap");
         b.MouseEntered += Update;
@@ -112,22 +101,18 @@ public static class UiSkin
     /// <summary>绑定一次。反复开关弹窗时从固定起点重播，关闭和输入无需等待动画。</summary>
     public static void Reveal(Control control, double delay = 0)
     {
-        bool reduced = ReducedMotion;
-        control.OffsetTransformEnabled = !reduced;
+        control.OffsetTransformEnabled = true;
         control.OffsetTransformVisualOnly = true;
         Tween? entrance = null;
         void Play()
         {
             entrance?.Kill();
             if (!control.IsVisibleInTree()) return;
-            control.Modulate = new Color(control.Modulate, reduced ? 0.45f : 0f);
+            control.Modulate = new Color(control.Modulate, 0f);
             entrance = Motion(control).SetParallel();
-            entrance.TweenProperty(control, "modulate:a", 1f, 0.22).SetDelay(reduced ? 0 : delay);
-            if (!reduced)
-            {
-                control.OffsetTransformPosition = new Vector2(0f, 12f);
-                entrance.TweenProperty(control, "offset_transform_position", Vector2.Zero, 0.3).SetDelay(delay);
-            }
+            entrance.TweenProperty(control, "modulate:a", 1f, 0.22).SetDelay(delay);
+            control.OffsetTransformPosition = new Vector2(0f, 12f);
+            entrance.TweenProperty(control, "offset_transform_position", Vector2.Zero, 0.3).SetDelay(delay);
         }
         control.VisibilityChanged += Play;
         Play();

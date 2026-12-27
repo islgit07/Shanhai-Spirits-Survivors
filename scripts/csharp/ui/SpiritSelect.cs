@@ -105,15 +105,12 @@ public partial class SpiritSelect : Control
             // 世界贴图以脚底为原点，卡片以光环中心定位。
             preview.Sprite.Offset = Vector2.Zero;
             preview.Sprite.TextureFilter = TextureFilterEnum.Linear;
-            if (!UiSkin.ReducedMotion)
-            {
-                var sprite = preview.Sprite;
-                float y = sprite.Position.Y;
-                var drift = sprite.CreateTween().SetLoops().SetTrans(Tween.TransitionType.Sine)
-                    .SetEase(Tween.EaseType.InOut);
-                drift.TweenProperty(sprite, "position:y", y - 7, 1.5 + 0.2 * i);
-                drift.TweenProperty(sprite, "position:y", y, 1.5 + 0.2 * i);
-            }
+            var sprite = preview.Sprite;
+            float y = sprite.Position.Y;
+            var drift = sprite.CreateTween().SetLoops().SetTrans(Tween.TransitionType.Sine)
+                .SetEase(Tween.EaseType.InOut);
+            drift.TweenProperty(sprite, "position:y", y - 7, 1.5 + 0.2 * i);
+            drift.TweenProperty(sprite, "position:y", y, 1.5 + 0.2 * i);
 
             card.Pressed += () => OnPick(id);
             _cards[i] = card;

@@ -8,7 +8,7 @@ namespace ShanhaiSpiritsSurvivors;
 /// <summary>
 /// @trace SHOP-001 商人 Galgame 式对话 + 每昼商城界面（v0.0019+）。
 /// 布局仿二次元视觉小说（Galgame）：左侧透明底行脚灵商大立绘、底部横贯式描金对话框 + 左上角悬浮角色名牌、
-/// 右上悬浮「第 N 昼 / 魂魄」徽章、中右侧悬浮分支选项条；台词带逐字打字机演出（支持减弱动效与点击瞬显）。
+/// 右上悬浮「第 N 昼 / 魂魄」徽章、中右侧悬浮分支选项条；台词带逐字打字机演出。
 /// 货单按局内昼夜轮转（每经历一次天黑→天亮换新 4 件货，不再挂钩现实日历时间）。
 /// </summary>
 public partial class MerchantDialogue : CanvasLayer
@@ -68,7 +68,7 @@ public partial class MerchantDialogue : CanvasLayer
     {
         if (!_isOpen || !IsInstanceValid(_nextMark)) return;
         _pulseClock += (float)delta;
-        float alpha = UiSkin.ReducedMotion ? 0.9f : 0.45f + 0.5f * (0.5f + 0.5f * Mathf.Sin(_pulseClock * 5.2f));
+        float alpha = 0.45f + 0.5f * (0.5f + 0.5f * Mathf.Sin(_pulseClock * 5.2f));
         _nextMark.Modulate = new Color(1f, 1f, 1f, alpha);
     }
 
@@ -84,7 +84,7 @@ public partial class MerchantDialogue : CanvasLayer
     {
         _typeTween?.Kill();
         _body.Text = line;
-        if (UiSkin.ReducedMotion || line.Length == 0 || !IsInsideTree())
+        if (line.Length == 0 || !IsInsideTree())
         {
             _body.VisibleRatio = 1f;
             return;

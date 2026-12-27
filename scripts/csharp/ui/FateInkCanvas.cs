@@ -81,7 +81,6 @@ public partial class FateInkCanvas : Control
     public void PlayIntro()
     {
         _introTween?.Kill();
-        if (UiSkin.ReducedMotion) { Intro = 1f; QueueRedraw(); return; }
         Intro = 0f;
         _introTween = CreateTween().SetPauseMode(Tween.TweenPauseMode.Process).SetIgnoreTimeScale(true)
             .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.Out);
@@ -92,7 +91,6 @@ public partial class FateInkCanvas : Control
     public void PlayLearn(int id)
     {
         Vis v = Nodes[id];
-        if (UiSkin.ReducedMotion) { v.Bloom = 1f; v.Settle = 1f; SealT = 1f; return; }
         v.Bloom = 0f; v.Settle = 0f; SealT = 0f;
         Tween t = CreateTween().SetPauseMode(Tween.TweenPauseMode.Process).SetIgnoreTimeScale(true).SetParallel();
         t.TweenMethod(Callable.From<float>(x => v.Bloom = x), 0f, 1f, 1.0).SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
