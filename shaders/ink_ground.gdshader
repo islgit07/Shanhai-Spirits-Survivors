@@ -45,10 +45,10 @@ void fragment() {
 	float bamboo_laid = sin(wp.y * 26.0 + vnoise(wp * 2.5) * 2.2) * 0.5 + 0.5;
 	float fine_grain = vnoise(wp * 7.5);
 
-	vec3 paper_hi = mod_col.rgb * vec3(1.06, 1.06, 1.04);
-	vec3 paper_lo = mod_col.rgb * vec3(0.88, 0.88, 0.86);
+	vec3 paper_hi = mod_col.rgb * vec3(1.04, 1.04, 1.04);
+	vec3 paper_lo = mod_col.rgb * vec3(0.97, 0.97, 0.965);
 	vec3 col = mix(paper_lo, paper_hi, smoothstep(0.22, 0.82, age_cloud));
-	col *= 0.93 + 0.11 * pulp + 0.025 * bamboo_laid + 0.03 * fine_grain;
+	col *= 0.985 + 0.035 * pulp + 0.008 * bamboo_laid + 0.012 * fine_grain;
 
 	// 2. 泼墨地貌浅晕（淡墨湿染，打破大面积空白，同时保持高可读性不抢角色轮廓）
 	vec2 warp = vec2(fbm(wp * 0.14 + 3.1), fbm(wp * 0.14 + 9.4)) * 2.6;
@@ -56,21 +56,21 @@ void fragment() {
 	// 中央祭坛净空圈（半径 ~5.2 格）减少墨渍，保持出生点敞亮整洁
 	float center_keep = smoothstep(3.2, 7.5, length(wp));
 	float ink_wash = smoothstep(0.54, 0.82, wash_field) * center_keep;
-	vec3 ink_col = mod_col.rgb * vec3(0.22, 0.22, 0.22);
-	col = mix(col, ink_col, ink_wash * 0.34);
+	vec3 ink_col = mod_col.rgb * vec3(0.46, 0.46, 0.46);
+	col = mix(col, ink_col, ink_wash * 0.18);
 
 	// 3. 披麻皴等高地脉细线（水墨山水地形暗纹）
 	float contour_wave = fract(wash_field * 5.5);
 	float contour_line = (1.0 - smoothstep(0.0, 0.07, abs(contour_wave - 0.5))) * smoothstep(0.42, 0.72, pulp);
-	col = mix(col, ink_col * 0.75, contour_line * 0.16 * center_keep);
+	col = mix(col, ink_col * 0.85, contour_line * 0.08 * center_keep);
 
 	// 4. 世界四周卷轴焦墨毛边晕暗（靠近边界自然渗入深墨）
 	vec2 edge_d = min(uv, 1.0 - uv);
 	float d = min(edge_d.x, edge_d.y);
 	float rag = (fbm(wp * 0.55 + 5.0) - 0.5) * 0.032;
 	float border_ink = 1.0 - smoothstep(0.005, 0.065, d + rag);
-	vec3 deep_ink = mod_col.rgb * vec3(0.20, 0.20, 0.20);
-	col = mix(col, deep_ink, border_ink * 0.82);
+	vec3 deep_ink = mod_col.rgb * vec3(0.58, 0.58, 0.58);
+	col = mix(col, deep_ink, border_ink * 0.34);
 
 	COLOR = vec4(col, mod_col.a);
 }

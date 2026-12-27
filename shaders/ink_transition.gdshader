@@ -5,8 +5,8 @@ shader_type canvas_item;
 uniform float progress : hint_range(0.0, 1.0) = 0.0;
 uniform float seed = 0.0;
 uniform float style = 0.0;
-uniform vec4 ink_color : source_color = vec4(0.035, 0.025, 0.020, 0.98);
-uniform vec4 paper_color : source_color = vec4(0.93, 0.88, 0.76, 1.0);
+uniform vec4 ink_color : source_color = vec4(0.025, 0.025, 0.024, 0.98);
+uniform vec4 paper_color : source_color = vec4(0.985, 0.985, 0.975, 1.0);
 
 float hash21(vec2 p) {
 	p = fract(p * vec2(233.34, 851.73));

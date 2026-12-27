@@ -369,95 +369,63 @@ public partial class PlaneField : Node2D
 
         private void DrawRockDetail(float phase)
         {
-            // 水墨斧劈皴奇石：淡墨落地晕影 + 焦墨背光山石面 + 宣纸留白受光面 + 干笔斧劈皴折线 + 焦墨点苔与一点朱砂落叶
-            DrawCircle(new Vector2(0.11f, 0.17f), 0.93f, new Color(0.05f, 0.04f, 0.035f, 0.30f));
-            var darkFacet = new[]
+            Color shadow = new(0.08f, 0.08f, 0.075f, 0.12f);
+            Color edge = new(0.08f, 0.08f, 0.075f, 0.50f);
+            Color face = new(0.72f, 0.72f, 0.70f, 0.82f);
+            Color light = new(0.98f, 0.98f, 0.97f, 0.68f);
+            DrawCircle(new Vector2(0.10f, 0.14f), 0.92f, shadow);
+            var faceShape = new[]
             {
-                new Vector2(-0.18f, 0.08f), new Vector2(0.64f, -0.24f),
-                new Vector2(0.86f, 0.34f), new Vector2(0.28f, 0.86f), new Vector2(-0.44f, 0.74f),
+                new Vector2(-0.74f, 0.10f), new Vector2(-0.40f, -0.70f),
+                new Vector2(0.32f, -0.62f), new Vector2(0.76f, 0.20f),
+                new Vector2(0.32f, 0.72f), new Vector2(-0.52f, 0.60f),
             };
-            DrawColoredPolygon(darkFacet, new Color(0.07f, 0.06f, 0.055f, 0.82f));
-
-            var midWashFacet = new[]
-            {
-                new Vector2(-0.78f, -0.18f), new Vector2(-0.32f, -0.80f),
-                new Vector2(0.38f, -0.66f), new Vector2(0.16f, -0.04f), new Vector2(-0.36f, 0.20f),
-            };
-            DrawColoredPolygon(midWashFacet, new Color(0.42f, 0.38f, 0.33f, 0.78f));
-
-            var paperRidge = new[]
-            {
-                new Vector2(-0.58f, -0.28f), new Vector2(-0.24f, -0.70f),
-                new Vector2(0.18f, -0.52f), new Vector2(-0.16f, -0.18f),
-            };
-            DrawColoredPolygon(paperRidge, new Color(0.84f, 0.78f, 0.66f, 0.62f));
-
-            // 干笔浓墨外廓与斧劈皴山石裂线
-            var inkStroke = new Color(0.05f, 0.04f, 0.035f, 0.88f);
-            DrawArc(Vector2.Zero, 0.90f, 0.35f + phase, 5.55f + phase, 18, inkStroke, 0.085f, true);
-            DrawLine(new Vector2(-0.34f, -0.62f), new Vector2(-0.08f, -0.12f), inkStroke, 0.06f, true);
-            DrawLine(new Vector2(-0.08f, -0.12f), new Vector2(0.34f, 0.28f), inkStroke, 0.055f, true);
-            DrawLine(new Vector2(-0.58f, -0.08f), new Vector2(-0.12f, 0.34f), new Color(0.08f, 0.07f, 0.06f, 0.68f), 0.045f, true);
-
-            // 石脚焦墨点苔与朱砂红叶点缀
-            Vector2 mossPos = Vector2.FromAngle(1.1f + (phase % 1.4f)) * 0.74f;
-            DrawCircle(mossPos, 0.16f, new Color(0.10f, 0.11f, 0.09f, 0.85f));
-            DrawCircle(mossPos + new Vector2(0.13f, 0.05f), 0.095f, new Color(0.18f, 0.22f, 0.18f, 0.78f));
-            DrawCircle(mossPos + new Vector2(-0.09f, 0.11f), 0.065f, new Color(0.06f, 0.05f, 0.05f, 0.88f));
-            if ((_variant & 1) == 0)
-                DrawCircle(new Vector2(-0.58f, 0.58f), 0.085f, new Color(0.74f, 0.18f, 0.12f, 0.88f));
+            DrawColoredPolygon(faceShape, face);
+            DrawColoredPolygon(new[] { new Vector2(-0.40f, -0.70f), new Vector2(0.32f, -0.62f), new Vector2(0.05f, -0.06f), new Vector2(-0.54f, 0.08f) }, light);
+            DrawArc(Vector2.Zero, 0.90f, 0.30f + phase, 5.55f + phase, 20, edge, 0.065f, true);
+            DrawLine(new Vector2(-0.34f, -0.56f), new Vector2(-0.08f, -0.10f), edge, 0.045f, true);
+            DrawLine(new Vector2(-0.08f, -0.10f), new Vector2(0.30f, 0.28f), edge, 0.04f, true);
+            DrawCircle(Vector2.FromAngle(1.1f + (phase % 1.4f)) * 0.72f, 0.07f, new Color(0.08f, 0.08f, 0.075f, 0.30f));
         }
+
 
         private void DrawPondDetail(float phase)
         {
-            // 水墨寒潭：浓墨飞白不闭合岸线 + 淡墨水晕过渡 + 深墨潭心 + 宣纸留白水光 + 泼墨残荷与朱砂莲苞
-            DrawArc(Vector2.Zero, 0.94f, phase, phase + 5.7f, 34, new Color(0.06f, 0.05f, 0.045f, 0.90f), 0.10f, true);
-            DrawArc(Vector2.Zero, 0.84f, 0f, Mathf.Tau, 32, new Color(0.46f, 0.44f, 0.39f, 0.36f), 0.07f, true);
-            DrawCircle(new Vector2(0.06f, 0.06f), 0.64f, new Color(0.07f, 0.09f, 0.10f, 0.76f));
-            // 留白水光倒影
-            DrawCircle(new Vector2(-0.22f, -0.22f), 0.28f, new Color(0.86f, 0.80f, 0.68f, 0.26f));
-
-            // 细墨水纹涟漪
-            var ripple = new Color(0.86f, 0.80f, 0.68f, 0.42f);
-            DrawArc(new Vector2(-0.14f, 0.10f), 0.38f, 0.4f, 2.5f, 16, ripple, 0.03f, true);
-            DrawArc(new Vector2(0.18f, -0.12f), 0.24f, 3.3f, 5.6f, 14, ripple, 0.026f, true);
-
-            // 两片泼墨石青荷叶 + 墨线叶脉 + 一朵素白朱尖莲苞
-            Vector2 pad1 = Vector2.FromAngle(phase) * 0.44f;
-            Vector2 pad2 = Vector2.FromAngle(phase + 2.2f) * 0.50f;
-            DrawCircle(pad1, 0.20f, new Color(0.13f, 0.19f, 0.17f, 0.94f));
-            DrawArc(pad1, 0.20f, 0.3f, 5.9f, 16, new Color(0.05f, 0.05f, 0.04f, 0.82f), 0.028f, true);
-            DrawLine(pad1, pad1 + new Vector2(0.14f, 0.06f), new Color(0.58f, 0.56f, 0.48f, 0.45f), 0.02f, true);
-            DrawCircle(pad2, 0.15f, new Color(0.16f, 0.22f, 0.20f, 0.90f));
-
-            Vector2 lotus = pad1 + new Vector2(0.09f, -0.08f);
-            DrawCircle(lotus, 0.085f, new Color(0.92f, 0.87f, 0.76f, 0.96f));
-            DrawCircle(lotus + new Vector2(0f, -0.02f), 0.042f, new Color(0.76f, 0.20f, 0.14f, 0.95f));
+            Color edge = new(0.08f, 0.08f, 0.075f, 0.38f);
+            Color water = new(0.68f, 0.76f, 0.78f, 0.58f);
+            Color paper = new(0.98f, 0.98f, 0.97f, 0.62f);
+            DrawCircle(new Vector2(0.08f, 0.10f), 0.96f, new Color(0.08f, 0.08f, 0.075f, 0.08f));
+            DrawCircle(Vector2.Zero, 0.88f, water);
+            DrawArc(Vector2.Zero, 0.92f, phase, phase + 5.7f, 36, edge, 0.065f, true);
+            DrawArc(Vector2.Zero, 0.62f, 0.1f, 5.7f, 30, paper, 0.035f, true);
+            Vector2 pad = Vector2.FromAngle(phase) * 0.40f;
+            DrawCircle(pad, 0.20f, new Color(0.08f, 0.08f, 0.075f, 0.18f));
+            DrawArc(pad, 0.20f, 0.3f, 5.9f, 16, edge, 0.025f, true);
+            DrawCircle(pad + new Vector2(0.08f, -0.08f), 0.055f, paper);
+            DrawArc(new Vector2(-0.16f, 0.12f), 0.28f, 0.4f, 2.5f, 16, paper, 0.028f, true);
         }
+
 
         private void DrawDeadwoodDetail(float phase)
         {
-            // 水墨枯木桩：淡墨投影 + 焦墨粗皴老树皮 + 赭石古木芯 + 书法墨线年轮裂隙 + 枯枝朱砂红叶（醒目标示可撞碎）
-            DrawCircle(new Vector2(0.10f, 0.14f), 0.90f, new Color(0.05f, 0.04f, 0.035f, 0.30f));
-            DrawArc(Vector2.Zero, 0.85f, 0f, Mathf.Tau, 24, new Color(0.08f, 0.06f, 0.05f, 0.95f), 0.15f, true);
-            DrawCircle(Vector2.Zero, 0.70f, new Color(0.64f, 0.53f, 0.39f, 0.94f));
-
-            var ringColor = new Color(0.16f, 0.12f, 0.09f, 0.70f);
-            DrawArc(Vector2.Zero, 0.50f, 0.2f, 5.8f, 20, ringColor, 0.04f, true);
-            DrawArc(Vector2.Zero, 0.31f, 0.9f, 6.3f, 16, ringColor, 0.036f, true);
-            DrawCircle(Vector2.Zero, 0.11f, ringColor);
-
-            // 焦墨木芯放射裂隙
+            Color shadow = new(0.08f, 0.08f, 0.075f, 0.12f);
+            Color edge = new(0.08f, 0.08f, 0.075f, 0.56f);
+            Color wood = new(0.62f, 0.62f, 0.59f, 0.78f);
+            Color paper = new(0.98f, 0.98f, 0.97f, 0.58f);
+            DrawCircle(new Vector2(0.10f, 0.14f), 0.90f, shadow);
+            DrawCircle(Vector2.Zero, 0.72f, wood);
+            DrawArc(Vector2.Zero, 0.84f, 0f, Mathf.Tau, 24, edge, 0.10f, true);
+            DrawArc(Vector2.Zero, 0.50f, 0.2f, 5.8f, 20, edge, 0.035f, true);
+            DrawArc(Vector2.Zero, 0.30f, 0.9f, 6.3f, 16, edge, 0.03f, true);
+            DrawCircle(Vector2.Zero, 0.085f, edge);
             Vector2 crackDir = Vector2.FromAngle(phase);
-            DrawLine(Vector2.Zero, crackDir * 0.68f, new Color(0.07f, 0.05f, 0.04f, 0.86f), 0.055f, true);
-
-            // 虬曲墨枝与两片朱砂红叶
+            DrawLine(Vector2.Zero, crackDir * 0.66f, edge, 0.045f, true);
             Vector2 twigStart = Vector2.FromAngle(phase + 2.4f) * 0.72f;
             Vector2 twigEnd = twigStart + Vector2.FromAngle(phase + 2.1f) * 0.36f;
-            DrawLine(twigStart, twigEnd, new Color(0.09f, 0.07f, 0.05f, 0.95f), 0.085f, true);
-            DrawCircle(twigEnd, 0.125f, new Color(0.78f, 0.20f, 0.13f, 0.94f));
-            DrawCircle(twigEnd + new Vector2(-0.11f, 0.08f), 0.09f, new Color(0.84f, 0.48f, 0.20f, 0.90f));
+            DrawLine(twigStart, twigEnd, edge, 0.06f, true);
+            DrawCircle(twigEnd, 0.09f, paper);
         }
+
     }
 
     /// <summary>地面水墨画卷景观层：泼墨山脉浅晕 + 干笔皴擦山脊 + 乌丝栏细格 + 水墨八卦古坛 + 墨竹落梅点苔 + 卷轴回纹框（一次性 _Draw）。</summary>
@@ -528,166 +496,66 @@ public partial class PlaneField : Node2D
         private void DrawSanctuaryCourtyard()
         {
             Vector2 c = GameDefs.CampfirePos;
-            float rOuter = GameDefs.PlaneClearRadius - 0.15f; // ~4.85 格
-
-            // 八角水墨青石古坛地坪
-            var octOuter = MakeRegularPolygon(c, rOuter, 8, Mathf.Pi / 8f);
-            var octMid = MakeRegularPolygon(c, rOuter - 0.44f, 8, Mathf.Pi / 8f);
-            var octInner = MakeRegularPolygon(c, 2.35f, 8, Mathf.Pi / 8f);
-            DrawColoredPolygon(octOuter, new Color(0.18f, 0.16f, 0.14f, 0.24f));
-            DrawColoredPolygon(octMid, new Color(0.76f, 0.70f, 0.58f, 0.34f));
-            DrawColoredPolygon(octInner, new Color(0.24f, 0.21f, 0.18f, 0.16f));
-
-            // 四方延伸残破墨线石板踏步（东/南/西/北各 4 块渐变淡出）
-            Vector2[] cardinals = { Vector2.Right, Vector2.Down, Vector2.Left, Vector2.Up };
-            var slabFill = new Color(0.32f, 0.28f, 0.24f, 0.20f);
-            var slabEdge = new Color(0.10f, 0.08f, 0.07f, 0.42f);
-            foreach (Vector2 dir in cardinals)
+            float r = GameDefs.PlaneClearRadius - 0.24f;
+            Color wash = new(0.08f, 0.08f, 0.075f, 0.055f);
+            Color ink = new(0.08f, 0.08f, 0.075f, 0.36f);
+            Color soft = new(0.08f, 0.08f, 0.075f, 0.12f);
+            DrawCircle(c + new Vector2(0.12f, 0.18f), r, wash);
+            DrawArc(c, r, 0.08f, Mathf.Tau - 0.16f, 96, ink, 0.07f, true);
+            DrawArc(c, r - 0.32f, 0.2f, Mathf.Tau - 0.2f, 96, soft, 0.035f, true);
+            DrawArc(c, 2.45f, 0f, Mathf.Tau, 64, ink, 0.045f, true);
+            // 太极式中心圆，给篝火一个干净的中国风视觉锚点。
+            DrawCircle(c, 1.18f, new Color(0.98f, 0.98f, 0.97f, 0.68f));
+            DrawCircle(c + new Vector2(0f, -0.29f), 0.59f, new Color(0.08f, 0.08f, 0.075f, 0.72f));
+            DrawCircle(c + new Vector2(0f, 0.29f), 0.59f, new Color(0.98f, 0.98f, 0.97f, 0.72f));
+            DrawCircle(c + new Vector2(0f, -0.29f), 0.10f, new Color(0.98f, 0.98f, 0.97f, 0.88f));
+            DrawCircle(c + new Vector2(0f, 0.29f), 0.10f, new Color(0.08f, 0.08f, 0.075f, 0.82f));
+            // 四道留白步线，暗示方位与水脉，不堆叠装饰块。
+            foreach (Vector2 dir in new[] { Vector2.Left, Vector2.Right, Vector2.Up, Vector2.Down })
             {
-                Vector2 perp = new(-dir.Y, dir.X);
-                for (int s = 0; s < 4; s++)
-                {
-                    float dist = rOuter + 0.55f + s * 1.05f;
-                    float fade = 1f - s * 0.20f;
-                    float halfW = (0.72f - s * 0.06f);
-                    float halfL = 0.36f;
-                    Vector2 sc = c + dir * dist;
-                    var pts = new[]
-                    {
-                        sc - dir * halfL - perp * halfW,
-                        sc + dir * halfL - perp * halfW,
-                        sc + dir * halfL + perp * halfW,
-                        sc - dir * halfL + perp * halfW,
-                    };
-                    DrawColoredPolygon(pts, new Color(slabFill.R, slabFill.G, slabFill.B, slabFill.A * fade));
-                    DrawPolyline(new[] { pts[0], pts[1], pts[2], pts[3], pts[0] },
-                        new Color(slabEdge.R, slabEdge.G, slabEdge.B, slabEdge.A * fade), 0.04f, true);
-                }
+                Vector2 a = c + dir * (r + 0.20f);
+                Vector2 b = c + dir * (r + 2.40f);
+                DrawLine(a, b, new Color(0.08f, 0.08f, 0.075f, 0.10f), 0.08f, true);
+                DrawLine(a + new Vector2(-dir.Y, dir.X) * 0.18f, b + new Vector2(-dir.Y, dir.X) * 0.18f,
+                    new Color(0.08f, 0.08f, 0.075f, 0.045f), 0.035f, true);
             }
-
-            // 书法圆相（Enso）墨圈与朱砂阵纹
-            var inkRing = new Color(0.09f, 0.07f, 0.06f, 0.52f);
-            var seam = new Color(0.14f, 0.12f, 0.10f, 0.28f);
-            var vermilionLine = new Color(0.74f, 0.18f, 0.12f, 0.38f);
-            DrawArc(c, rOuter, 0.08f, Mathf.Tau - 0.14f, 64, inkRing, 0.095f, true);
-            DrawArc(c, rOuter - 0.44f, 0f, Mathf.Tau, 64, seam, 0.045f, true);
-            DrawArc(c, 3.25f, 0.3f, Mathf.Tau - 0.2f, 56, vermilionLine, 0.045f, true);
-            DrawArc(c, GameDefs.CampfireRange, 0f, Mathf.Tau, 48, new Color(0.74f, 0.18f, 0.12f, 0.30f), 0.055f, true);
-            DrawArc(c, 0.92f, 0f, Mathf.Tau, 36, new Color(0.10f, 0.08f, 0.07f, 0.52f), 0.085f, true);
-
-            // 八方水墨卦爻（乾坤震巽坎离艮兑三爻意象）
-            int[] baguaBits = { 7, 0, 1, 6, 2, 5, 4, 3 };
-            for (int i = 0; i < 8; i++)
-            {
-                float a = i * Mathf.Pi * 0.25f;
-                Vector2 dir = Vector2.FromAngle(a);
-                Vector2 perp = new(-dir.Y, dir.X);
-                DrawLine(c + dir * 0.95f, c + dir * (rOuter - 0.55f), seam, 0.032f, true);
-
-                int bits = baguaBits[i];
-                for (int yao = 0; yao < 3; yao++)
-                {
-                    Vector2 yc = c + dir * (3.62f + yao * 0.19f);
-                    bool yang = ((bits >> yao) & 1) == 1;
-                    if (yang)
-                    {
-                        DrawLine(yc - perp * 0.30f, yc + perp * 0.30f, inkRing, 0.055f, true);
-                    }
-                    else
-                    {
-                        DrawLine(yc - perp * 0.30f, yc - perp * 0.06f, inkRing, 0.055f, true);
-                        DrawLine(yc + perp * 0.06f, yc + perp * 0.30f, inkRing, 0.055f, true);
-                    }
-                }
-            }
-
-            // 古坛一隅朱砂小方印
-            Rect2 seal = new(c.X - 1.75f, c.Y + 1.35f, 0.42f, 0.42f);
-            DrawRect(seal, new Color(0.74f, 0.17f, 0.11f, 0.52f));
-            DrawRect(seal.Grow(-0.06f), new Color(0.88f, 0.82f, 0.70f, 0.48f), false, 0.03f);
-
-            // 商人摊位脚下的水墨苇席圆垫
             Vector2 stall = c + GameDefs.MerchantHomeOffset;
-            DrawCircle(stall, 0.80f, new Color(0.56f, 0.46f, 0.32f, 0.30f));
-            DrawArc(stall, 0.80f, 0.2f, Mathf.Tau - 0.15f, 28, new Color(0.14f, 0.11f, 0.09f, 0.48f), 0.05f, true);
+            DrawCircle(stall, 0.62f, new Color(0.08f, 0.08f, 0.075f, 0.07f));
+            DrawArc(stall, 0.72f, 0.15f, Mathf.Pi - 0.15f, 32, new Color(0.08f, 0.08f, 0.075f, 0.25f), 0.045f, true);
         }
+
 
         private void DrawMeadowDetails(RandomNumberGenerator vrng, float half)
         {
-            var inkBamboo = new Color(0.10f, 0.09f, 0.08f, 0.62f);
-            var lightReed = new Color(0.26f, 0.23f, 0.19f, 0.52f);
-            var cinnabarPetal = new Color(0.76f, 0.19f, 0.13f, 0.76f);
-            var ochreLeaf = new Color(0.68f, 0.46f, 0.20f, 0.66f);
-            var inkMossDot = new Color(0.08f, 0.07f, 0.06f, 0.68f);
-
-            for (int i = 0; i < 250; i++)
+            // 留白优先的极简写意，只保留少量远景草痕和墨点，避免地图像贴满了装饰贴纸。
+            Color ink = new(0.08f, 0.08f, 0.075f, 0.22f);
+            Color faint = new(0.08f, 0.08f, 0.075f, 0.11f);
+            for (int i = 0; i < 72; i++)
             {
-                var p = new Vector2(vrng.RandfRange(-half + 1.2f, half - 1.2f), vrng.RandfRange(-half + 1.2f, half - 1.2f));
-                bool inCourtyard = p.Length() < GameDefs.PlaneClearRadius - 0.3f;
-                int roll = i % 10;
-                if (inCourtyard)
-                {
-                    if (roll < 3)
-                        DrawCircle(p, 0.07f, (i & 1) == 0 ? cinnabarPetal : ochreLeaf);
-                    continue;
-                }
-
-                if (roll < 4)
-                {
-                    // 写意撇竹（三笔浓淡竹叶簇）
-                    Color bc = (i & 1) == 0 ? inkBamboo : lightReed;
-                    DrawLine(p, p + new Vector2(-0.18f, -0.24f), bc, 0.055f, true);
-                    DrawLine(p, p + new Vector2(0.04f, -0.30f), bc, 0.05f, true);
-                    DrawLine(p + new Vector2(0.02f, -0.06f), p + new Vector2(0.22f, -0.18f), bc, 0.045f, true);
-                }
-                else if (roll < 6)
-                {
-                    // 朱砂落梅 / 赭黄秋叶
-                    Color lc = (i & 1) == 0 ? cinnabarPetal : ochreLeaf;
-                    DrawCircle(p, 0.08f, lc);
-                    DrawCircle(p + new Vector2(0.16f, 0.09f), 0.055f, lc);
-                }
-                else if (roll < 8)
-                {
-                    // 水墨点梅（三瓣朱砂小寒梅 + 焦墨花萼）
-                    DrawCircle(p + new Vector2(-0.06f, -0.02f), 0.055f, cinnabarPetal);
-                    DrawCircle(p + new Vector2(0.06f, -0.02f), 0.055f, cinnabarPetal);
-                    DrawCircle(p + new Vector2(0f, -0.08f), 0.055f, cinnabarPetal);
-                    DrawCircle(p, 0.035f, inkMossDot);
-                }
-                else
-                {
-                    // 焦墨点苔与飞白碎墨砾
-                    DrawCircle(p, 0.085f, inkMossDot);
-                    DrawCircle(p + new Vector2(0.15f, 0.05f), 0.05f, lightReed);
-                    DrawCircle(p + new Vector2(-0.09f, 0.11f), 0.04f, inkMossDot);
-                }
+                Vector2 p = new(vrng.RandfRange(-half + 1.5f, half - 1.5f), vrng.RandfRange(-half + 1.5f, half - 1.5f));
+                if (p.Length() < GameDefs.PlaneClearRadius + 1.1f) continue;
+                float lean = vrng.RandfRange(-0.18f, 0.18f);
+                DrawLine(p, p + new Vector2(lean, -vrng.RandfRange(0.18f, 0.34f)), (i % 3 == 0) ? ink : faint, 0.045f, true);
+                if (i % 4 == 0) DrawCircle(p + new Vector2(0.16f, 0.05f), 0.035f, ink);
             }
         }
+
 
         private void DrawWorldFrame(float half)
         {
-            var inkOuter = new Color(0.07f, 0.06f, 0.05f, 0.82f);
-            var inkInner = new Color(0.14f, 0.12f, 0.10f, 0.56f);
-            var vermilionSeal = new Color(0.74f, 0.17f, 0.11f, 0.68f);
-
-            DrawRect(new Rect2(-half, -half, half * 2f, half * 2f), GameDefs.PlaneOutsideTint, false, 0.42f);
-            DrawRect(new Rect2(-half + 0.30f, -half + 0.30f, (half - 0.30f) * 2f, (half - 0.30f) * 2f), inkOuter, false, 0.09f);
-            DrawRect(new Rect2(-half + 0.58f, -half + 0.58f, (half - 0.58f) * 2f, (half - 0.58f) * 2f), inkInner, false, 0.045f);
-
-            // 四角古画装裱焦墨折角 + 朱砂押角小印
-            Vector2[] corners = { new(-1, -1), new(1, -1), new(1, 1), new(-1, 1) };
-            foreach (Vector2 s in corners)
+            Color outer = new(0.08f, 0.08f, 0.075f, 0.30f);
+            Color inner = new(0.08f, 0.08f, 0.075f, 0.12f);
+            DrawRect(new Rect2(-half, -half, half * 2f, half * 2f), outer, false, 0.22f);
+            DrawRect(new Rect2(-half + 0.34f, -half + 0.34f, (half - 0.34f) * 2f, (half - 0.34f) * 2f), inner, false, 0.05f);
+            // 四角只留两笔干墨，不再使用跳出的朱砂印记。
+            foreach (Vector2 sign in new[] { new Vector2(-1f, -1f), new Vector2(1f, -1f), new Vector2(1f, 1f), new Vector2(-1f, 1f) })
             {
-                Vector2 c = new(s.X * (half - 0.30f), s.Y * (half - 0.30f));
-                Vector2 dx = new(-s.X, 0f);
-                Vector2 dy = new(0f, -s.Y);
-                DrawLine(c, c + dx * 2.5f, inkOuter, 0.13f, true);
-                DrawLine(c, c + dy * 2.5f, inkOuter, 0.13f, true);
-                Vector2 sealCenter = c + (dx + dy) * 0.82f;
-                DrawRect(new Rect2(sealCenter - new Vector2(0.20f, 0.20f), new Vector2(0.40f, 0.40f)), vermilionSeal);
+                Vector2 c = sign * (half - 0.34f);
+                DrawLine(c, c + new Vector2(-sign.X * 1.3f, 0f), outer, 0.07f, true);
+                DrawLine(c, c + new Vector2(0f, -sign.Y * 1.3f), outer, 0.07f, true);
             }
         }
+
 
         private static Vector2[] MakeRegularPolygon(Vector2 center, float radius, int sides, float startAngle)
         {
@@ -705,8 +573,8 @@ public partial class PlaneField : Node2D
     /// </summary>
     private sealed partial class InkLandscape : Node2D
     {
-        private const int MistCount = 18;
-        private const int BambooCount = 14;
+        private const int MistCount = 10;
+        private const int BambooCount = 8;
         private const int ShrineCount = 4;
         private const int RiverPointCount = 9;
         private const int MountainPointCount = 17;
@@ -869,92 +737,74 @@ public partial class PlaneField : Node2D
 
         private void DrawMountainRange(Vector2[] polygon, Vector2[] ridge, Color color)
         {
-            // 远山的山脚完全贴在世界边缘，避免压住可玩的中心区域。
             DrawColoredPolygon(polygon, color);
-            DrawPolyline(ridge, new Color(color.R * 0.58f, color.G * 0.55f, color.B * 0.50f, color.A * 1.8f), 0.065f, true);
+            DrawPolyline(ridge, new Color(0.08f, 0.08f, 0.075f, color.A * 0.85f), 0.045f, true);
         }
+
 
         private void DrawRiver()
         {
-            var bank = new Color(0.07f, 0.10f, 0.10f, 0.20f);
-            var water = new Color(0.30f, 0.43f, 0.42f, 0.18f);
-            var light = new Color(0.88f, 0.84f, 0.72f, 0.24f);
-            DrawPolyline(_riverLeft, bank, 0.16f, true);
-            DrawPolyline(_riverRight, bank, 0.16f, true);
-            DrawPolyline(_river, water, 0.84f, true);
-            DrawPolyline(_river, light, 0.06f, true);
-            for (int i = 1; i < _river.Length - 1; i += 2)
+            Color bank = new(0.08f, 0.08f, 0.075f, 0.12f);
+            Color water = new(0.22f, 0.24f, 0.25f, 0.12f);
+            Color light = new(0.98f, 0.98f, 0.97f, 0.48f);
+            DrawPolyline(_riverLeft, bank, 0.10f, true);
+            DrawPolyline(_riverRight, bank, 0.10f, true);
+            DrawPolyline(_river, water, 0.56f, true);
+            DrawPolyline(_river, light, 0.035f, true);
+            for (int i = 1; i < _river.Length - 1; i += 3)
             {
-                Vector2 p = _river[i] + new Vector2(Mathf.Sin(_time * 0.42f + i) * 0.22f, 0.12f);
-                DrawArc(p, 0.24f, 0.1f, 2.6f, 12, new Color(light, 0.62f), 0.035f, true);
-            }
-            // 三座小木桥只做视觉提示，水面本身仍是可通行的装饰层。
-            for (int i = 2; i < _river.Length - 2; i += 3)
-            {
-                Vector2 p = _river[i];
-                DrawLine(p + new Vector2(-0.72f, -0.58f), p + new Vector2(0.72f, -0.58f), new Color(0.18f, 0.11f, 0.07f, 0.55f), 0.10f, true);
-                DrawLine(p + new Vector2(-0.72f, 0.58f), p + new Vector2(0.72f, 0.58f), new Color(0.18f, 0.11f, 0.07f, 0.55f), 0.10f, true);
-                DrawLine(p + new Vector2(-0.62f, -0.42f), p + new Vector2(0.62f, 0.42f), new Color(0.72f, 0.55f, 0.35f, 0.32f), 0.06f, true);
+                Vector2 p = _river[i] + new Vector2(Mathf.Sin(_time * 0.42f + i) * 0.18f, 0.08f);
+                DrawArc(p, 0.18f, 0.1f, 2.6f, 12, new Color(light, 0.52f), 0.025f, true);
             }
         }
+
 
         private void DrawBambooGroves()
         {
-            var stem = new Color(0.07f, 0.08f, 0.065f, 0.58f);
-            var leaf = new Color(0.12f, 0.15f, 0.11f, 0.42f);
+            Color stem = new(0.08f, 0.08f, 0.075f, 0.28f);
+            Color leaf = new(0.08f, 0.08f, 0.075f, 0.18f);
             for (int i = 0; i < _bamboo.Length; i++)
             {
                 Vector2 p = _bamboo[i];
-                float s = _bambooScale[i];
-                float lean = _bambooLean[i];
-                Vector2 top = p + new Vector2(lean, -2.1f * s);
-                DrawLine(p, top, stem, 0.09f * s, true);
-                for (int joint = 1; joint <= 3; joint++)
-                {
-                    float t = joint / 4f;
-                    Vector2 q = p.Lerp(top, t);
-                    DrawLine(q + new Vector2(-0.12f * s, 0f), q + new Vector2(0.12f * s, 0f), stem, 0.045f * s, true);
-                }
-                DrawLine(top, top + new Vector2(-0.72f * s, 0.14f * s), leaf, 0.055f * s, true);
-                DrawLine(top, top + new Vector2(-0.15f * s, -0.10f * s), leaf, 0.055f * s, true);
-                DrawLine(top, top + new Vector2(0.58f * s, 0.20f * s), leaf, 0.055f * s, true);
-                DrawLine(top, p + new Vector2(0.64f * s, -0.75f * s), leaf, 0.055f * s, true);
+                float scale = _bambooScale[i];
+                Vector2 top = p + new Vector2(_bambooLean[i], -1.75f * scale);
+                DrawLine(p, top, stem, 0.06f * scale, true);
+                DrawLine(top, top + new Vector2(-0.5f * scale, 0.10f), leaf, 0.035f * scale, true);
+                DrawLine(top, top + new Vector2(0.42f * scale, 0.16f), leaf, 0.035f * scale, true);
             }
         }
+
 
         private void DrawShrines()
         {
-            var ink = new Color(0.08f, 0.06f, 0.05f, 0.72f);
-            var paper = new Color(0.82f, 0.74f, 0.58f, 0.38f);
-            var seal = new Color(0.72f, 0.16f, 0.10f, 0.68f);
+            Color ink = new(0.08f, 0.08f, 0.075f, 0.30f);
+            Color paper = new(0.98f, 0.98f, 0.97f, 0.58f);
             foreach (Vector2 p in _shrines)
             {
-                DrawCircle(p + new Vector2(0.12f, 0.18f), 0.72f, new Color(0.04f, 0.03f, 0.025f, 0.22f));
-                DrawLine(p + new Vector2(-0.54f, 0.44f), p + new Vector2(0.54f, 0.44f), ink, 0.12f, true);
-                DrawLine(p + new Vector2(-0.38f, -0.05f), p + new Vector2(0.38f, -0.05f), ink, 0.10f, true);
-                DrawLine(p + new Vector2(-0.32f, -0.34f), p + new Vector2(0.32f, -0.34f), ink, 0.09f, true);
-                DrawLine(p + new Vector2(-0.64f, -0.50f), p + new Vector2(0.64f, -0.50f), ink, 0.13f, true);
-                DrawLine(p + new Vector2(-0.46f, -0.50f), p + new Vector2(-0.25f, -0.05f), ink, 0.08f, true);
-                DrawLine(p + new Vector2(0.46f, -0.50f), p + new Vector2(0.25f, -0.05f), ink, 0.08f, true);
-                DrawCircle(p + new Vector2(0f, -0.15f), 0.18f, new Color(paper, 0.55f));
-                DrawRect(new Rect2(p + new Vector2(-0.09f, -0.24f), new Vector2(0.18f, 0.18f)), seal);
+                DrawCircle(p + new Vector2(0.08f, 0.12f), 0.56f, new Color(0.08f, 0.08f, 0.075f, 0.08f));
+                DrawLine(p + new Vector2(-0.42f, 0.32f), p + new Vector2(0.42f, 0.32f), ink, 0.07f, true);
+                DrawLine(p + new Vector2(-0.30f, -0.02f), p + new Vector2(0.30f, -0.02f), ink, 0.06f, true);
+                DrawLine(p + new Vector2(-0.34f, -0.30f), p + new Vector2(0.34f, -0.30f), ink, 0.07f, true);
+                DrawCircle(p + new Vector2(0f, -0.12f), 0.13f, paper);
             }
         }
 
+
         private void DrawMist(float half)
         {
-            var wash = new Color(0.92f, 0.87f, 0.76f, 0.075f);
-            var edge = new Color(0.16f, 0.14f, 0.12f, 0.11f);
+            Color wash = new(0.98f, 0.98f, 0.97f, 0.055f);
+            Color edge = new(0.08f, 0.08f, 0.075f, 0.07f);
             for (int i = 0; i < _mist.Length; i++)
             {
-                Vector2 drift = new(Mathf.Sin(_time * 0.10f + _mistPhase[i]) * 0.35f,
-                    Mathf.Cos(_time * 0.08f + _mistPhase[i] * 1.3f) * 0.18f);
+                Vector2 drift = new(Mathf.Sin(_time * 0.10f + _mistPhase[i]) * 0.26f,
+                    Mathf.Cos(_time * 0.08f + _mistPhase[i] * 1.3f) * 0.14f);
                 Vector2 p = _mist[i] + drift;
                 if (Mathf.Abs(p.X) > half || Mathf.Abs(p.Y) > half) continue;
-                float r = _mistRadius[i] * (0.92f + 0.08f * Mathf.Sin(_time * 0.25f + _mistPhase[i]));
-                DrawCircle(p, r, wash);
-                DrawArc(p + new Vector2(r * 0.18f, 0f), r * 0.78f, 0.2f, 2.6f, 16, edge, 0.035f, true);
+                float radius = _mistRadius[i] * (0.94f + 0.06f * Mathf.Sin(_time * 0.25f + _mistPhase[i]));
+                DrawCircle(p, radius, wash);
+                DrawArc(p + new Vector2(radius * 0.18f, 0f), radius * 0.78f, 0.2f, 2.6f, 16, edge, 0.025f, true);
             }
         }
+
     }
 }

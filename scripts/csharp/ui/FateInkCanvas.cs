@@ -33,10 +33,10 @@ public partial class FateInkCanvas : Control
     };
 
     private static readonly Color InkDark = new(0.09f, 0.07f, 0.06f);
-    private static readonly Color InkMid = new(0.30f, 0.23f, 0.17f);
-    private static readonly Color InkFaint = new(0.42f, 0.34f, 0.25f);
-    private static readonly Color Vermilion = new(0.74f, 0.17f, 0.11f);
-    private static readonly Color PaperLight = new(0.90f, 0.84f, 0.70f);
+    private static readonly Color InkMid = new(0.28f, 0.28f, 0.27f);
+    private static readonly Color InkFaint = new(0.50f, 0.50f, 0.48f);
+    private static readonly Color Vermilion = new(0.16f, 0.16f, 0.15f);
+    private static readonly Color PaperLight = new(0.98f, 0.98f, 0.97f);
 
     public readonly Vis[] Nodes = new Vis[FateTree.NodeCount];
     public int Selected;
@@ -253,7 +253,7 @@ public partial class FateInkCanvas : Control
         float settle = learned ? Mathf.Clamp(v.Settle, 0f, 1f) : 0f;
 
         // 底：纸色圆盘盖住后面的墨线
-        DrawCircle(c, r, new Color(0.82f, 0.74f, 0.58f, na));
+        DrawCircle(c, r, new Color(0.80f, 0.80f, 0.78f, na));
 
         // 已学：浓墨填充，由中心向外晕开
         if (settle > 0f)
@@ -338,8 +338,8 @@ public partial class FateInkCanvas : Control
         DrawMultilineString(f, new Vector2(X + 6f, 206f), NodeDesc, HorizontalAlignment.Left, W - 12f, 17, 6, new Color(InkMid, 0.95f));
         // 画框：当前节点的大字意象
         Rect2 box = new(X + 6f, 300f, W - 12f, 190f);
-        DrawRect(box, new Color(0.18f, 0.14f, 0.10f, 0.9f));
-        DrawRect(box.Grow(-6f), new Color(0.30f, 0.24f, 0.17f, 0.75f));
+        DrawRect(box, new Color(0.08f, 0.08f, 0.075f, 0.9f));
+        DrawRect(box.Grow(-6f), new Color(0.20f, 0.20f, 0.19f, 0.75f));
         Vis v = Nodes[Selected];
         Vector2 bc = box.GetCenter();
         float pulse = 0.5f + 0.5f * Mathf.Sin(Time.GetTicksMsec() / 700f);
@@ -373,10 +373,10 @@ public partial class FateInkCanvas : Control
         if (HoldNode == Selected && HoldP > 0f && !HoldDenied)
         {
             Rect2 fill = new(r.Position.X + 24f, r.Position.Y + 4f, (r.Size.X - 48f) * HoldP, r.Size.Y - 8f);
-            DrawRect(fill, new Color(1f, 0.93f, 0.66f, 0.9f));
+            DrawRect(fill, new Color(0.92f, 0.92f, 0.90f, 0.9f));
         }
         DrawString(f, new Vector2(r.Position.X, r.Position.Y + 29f), HoldText, HorizontalAlignment.Center, r.Size.X, 18,
-            new Color(0.16f, 0.11f, 0.06f, can ? 1f : 0.75f));
+            new Color(0.08f, 0.08f, 0.075f, can ? 1f : 0.75f));
     }
 
     private static float Hash(float x)

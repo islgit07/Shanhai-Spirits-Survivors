@@ -8,30 +8,30 @@ font_names = PackedStringArray("KaiTi", "楷体", "STKaiti", "STXingkai", "Noto 
 font_weight = 700
 
 [sub_resource type="StyleBoxFlat" id="Rest"]
-bg_color = Color(0.94, 0.94, 0.92, 0.90)
+bg_color = Color(0.985, 0.985, 0.975, 0.96)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 3
-border_color = Color(0.10, 0.10, 0.095, 0.42)
+border_color = Color(0.08, 0.08, 0.075, 0.32)
 corner_radius_top_left = 2
 corner_radius_bottom_right = 8
 corner_radius_top_right = 1
 corner_radius_bottom_left = 1
-shadow_color = Color(0.10, 0.10, 0.095, 0.16)
-shadow_size = 5
+shadow_color = Color(0.08, 0.08, 0.075, 0.10)
+shadow_size = 3
 content_margin_top = 7.0
 content_margin_bottom = 7.0
 content_margin_left = 14.0
 content_margin_right = 14.0
 
 [sub_resource type="StyleBoxFlat" id="Hover"]
-bg_color = Color(0.80, 0.80, 0.78, 0.96)
+bg_color = Color(0.84, 0.84, 0.82, 0.98)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 3
-border_color = Color(0.08, 0.08, 0.075, 0.72)
+border_color = Color(0.08, 0.08, 0.075, 0.60)
 corner_radius_top_left = 2
 corner_radius_bottom_right = 8
 corner_radius_top_right = 1
@@ -40,14 +40,14 @@ shadow_color = Color(0.10, 0.10, 0.095, 0.20)
 shadow_size = 8
 
 [sub_resource type="StyleBoxFlat" id="Pressed"]
-bg_color = Color(0.26, 0.26, 0.25, 1)
+bg_color = Color(0.12, 0.12, 0.115, 1)
 corner_radius_top_left = 2
 corner_radius_bottom_right = 8
 corner_radius_top_right = 1
 corner_radius_bottom_left = 1
 
 [sub_resource type="StyleBoxFlat" id="Disabled"]
-bg_color = Color(0.80, 0.80, 0.78, 0.70)
+bg_color = Color(0.78, 0.78, 0.76, 0.72)
 corner_radius_top_left = 2
 corner_radius_bottom_right = 8
 corner_radius_top_right = 1
@@ -68,7 +68,7 @@ shadow_color = Color(0.10, 0.10, 0.095, 0.18)
 shadow_size = 6
 
 [sub_resource type="StyleBoxFlat" id="Surface"]
-bg_color = Color(0.95, 0.95, 0.93, 0.94)
+bg_color = Color(0.99, 0.99, 0.98, 0.98)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
@@ -79,7 +79,7 @@ corner_radius_top_right = 3
 corner_radius_bottom_left = 3
 corner_radius_bottom_right = 3
 shadow_color = Color(0.10, 0.10, 0.095, 0.18)
-shadow_size = 18
+shadow_size = 10
 content_margin_left = 30.0
 content_margin_top = 26.0
 content_margin_right = 30.0
@@ -88,7 +88,7 @@ content_margin_bottom = 26.0
 [sub_resource type="StyleBoxEmpty" id="Clear"]
 
 [sub_resource type="StyleBoxFlat" id="Selected"]
-bg_color = Color(0.22, 0.22, 0.21, 1)
+bg_color = Color(0.12, 0.12, 0.115, 1)
 border_width_top = 1
 border_width_bottom = 1
 border_color = Color(0.05, 0.05, 0.048, 1)
@@ -100,7 +100,7 @@ shadow_color = Color(0.08, 0.08, 0.075, 0.18)
 shadow_size = 9
 
 [sub_resource type="StyleBoxFlat" id="MenuHover"]
-bg_color = Color(0.80, 0.80, 0.78, 0.94)
+bg_color = Color(0.84, 0.84, 0.82, 0.96)
 corner_radius_top_left = 2
 corner_radius_bottom_right = 14
 corner_radius_top_right = 1
