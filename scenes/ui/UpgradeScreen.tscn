@@ -2,6 +2,7 @@
 
 [ext_resource type="Theme" path="res://scenes/ui/Moon.tres" id="theme_moon"]
 [ext_resource type="Script" path="res://scripts/csharp/ui/UpgradeScreen.cs" id="1_upgrade"]
+[ext_resource type="VideoStream" path="res://assets/art/ink/ink_settings.ogv" id="2_video"]
 
 [node name="UpgradeScreen" type="Control" unique_id=1822339001]
 layout_mode = 3
@@ -23,6 +24,21 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(0.96, 0.96, 0.94, 1)
 z_index = -10
+
+[node name="InkWash" type="VideoStreamPlayer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+modulate = Color(1, 1, 1, 0.30)
+stream = ExtResource("2_video")
+autoplay = true
+expand = true
+loop = true
+z_index = -9
 
 [node name="TreeSurface" type="Panel" parent="."]
 layout_mode = 1

@@ -30,7 +30,7 @@ public partial class StartPage : Control
     {
         InkFilter.Ensure(this);
         GameAudio.ConnectScene(this, "mist");
-        var menu = GetNode<VBoxContainer>("Menu");
+        var menu = GetNode<HBoxContainer>("Menu");
         _buttons = new[]
         {
             menu.GetNode<Button>("Start"), menu.GetNode<Button>("Upgrade"),
@@ -53,13 +53,13 @@ public partial class StartPage : Control
         _buttons[3].Pressed += OnLibrary;
         _buttons[4].Pressed += OnExit;
 
-        // 上下焦点链（首尾循环），让键盘导航不依赖几何推断。
+        // 墨点横排焦点链，键盘和手柄左右移动都按首尾循环。
         int n = _buttons.Length;
         for (int i = 0; i < n; i++)
         {
             _buttons[i].FocusMode = Control.FocusModeEnum.All;
-            _buttons[i].FocusNeighborTop = _buttons[(i + n - 1) % n].GetPath();
-            _buttons[i].FocusNeighborBottom = _buttons[(i + 1) % n].GetPath();
+            _buttons[i].FocusNeighborLeft = _buttons[(i + n - 1) % n].GetPath();
+            _buttons[i].FocusNeighborRight = _buttons[(i + 1) % n].GetPath();
         }
 
         // 版本号 Label：拼上 project.godot 里的 application/config/version
@@ -109,7 +109,7 @@ public partial class StartPage : Control
     {
         if (!IsInstanceValid(this)) return;
         Label title = GetNode<Label>("Title");
-        VBoxContainer menu = GetNode<VBoxContainer>("Menu");
+        HBoxContainer menu = GetNode<HBoxContainer>("Menu");
         Label versionLabel = GetNode<Label>("Label");
         bool reduced = UiSkin.ReducedMotion;
         versionLabel.Visible = true;

@@ -13,10 +13,10 @@ border_width_top = 1
 border_width_right = 1
 border_width_bottom = 2
 border_color = Color(1, 1, 1, 0.72)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_right = 10
-corner_radius_bottom_left = 3
+corner_radius_top_left = 40
+corner_radius_top_right = 40
+corner_radius_bottom_right = 40
+corner_radius_bottom_left = 40
 shadow_color = Color(0, 0, 0, 0.45)
 shadow_size = 8
 
@@ -27,10 +27,10 @@ border_width_top = 2
 border_width_right = 2
 border_width_bottom = 3
 border_color = Color(0.03, 0.03, 0.028, 0.9)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_right = 10
-corner_radius_bottom_left = 3
+corner_radius_top_left = 40
+corner_radius_top_right = 40
+corner_radius_bottom_right = 40
+corner_radius_bottom_left = 40
 shadow_color = Color(0, 0, 0, 0.38)
 shadow_size = 8
 
@@ -41,10 +41,10 @@ border_width_top = 2
 border_width_right = 2
 border_width_bottom = 3
 border_color = Color(1, 1, 1, 0.9)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_right = 10
-corner_radius_bottom_left = 3
+corner_radius_top_left = 40
+corner_radius_top_right = 40
+corner_radius_bottom_right = 40
+corner_radius_bottom_left = 40
 
 [sub_resource type="StyleBoxFlat" id="MenuFocus"]
 draw_center = false
@@ -53,10 +53,10 @@ border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
 border_color = Color(1, 1, 1, 0.95)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_right = 10
-corner_radius_bottom_left = 3
+corner_radius_top_left = 40
+corner_radius_top_right = 40
+corner_radius_bottom_right = 40
+corner_radius_bottom_left = 40
 
 [sub_resource type="Gradient" id="Spark"]
 offsets = PackedFloat32Array(0, 0.2, 0.46, 1)
@@ -143,20 +143,21 @@ process_material = SubResource("Motes")
 texture = SubResource("Glow")
 modulate = Color(0.28, 0.28, 0.27, 0.34)
 
-[node name="Menu" type="VBoxContainer" parent="."]
+[node name="Menu" type="HBoxContainer" parent="."]
 layout_mode = 1
 anchor_left = 0.5
 anchor_right = 0.5
-anchor_top = 0.52
-anchor_bottom = 0.52
-offset_left = -150.0
-offset_top = -8.0
-offset_right = 150.0
-offset_bottom = 316.0
-theme_override_constants/separation = 9
+anchor_top = 0.59
+anchor_bottom = 0.59
+offset_left = -238.0
+offset_top = -38.0
+offset_right = 238.0
+offset_bottom = 38.0
+theme_override_constants/separation = 16
+alignment = 1
 
 [node name="Start" type="Button" parent="Menu" unique_id=780850921]
-custom_minimum_size = Vector2(0, 56)
+custom_minimum_size = Vector2(76, 76)
 layout_mode = 2
 theme_type_variation = &"MoonMenu"
 theme_override_colors/font_color = Color(1, 1, 1, 1)
@@ -173,7 +174,7 @@ theme_override_styles/focus = SubResource("MenuFocus")
 text = "开始"
 
 [node name="Upgrade" type="Button" parent="Menu" unique_id=1680011902]
-custom_minimum_size = Vector2(0, 56)
+custom_minimum_size = Vector2(76, 76)
 layout_mode = 2
 theme_type_variation = &"MoonMenu"
 theme_override_colors/font_color = Color(1, 1, 1, 1)
@@ -190,7 +191,7 @@ theme_override_styles/focus = SubResource("MenuFocus")
 text = "养成"
 
 [node name="Setting" type="Button" parent="Menu" unique_id=1569409134]
-custom_minimum_size = Vector2(0, 56)
+custom_minimum_size = Vector2(76, 76)
 layout_mode = 2
 theme_type_variation = &"MoonMenu"
 theme_override_colors/font_color = Color(1, 1, 1, 1)
@@ -207,7 +208,7 @@ theme_override_styles/focus = SubResource("MenuFocus")
 text = "设置"
 
 [node name="Library" type="Button" parent="Menu" unique_id=721211269]
-custom_minimum_size = Vector2(0, 56)
+custom_minimum_size = Vector2(76, 76)
 layout_mode = 2
 theme_type_variation = &"MoonMenu"
 theme_override_colors/font_color = Color(1, 1, 1, 1)
@@ -224,7 +225,7 @@ theme_override_styles/focus = SubResource("MenuFocus")
 text = "图鉴"
 
 [node name="Exit" type="Button" parent="Menu" unique_id=1771781569]
-custom_minimum_size = Vector2(0, 56)
+custom_minimum_size = Vector2(76, 76)
 layout_mode = 2
 theme_type_variation = &"MoonMenu"
 theme_override_colors/font_color = Color(1, 1, 1, 1)
