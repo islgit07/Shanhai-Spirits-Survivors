@@ -1,6 +1,6 @@
-# 山海幻灵 · 项目现状全景（0.0003 回退后基线 · 现行 0.0021）
+# 山海幻灵 · 项目现状全景（0.0003 回退后基线 · 现行 0.0022）
 
-> 复核日期 2026-12-19（v0.0021 本命系统与灵兽合成）。
+> 复核日期 2026-12-27（v0.0022 局内 UI 黑白水墨与中国风整理）。
 > **文件名沿用历史命名 `overview-v0.003.md`，内容已按现行代码整体重写。**
 > 旧 v0.003 战斗版只保留在 `docs/archive/v0.003/`；横板平台版（tag `v0.0009` 及之前）
 > 只保留在 git 历史，**都不是现行代码**，不要照它们写新功能。
@@ -25,8 +25,8 @@ v0.0012：怪出现前落点先闪红色预警叉；宝箱随机给魂魄或回�
 |---|---|
 | 引擎 | Godot 4.8.0-stable_mono（Steam 版，`F:\SteamLibrary\steamapps\common\Godot Engine`），`gl_compatibility`，1280×720 / `canvas_items` / `expand` |
 | 语言 | 全量 C#，`net10.0`，`Godot.NET.Sdk/4.8.0`，程序集与 namespace `ShanhaiSpiritsSurvivors` |
-| 版本 | `0.0021`（2026-12-19，附注 tag `v0.0021`）本命系统升级路径 + 灵兽合成升级路径（见 §5.4）；上一版 `0.0020`（2026-12-14）修复商人贴图 bug + 二次元古风山海美术 |
-| 规模 | 63 个 `.cs`（`scripts/csharp/` 62 个 + `tools/` 1 个探针）约 12.8k 行；26 个 `.tscn`；零 GDScript、零 autoload、零第三方插件 |
+| 版本 | `0.0022`（2026-12-27，附注 tag `v0.0022`）局内 UI 黑白水墨与中国风整理，移除常驻调试菜单；上一版 `0.0021`（2026-12-19）本命系统升级路径 + 灵兽合成升级路径 |
+| 规模 | 65 个 `scripts/csharp/*.cs`，约 13k 行；26 个 `.tscn`；零 GDScript、零 autoload、零第三方插件 |
 | 主场景 | `res://scenes/StartPage.tscn`；游戏 `res://scenes/Main.tscn` |
 | 架构 | **无静态状态类、无事件总线**：节点间靠 `+=` 信号与直接方法调用；对象池（怪物 / 魂魄 / 障碍）预实例化，游玩中零 Instantiate |
 | 构建/导出 | 构建 `dotnet build ShanhaiSpiritsSurvivors.sln`；**导出必须有 `.sln`**，否则 C# 程序集不会被编译打包；预设 `export_presets.cfg` 已入库（Windows Desktop / `embed_pck` 单 exe / 只启 OpenGL3）；导出自包含，产物 `data_*/` 自带 .NET 运行时 |
@@ -77,21 +77,20 @@ v0.0012：怪出现前落点先闪红色预警叉；宝箱随机给魂魄或回�
 | `ui/UpgradeScreen.cs` | 304 | 养成界面：主角树 + 局外成长 + `--smoke` 断言 |
 | `ui/PauseMenu.cs` | 325 | ESC 双栏暂停菜单：继续 / 设置 / 退出 + 队伍列表 + `--pause-smoke` 十四条断言 |
 | `ui/CompanionOffer.cs` | 198 | 三选一弹窗：领取 / 合成，`--offer-smoke` 六条断言 |
-| `ui/CompanionHud.cs` | 35 | 调试 HUD：模拟升级按钮 + 刷一只怪按钮 |
 | `tools/CSharpToolchainProbe.cs` | — | C# / Godot 运行时探针 `ok=1 engine=<引擎版本串>` |
-| `tools/check_project.py` | — | 离线静态自检，输出 `docs/self-check.json`（226 条） |
+| `tools/check_project.py` | — | 离线静态自检，输出 `docs/self-check.json`（264 条） |
 
 ## 3. 场景结构
 
 - `StartPage.tscn`：Control + 5 Button + Help / 版本号 Label。**Help 文案是占位**，该文件由用户自行维护。
-- `Main.tscn`：`WorldRoot`(GameRoot) → `Camera2D` / `PlaneField` / `Player` 实例 / `SpiritFollowGroup` / `MonsterField` / `SoulField` / `NightDirector` / `Campfire`（世界原点）/ `PauseMenu` / `CompanionHud` / `CompanionOffer`。
+- `Main.tscn`：`WorldRoot`(GameRoot) → `Camera2D` / `PlaneField` / `Player` 实例 / `SpiritFollowGroup` / `MonsterField` / `SoulField` / `NightDirector` / `Campfire`（世界原点） / `PauseMenu` / `CompanionOffer`。
   世界根与各实体容器都开了 `y_sort_enabled`：**节点原点在脚底，谁在下面谁挡住上面的**。
 - `Player.tscn`：`Node2D` → `CharacterBody2D`(Master.cs) + 脚底圆碰撞（半径 0.35）+ `Sprite2D`(player.png，原点挪到脚底)。
 - `scenes/monsters/monster_shambler.tscn`：`CharacterBody2D`(Monster.cs, layer=4, mask=1) + 脚底圆碰撞（半径 0.3）+ Sprite2D(enemy_shambler.png) + `Touch` 感应区(Area2D mask=4, 半径 0.8)。
   感应圈必须大于双方脚底圆半径和 0.65，否则物理阻挡先于感应。
 - `scenes/spirits/spirit_pet.tscn`：`CharacterBody2D`(SpiritPet.cs, layer=8, mask=0) + 碰撞形状（仅占位）+ `Sprite2D`(pet.png) + `Follow`(SpiritFollow) → `MeleeAttack`(SpiritMeleeAttack)。
 - `scenes/fx/soul_pickup.tscn`：Area2D 拾取物（coin.png 归一化到 0.5×0.5）。
-- `scenes/ui/*.tscn` 5 个：SpiritSelect / UpgradeScreen / PauseMenu / CompanionOffer / CompanionHud。
+- `scenes/ui/*.tscn` 4 个核心界面：SpiritSelect / UpgradeScreen / PauseMenu / CompanionOffer。
 
 ## 4. 输入与碰撞层（平面）
 
@@ -245,7 +244,7 @@ v0.0012：怪出现前落点先闪红色预警叉；宝箱随机给魂魄或回�
 
 ## 8. 验证链（`docs/verification-2026-11-15.md`）
 
-`dotnet build`（0 警告 0 错误）→ `tools/check_project.py`（**226/226 PASS**）→ 10 条无头冒烟：
+`dotnet build`（0 警告 0 错误）→ `tools/check_project.py`（**264/264 PASS**）→ 10 条无头冒烟：
 
 | 冒烟 | 断言数 | 覆盖 |
 |---|---:|---|
@@ -281,3 +280,10 @@ v0.0012：怪出现前落点先闪红色预警叉；宝箱随机给魂魄或回�
 - 怪共四种，`enemy_elite / runner / boss / turret` 贴图未用。
 - 怪被障碍挡住时的绕行是「固定按玩家在哪一侧」的简单策略，复杂地形下可能绕远。
 - 静态自检里存在「源码包含某字符串」型断言，验的是实现文本而非行为。
+
+
+### 5.5 局内界面视觉整理（v0.0022）
+
+- 移除 `CompanionHud` 常驻调试菜单。灵兽三选一只由真实升级与祈祷流程触发，刷怪调试入口不再出现在游玩界面。
+- `Hud.tscn`、`PauseMenu.tscn` 统一为明亮纸白底、墨黑边线、低阴影的黑白水墨样式，生命、经验与祈祷进度条改为灰墨色。
+- `MerchantDialogue.tscn` 改为纸面对白、墨线边框、黑白名牌与徽章，保留立绘、打字机、选项焦点与暂停交互。

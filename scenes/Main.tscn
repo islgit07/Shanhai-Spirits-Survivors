@@ -4,7 +4,6 @@
 [ext_resource type="Script" path="res://scripts/csharp/gameplay/PlaneField.cs" id="2_plane"]
 [ext_resource type="PackedScene" uid="uid://bbx4vqabg4xbx" path="res://scenes/Player.tscn" id="3_player"]
 [ext_resource type="PackedScene" path="res://scenes/ui/PauseMenu.tscn" id="5_pause"]
-[ext_resource type="PackedScene" path="res://scenes/ui/CompanionHud.tscn" id="6_roster_hud"]
 [ext_resource type="PackedScene" path="res://scenes/ui/CompanionOffer.tscn" id="7_roster_offer"]
 [ext_resource type="PackedScene" uid="uid://bfatetreepanel" path="res://scenes/ui/FateTree.tscn" id="17_fate_tree"]
 [ext_resource type="Script" path="res://scripts/csharp/gameplay/SpiritFollowGroup.cs" id="8_follow_group"]
@@ -54,7 +53,6 @@ PromptRoot = NodePath("../Hud/Root/PromptRoot")
 
 [node name="PauseMenu" parent="." instance=ExtResource("5_pause")]
 
-[node name="CompanionHud" parent="." instance=ExtResource("6_roster_hud")]
 
 [node name="CompanionOffer" parent="." instance=ExtResource("7_roster_offer")]
 

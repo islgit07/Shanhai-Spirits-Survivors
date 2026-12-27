@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""山海幻灵 v0.0021 工程静态自检（离线，不启动 Godot）
+"""山海幻灵 v0.0022 工程静态自检（离线，不启动 Godot）
 
 检查：工程配置 / 零 autoload / C# 工具链 / 脚本与 UID 配对 /
 保留项完整（移动手感常量、GND-001 地板硬约束、白箱、冒烟）/
@@ -14,11 +14,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
-VERSION = "0.0021"
+VERSION = "0.0022"
 # GameRoot 已按职责拆成 partial 文件（P1 重构）。断言按「清单内全部文件拼接」检查，
 # 且校验清单与磁盘一致——新增 partial 必须同步清单，否则自检直接红（防止拆分文件绕过回归网）。
 # v0.001 平面化：BlockField 的五个 partial 已随平台内核删除，SpiritFollow 的三个 partial 已并回主文件。
-EXPECTED_CS = 66
+EXPECTED_CS = 65
 
 # RUN-LEVEL：等级与经验（击杀 → 经验 → 升级弹三选一 + 血条下方 HUD）单独一分片。
 # v0.0012：手感与反馈（受击特效 / YOU DIED / --feel-smoke）单独一分片。
@@ -388,11 +388,12 @@ check("怪物系统：MonsterField 对象池（预实例化 + 上限拒绝 + 回
       "MonsterPoolSize" in mfield_cs and "MonsterMaxActive" in mfield_cs
       and "-10000" in mfield_cs and "ReleaseAll" in mfield_cs and "PushWarning" in mfield_cs
       and "调试刷怪跳过" in mfield_cs)   # 调试刷怪上限一只（用户指定，不堆积）
-check("怪物系统：Main.tscn 挂 MonsterField + HUD 调试刷怪按钮",
+check("怪物系统：Main.tscn 挂 MonsterField，运行界面不常驻调试菜单",
       "MonsterField.cs" in main_tscn
       and 'name="MonsterField"' in main_tscn
-      and "调试：刷一只怪" in read(ROOT / "scenes" / "ui" / "CompanionHud.tscn")
-      and "SpawnNearPlayer" in cs("ui/CompanionHud.cs"))
+      and "CompanionHud" not in main_tscn
+      and not (ROOT / "scenes" / "ui" / "CompanionHud.tscn").exists()
+      and not (ROOT / "scripts" / "csharp" / "ui" / "CompanionHud.cs").exists())
 check("怪物系统：死亡回开始页（Died 信号 + 定格延迟 + 存活防护 + 冒烟锚点）",
       "Died" in root_cs and "PlayerDiedSeen" in root_cs
       and "StartPage.tscn" in root_cs and "DeathRestartDelay" in root_cs
@@ -832,8 +833,6 @@ check("暂停菜单：近全屏版式——MarginContainer 四边 24px，面板�
 roster_cs = cs("gameplay/RunRoster.cs")
 offer_cs = cs("ui/CompanionOffer.cs")
 offer_tscn = read(ROOT / "scenes" / "ui" / "CompanionOffer.tscn")
-hud_cs = cs("ui/CompanionHud.cs")
-hud_tscn = read(ROOT / "scenes" / "ui" / "CompanionHud.tscn")
 check("局内灵兽（FATE-001）：队伍 6 格、本命占第一格；同名 N 两只合成升档并连锁到 SSR；不写存档",
       "public const int MaxSlots = 6" in roster_cs
       and "public IReadOnlyList<RunCompanion> Members" in roster_cs
@@ -856,11 +855,11 @@ check("局内随从：三选一弹窗场景（3 卡 + 暂停 + 占位提示）�
       and all(f'name="Card{i}" type="Button"' in offer_tscn for i in range(3))
       and "process_mode = 3" in offer_tscn
       and "GetTree().Paused = true" in offer_cs and "GetTree().Paused = false" in offer_cs)
-check("局内随从：模拟升级调试按钮挂进 HUD（替代未做的战斗升级条件）",
-      (ROOT / "scenes" / "ui" / "CompanionHud.tscn").exists()
-      and 'res://scenes/ui/CompanionHud.tscn' in main_tscn
-      and 'text = "调试：模拟升级"' in hud_tscn
-      and "CompanionOffer" in hud_cs)
+check("局内随从：升级弹窗由真实升级流程触发，不常驻调试按钮",
+      'res://scenes/ui/CompanionOffer.tscn' in main_tscn
+      and "CompanionOffer" in offer_cs
+      and "调试：模拟升级" not in main_tscn
+      and "调试：刷一只怪" not in main_tscn)
 check("局内随从：ESC 双栏——左窄继续/设置/退出，右大队伍列表",
       'name="Columns" type="HBoxContainer"' in pause_tscn
       and 'name="Left" type="VBoxContainer"' in pause_tscn

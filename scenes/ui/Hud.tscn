@@ -1,21 +1,21 @@
 [gd_scene format=3]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
-bg_color = Color(0.94, 0.94, 0.92, 0.86)
-border_width_left = 3
-border_width_bottom = 1
-border_color = Color(0.10, 0.10, 0.095, 0.54)
-corner_radius_top_right = 12
-corner_radius_bottom_right = 4
-shadow_color = Color(0.08, 0.08, 0.075, 0.16)
-shadow_size = 6
+bg_color = Color(0.985, 0.985, 0.975, 0.94)
+border_width_left = 2
+border_width_bottom = 2
+border_color = Color(0.08, 0.08, 0.075, 0.78)
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+shadow_color = Color(0.08, 0.08, 0.075, 0.12)
+shadow_size = 4
 content_margin_left = 15.0
 content_margin_top = 8.0
 content_margin_right = 16.0
 content_margin_bottom = 8.0
 
 [sub_resource type="StyleBoxFlat" id="Phase"]
-bg_color = Color(0.94, 0.94, 0.92, 0.86)
+bg_color = Color(0.985, 0.985, 0.975, 0.94)
 border_width_left = 1
 border_width_right = 1
 border_width_bottom = 2
@@ -28,21 +28,21 @@ shadow_color = Color(0.08, 0.08, 0.075, 0.14)
 shadow_size = 8
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_keybox"]
-bg_color = Color(0.86, 0.86, 0.84, 0.90)
+bg_color = Color(0.985, 0.985, 0.975, 0.96)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 2
-border_color = Color(0.10, 0.10, 0.095, 0.66)
+border_color = Color(0.08, 0.08, 0.075, 0.86)
 corner_radius_top_left = 8
 corner_radius_bottom_right = 8
 corner_radius_top_right = 2
 corner_radius_bottom_left = 2
 shadow_color = Color(0.08, 0.08, 0.075, 0.15)
-shadow_size = 6
+shadow_size = 4
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bar_bg"]
-bg_color = Color(0.20, 0.20, 0.19, 0.72)
+bg_color = Color(0.10, 0.10, 0.095, 0.22)
 corner_radius_top_left = 3
 corner_radius_top_right = 3
 corner_radius_bottom_right = 3
@@ -71,7 +71,7 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
-color = Color(0.9, 0.12, 0.12, 0.38)
+color = Color(0.08, 0.08, 0.075, 0.18)
 modulate = Color(1, 1, 1, 0)
 
 [node name="TopLeft" type="VBoxContainer" parent="Root"]
@@ -102,7 +102,7 @@ text = "生命 8/8"
 custom_minimum_size = Vector2(150, 14)
 layout_mode = 2
 mouse_filter = 2
-modulate = Color(1, 0.45, 0.42, 1)
+modulate = Color(0.34, 0.34, 0.32, 1)
 theme_override_styles/background = SubResource("StyleBoxFlat_bar_bg")
 theme_override_styles/fill = SubResource("StyleBoxFlat_bar_fill")
 max_value = 100.0
@@ -127,7 +127,7 @@ text = "等级 1"
 custom_minimum_size = Vector2(130, 6)
 layout_mode = 2
 mouse_filter = 2
-modulate = Color(0.55, 0.76, 1, 1)
+modulate = Color(0.48, 0.48, 0.45, 1)
 theme_override_styles/background = SubResource("StyleBoxFlat_bar_bg")
 theme_override_styles/fill = SubResource("StyleBoxFlat_bar_fill")
 max_value = 100.0
@@ -164,7 +164,7 @@ offset_top = 68.0
 offset_right = 100.0
 offset_bottom = 78.0
 mouse_filter = 2
-modulate = Color(1, 0.84, 0.46, 1)
+modulate = Color(0.36, 0.36, 0.34, 1)
 theme_override_styles/background = SubResource("StyleBoxFlat_bar_bg")
 theme_override_styles/fill = SubResource("StyleBoxFlat_bar_fill")
 max_value = 100.0

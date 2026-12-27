@@ -4,18 +4,18 @@
 [ext_resource type="Script" path="res://scripts/csharp/ui/PauseMenu.cs" id="1_pause"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_roster"]
-bg_color = Color(0.95, 0.95, 0.93, 0.92)
+bg_color = Color(0.985, 0.985, 0.975, 0.96)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.10, 0.10, 0.095, 0.56)
-corner_radius_top_left = 14
-corner_radius_top_right = 4
-corner_radius_bottom_right = 14
-corner_radius_bottom_left = 4
+border_color = Color(0.08, 0.08, 0.075, 0.76)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
 shadow_color = Color(0.08, 0.08, 0.075, 0.16)
-shadow_size = 8
+shadow_size = 5
 content_margin_left = 26.0
 content_margin_top = 24.0
 content_margin_right = 22.0
@@ -44,7 +44,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 0
-color = Color(0.90, 0.90, 0.88, 0.42)
+color = Color(0.08, 0.08, 0.075, 0.24)
 
 [node name="Center" type="MarginContainer" parent="PauseRoot"]
 layout_mode = 1
@@ -156,7 +156,7 @@ theme_override_constants/separation = 12
 [node name="RosterTitle" type="Label" parent="PauseRoot/Center/Panel/VBox/Columns/Right/VBox"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 22
-theme_override_colors/font_color = Color(0.93, 0.80, 0.52, 1)
+theme_override_colors/font_color = Color(0.10, 0.10, 0.095, 1)
 text = "当前队伍（当局临时）"
 
 [node name="RosterRows" type="VBoxContainer" parent="PauseRoot/Center/Panel/VBox/Columns/Right/VBox"]
@@ -166,4 +166,4 @@ theme_override_constants/separation = 8
 [node name="RosterHint" type="Label" parent="PauseRoot/Center/Panel/VBox/Columns/Right/VBox"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 14
-text = "点「调试：模拟升级」领取随从；选到同名随从可合成更高资质。"
+text = "升级时三选一领取灵兽；同名同稀有度两只合成更高档。"

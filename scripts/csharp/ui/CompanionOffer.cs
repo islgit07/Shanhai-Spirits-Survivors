@@ -7,8 +7,8 @@ using Godot;
 namespace ShanhaiSpiritsSurvivors;
 
 /// <summary>
-/// @trace RUN-ROSTER 局内「模拟升级」三选一弹窗（第四块 UI，v0.0005）。
-/// 由 CompanionHud 的调试按钮打开：暂停游戏 → 抽 3 张占位卡 → 点一张 → 写 RunRoster → 恢复。
+/// @trace RUN-ROSTER 局内升级三选一弹窗（第四块 UI，v0.0005）。
+/// 由天亮祈祷或局内升级流程打开：暂停游戏 → 抽 3 张卡 → 点一张 → 写入 RunRoster → 恢复。
 /// v0.0011：天亮（NightDirector）与局内升级（GameRoot.Level）也走这同一个弹窗。
 /// 卡片全是占位文案（随从 A / 等级 1），不创造技能名或属性效果。
 /// 同一随从再次被选中时走合成分支（资质 +1），逻辑在 RunRoster.TryApply。
@@ -61,7 +61,7 @@ public partial class CompanionOffer : CanvasLayer
             CallDeferred(new StringName(nameof(RunSmoke)));
             return;
         }
-        GD.Print("[OFFER] ready simulated-upgrade button → 3 张占位卡");
+        GD.Print("[OFFER] ready level-up choice cards");
     }
 
     private void WireFocus()

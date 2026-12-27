@@ -1943,3 +1943,13 @@ GameRoot 仍是枢纽（HUD / 死亡 / 相机结算都在它的分片里）；Co
 - 决策记录：`docs/decisions/2026-12-19-fate-tree-and-beast-merge.md`。
 - 其余冒烟：`--smoke --map-smoke --monster-smoke --new-monsters-smoke --follow-smoke --night-smoke --pause-smoke --offer-smoke --level-smoke --feel-smoke --merchant-smoke --audio-smoke`（`Main.tscn`）与 `--settings-smoke`（`Setting.tscn`）、`--library-smoke`（`Library.tscn`）、`--smoke`（`UpgradeScreen.tscn`）全 PASS。注意后三条要在各自场景里跑，用 `Main.tscn` 带这些 flag 只会空转超时。
 - 顺手修了一个本轮自己引入的 bug：灵兽入队时在进场景树前按 1 倍缩放，把 512px 贴图原尺寸显示（用户报告「看不见宠物」）；现在读到场景基准缩放后才按稀有度放大。
+
+
+## 2026-12-27 · v0.0022 · 局内 UI 黑白水墨与中国风整理
+
+- 移除 `CompanionHud` 常驻调试菜单与刷怪 / 模拟升级按钮，升级弹窗保留真实升级与祈祷触发链。
+- 局内 HUD 与暂停菜单改为明亮纸白、墨黑边线、灰墨进度条，减少阴影与高饱和色。
+- 商人对话改为黑白纸面、墨线边框、黑白名牌与徽章，保留立绘、打字机与手柄焦点。
+- 构建：`dotnet build ShanhaiSpiritsSurvivors.sln -v minimal --nologo`，0 警告、0 错误。
+- 自检：`python -X utf8 tools/check_project.py`，264/264 PASS，已更新 `docs/self-check.json`。
+- 无头冒烟：`Main.tscn --smoke`、`--pause-smoke`、`--offer-smoke`、`--merchant-smoke`，以及 `ui/Setting.tscn --settings-smoke`、`ui/Library.tscn --library-smoke` 全 PASS。

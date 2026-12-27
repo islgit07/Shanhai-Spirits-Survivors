@@ -6,7 +6,7 @@
 
 [sub_resource type="Gradient" id="Gradient_shade"]
 offsets = PackedFloat32Array(0, 0.42, 1)
-colors = PackedColorArray(0.90, 0.90, 0.88, 0, 0.88, 0.88, 0.86, 0.28, 0.86, 0.86, 0.84, 0.54)
+colors = PackedColorArray(0.98, 0.98, 0.97, 0, 0.92, 0.92, 0.90, 0.16, 0.82, 0.82, 0.80, 0.34)
 
 [sub_resource type="GradientTexture2D" id="GradientTexture2D_shade"]
 gradient = SubResource("Gradient_shade")
@@ -16,7 +16,7 @@ fill_to = Vector2(0, 1)
 
 [sub_resource type="Gradient" id="Gradient_halo"]
 offsets = PackedFloat32Array(0, 0.5, 1)
-colors = PackedColorArray(0.20, 0.20, 0.19, 0.12, 0.32, 0.32, 0.30, 0.08, 0.08, 0.08, 0.075, 0)
+colors = PackedColorArray(0.08, 0.08, 0.075, 0.14, 0.18, 0.18, 0.17, 0.07, 0.08, 0.08, 0.075, 0)
 
 [sub_resource type="GradientTexture2D" id="GradientTexture2D_halo"]
 gradient = SubResource("Gradient_halo")
@@ -27,30 +27,30 @@ fill_from = Vector2(0.5, 0.5)
 fill_to = Vector2(1, 0.5)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_gal_box"]
-bg_color = Color(0.95, 0.95, 0.93, 0.94)
+bg_color = Color(0.985, 0.985, 0.975, 0.97)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
-border_color = Color(0.10, 0.10, 0.095, 0.58)
-corner_radius_top_left = 4
-corner_radius_top_right = 22
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 22
+border_color = Color(0.08, 0.08, 0.075, 0.82)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
 shadow_color = Color(0.08, 0.08, 0.075, 0.16)
-shadow_size = 18
+shadow_size = 10
 content_margin_left = 34.0
 content_margin_top = 34.0
 content_margin_right = 34.0
 content_margin_bottom = 18.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_nameplate"]
-bg_color = Color(0.80, 0.80, 0.78, 0.96)
+bg_color = Color(0.10, 0.10, 0.095, 0.96)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
-border_color = Color(0.08, 0.08, 0.075, 0.72)
+border_color = Color(0.08, 0.08, 0.075, 0.88)
 corner_radius_top_left = 14
 corner_radius_top_right = 4
 corner_radius_bottom_right = 14
@@ -63,12 +63,12 @@ content_margin_right = 24.0
 content_margin_bottom = 5.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_badge"]
-bg_color = Color(0.88, 0.88, 0.86, 0.94)
+bg_color = Color(0.95, 0.95, 0.94, 0.98)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.10, 0.10, 0.095, 0.50)
+border_color = Color(0.08, 0.08, 0.075, 0.70)
 corner_radius_top_left = 12
 corner_radius_top_right = 12
 corner_radius_bottom_right = 12
@@ -101,7 +101,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 0
-color = Color(0.90, 0.90, 0.88, 0.42)
+color = Color(0.08, 0.08, 0.075, 0.16)
 
 [node name="BottomShade" type="TextureRect" parent="DialogueRoot"]
 layout_mode = 1
@@ -172,8 +172,8 @@ theme_override_constants/separation = 10
 [node name="Body" type="Label" parent="DialogueRoot/DialogueBar/VBox"]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_colors/font_color = Color(0.94, 0.89, 0.76, 1)
-theme_override_colors/font_shadow_color = Color(0.03, 0.02, 0.015, 0.85)
+theme_override_colors/font_color = Color(0.08, 0.08, 0.075, 1)
+theme_override_colors/font_shadow_color = Color(0.98, 0.98, 0.97, 0.9)
 theme_override_constants/line_spacing = 6
 theme_override_constants/shadow_offset_x = 1
 theme_override_constants/shadow_offset_y = 2
@@ -188,13 +188,13 @@ theme_override_constants/separation = 12
 [node name="Hint" type="Label" parent="DialogueRoot/DialogueBar/VBox/FooterRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.72, 0.65, 0.52, 0.88)
+theme_override_colors/font_color = Color(0.18, 0.18, 0.17, 0.82)
 theme_override_font_sizes/font_size = 14
 text = "↑↓ / 摇杆选择　·　点击 / Enter / A 确认　·　ESC / B 返回"
 
 [node name="NextMark" type="Label" parent="DialogueRoot/DialogueBar/VBox/FooterRow"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.93, 0.79, 0.50, 0.95)
+theme_override_colors/font_color = Color(0.10, 0.10, 0.095, 0.95)
 theme_override_font_sizes/font_size = 18
 text = "▼"
 
@@ -214,7 +214,8 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_nameplate")
 layout_mode = 2
 theme_type_variation = &"MoonTitle"
 theme_override_font_sizes/font_size = 24
-text = "❖  行脚灵商 · 云游子"
+theme_override_colors/font_color = Color(0.98, 0.98, 0.97, 1)
+text = "行脚灵商 · 云游子"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -235,7 +236,7 @@ alignment = 2
 [node name="DayBadge" type="Label" parent="DialogueRoot/Badges"]
 layout_mode = 2
 theme_override_styles/normal = SubResource("StyleBoxFlat_badge")
-theme_override_colors/font_color = Color(0.95, 0.82, 0.54, 1)
+theme_override_colors/font_color = Color(0.08, 0.08, 0.075, 1)
 theme_override_font_sizes/font_size = 16
 text = "第 1 昼"
 horizontal_alignment = 1
@@ -243,7 +244,7 @@ horizontal_alignment = 1
 [node name="Souls" type="Label" parent="DialogueRoot/Badges"]
 layout_mode = 2
 theme_override_styles/normal = SubResource("StyleBoxFlat_badge")
-theme_override_colors/font_color = Color(0.86, 0.34, 0.24, 1)
+theme_override_colors/font_color = Color(0.08, 0.08, 0.075, 1)
 theme_override_font_sizes/font_size = 16
 text = "魂魄：0"
 horizontal_alignment = 1

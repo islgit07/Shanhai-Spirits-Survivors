@@ -54,7 +54,7 @@ public static class Localization
         ["quit"] = ("退出", "Quit"),
         ["pause_hint"] = ("按 ESC 也可继续游戏", "Press ESC to resume"),
         ["roster_title"] = ("当前队伍（当局临时）", "Current Team (this run)"),
-        ["roster_hint"] = ("点「调试：模拟升级」领取随从；选到同名随从可合成更高资质。", "Click 'Debug: Simulate Level Up' to get companions; same name merges quality."),
+        ["roster_hint"] = ("升级时三选一领取灵兽；同名同稀有度两只合成更高档。", "Choose a spirit when you level up; matching spirits merge into a higher rarity."),
         ["roster_empty"] = ("空", "Empty"),
         ["roster_row"] = ("{0}  {1}　稀有度 {2}{3}", "{0}  {1}  Rarity {2}{3}"),
 
