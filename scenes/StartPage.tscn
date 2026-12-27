@@ -6,6 +6,58 @@
 [ext_resource type="Script" path="res://scripts/csharp/ui/InkOpening.cs" id="6_opening"]
 [ext_resource type="VideoStream" path="res://assets/art/ink/ink_opening.ogv" id="7_video"]
 
+[sub_resource type="StyleBoxFlat" id="MenuNormal"]
+bg_color = Color(0.035, 0.035, 0.032, 0.72)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 2
+border_color = Color(1, 1, 1, 0.72)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 3
+shadow_color = Color(0, 0, 0, 0.45)
+shadow_size = 8
+
+[sub_resource type="StyleBoxFlat" id="MenuHover"]
+bg_color = Color(0.96, 0.96, 0.94, 0.94)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 3
+border_color = Color(0.03, 0.03, 0.028, 0.9)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 3
+shadow_color = Color(0, 0, 0, 0.38)
+shadow_size = 8
+
+[sub_resource type="StyleBoxFlat" id="MenuPressed"]
+bg_color = Color(0.16, 0.16, 0.15, 0.94)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 3
+border_color = Color(1, 1, 1, 0.9)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="MenuFocus"]
+draw_center = false
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 1, 1, 0.95)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 3
+
 [sub_resource type="Gradient" id="Spark"]
 offsets = PackedFloat32Array(0, 0.2, 0.46, 1)
 colors = PackedColorArray(0.92, 0.92, 0.88, 1, 0.76, 0.76, 0.72, 0.88, 0.46, 0.46, 0.44, 0.42, 0.18, 0.18, 0.18, 0)
@@ -107,30 +159,85 @@ theme_override_constants/separation = 9
 custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
 theme_type_variation = &"MoonMenu"
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_focus_color = Color(1, 1, 1, 1)
+theme_override_colors/font_hover_color = Color(0.04, 0.04, 0.038, 1)
+theme_override_colors/font_pressed_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.9)
+theme_override_constants/outline_size = 4
+theme_override_styles/normal = SubResource("MenuNormal")
+theme_override_styles/hover = SubResource("MenuHover")
+theme_override_styles/pressed = SubResource("MenuPressed")
+theme_override_styles/hover_pressed = SubResource("MenuPressed")
+theme_override_styles/focus = SubResource("MenuFocus")
 text = "开始"
 
 [node name="Upgrade" type="Button" parent="Menu" unique_id=1680011902]
 custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
 theme_type_variation = &"MoonMenu"
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_focus_color = Color(1, 1, 1, 1)
+theme_override_colors/font_hover_color = Color(0.04, 0.04, 0.038, 1)
+theme_override_colors/font_pressed_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.9)
+theme_override_constants/outline_size = 4
+theme_override_styles/normal = SubResource("MenuNormal")
+theme_override_styles/hover = SubResource("MenuHover")
+theme_override_styles/pressed = SubResource("MenuPressed")
+theme_override_styles/hover_pressed = SubResource("MenuPressed")
+theme_override_styles/focus = SubResource("MenuFocus")
 text = "养成"
 
 [node name="Setting" type="Button" parent="Menu" unique_id=1569409134]
 custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
 theme_type_variation = &"MoonMenu"
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_focus_color = Color(1, 1, 1, 1)
+theme_override_colors/font_hover_color = Color(0.04, 0.04, 0.038, 1)
+theme_override_colors/font_pressed_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.9)
+theme_override_constants/outline_size = 4
+theme_override_styles/normal = SubResource("MenuNormal")
+theme_override_styles/hover = SubResource("MenuHover")
+theme_override_styles/pressed = SubResource("MenuPressed")
+theme_override_styles/hover_pressed = SubResource("MenuPressed")
+theme_override_styles/focus = SubResource("MenuFocus")
 text = "设置"
 
 [node name="Library" type="Button" parent="Menu" unique_id=721211269]
 custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
 theme_type_variation = &"MoonMenu"
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_focus_color = Color(1, 1, 1, 1)
+theme_override_colors/font_hover_color = Color(0.04, 0.04, 0.038, 1)
+theme_override_colors/font_pressed_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.9)
+theme_override_constants/outline_size = 4
+theme_override_styles/normal = SubResource("MenuNormal")
+theme_override_styles/hover = SubResource("MenuHover")
+theme_override_styles/pressed = SubResource("MenuPressed")
+theme_override_styles/hover_pressed = SubResource("MenuPressed")
+theme_override_styles/focus = SubResource("MenuFocus")
 text = "图鉴"
 
 [node name="Exit" type="Button" parent="Menu" unique_id=1771781569]
 custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
 theme_type_variation = &"MoonMenu"
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_focus_color = Color(1, 1, 1, 1)
+theme_override_colors/font_hover_color = Color(0.04, 0.04, 0.038, 1)
+theme_override_colors/font_pressed_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.9)
+theme_override_constants/outline_size = 4
+theme_override_styles/normal = SubResource("MenuNormal")
+theme_override_styles/hover = SubResource("MenuHover")
+theme_override_styles/pressed = SubResource("MenuPressed")
+theme_override_styles/hover_pressed = SubResource("MenuPressed")
+theme_override_styles/focus = SubResource("MenuFocus")
 text = "退出"
 
 [node name="Title" type="Label" parent="."]
@@ -145,6 +252,13 @@ offset_right = 280.0
 offset_bottom = 102.0
 theme_type_variation = &"MoonTitle"
 theme_override_font_sizes/font_size = 88
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.02, 0.018, 0.94)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.9)
+theme_override_constants/outline_size = 10
+theme_override_constants/shadow_outline_size = 12
+theme_override_constants/shadow_offset_x = 2
+theme_override_constants/shadow_offset_y = 4
 text = "山海幻灵"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -181,6 +295,9 @@ offset_left = -235.0
 offset_top = -54.0
 offset_right = -36.0
 offset_bottom = -22.0
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.9)
+theme_override_constants/outline_size = 3
 theme_override_colors/font_shadow_color = Color(0, 0, 0, 1)
 theme_override_constants/shadow_outline_size = 5
 theme_override_font_sizes/font_size = 15
