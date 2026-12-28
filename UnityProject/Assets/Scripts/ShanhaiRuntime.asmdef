@@ -1,0 +1,17 @@
+{
+  "name": "ShanhaiRuntime",
+  "rootNamespace": "",
+  "references": [],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": ["UnityEngine.IMGUIModule.dll", "UnityEngine.AudioModule.dll"],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}
+
+
+
