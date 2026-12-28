@@ -12,7 +12,7 @@ config_version=5
 
 config/name="山海幻灵"
 config/description="山海谷的幻灵师"
-config/version="0.0022"
+config/version="0.0023"
 run/main_scene="res://scenes/StartPage.tscn"
 config/features=PackedStringArray("4.8", "C#", "GL Compatibility")
 
@@ -461,3 +461,5 @@ fate_tree={
 [rendering]
 
 renderer/rendering_method="gl_compatibility"
+
+\n

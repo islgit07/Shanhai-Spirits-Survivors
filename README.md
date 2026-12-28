@@ -9,10 +9,12 @@
 
 ## 版本
 
-Current: `v0.0022`
+Current: `v0.0023`
 
-Updates: `v0.0022` — 局内 UI 黑白水墨与中国风整理，移除常驻调试菜单并重做商人对话视觉
+Updates: `v0.0023` — Godot 项目迁移为 Unity 6.3.26f1，保留山海幻灵幸存者玩法并建立 Unity 学习版
 
 ## 协议
 
 MIT — 见 [LICENSE](LICENSE)。
+
+\n

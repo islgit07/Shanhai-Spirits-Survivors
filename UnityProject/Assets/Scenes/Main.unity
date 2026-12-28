@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!29 &1
+SceneSettings:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_PVSData:
+  m_ScenesUsingPVS: []
+  m_BakingOutput: {}
+  m_LightingDataAsset: {fileID: 0}
+  m_ReflectionProbes: []
+--- !u!104 &2
+RenderSettings:
+  m_ObjectHideFlags: 0
+  serializedVersion: 10
+  m_Fog: 0
+  m_LinearFogStart: 0
+  m_LinearFogEnd: 300
+  m_FogMode: 3
+  m_FogColor: {r: 0.8, g: 0.8, b: 0.8, a: 1}
+  m_FogDensity: 0.01
+  m_LinearFogDensity: 0.01
+  m_UseAmbientSkyColor: 0
+  m_AmbientSkyColor: {r: 0.98, g: 0.98, b: 0.97, a: 1}
+  m_AmbientEquatorColor: {r: 0.94, g: 0.94, b: 0.93, a: 1}
+  m_AmbientGroundColor: {r: 0.82, g: 0.82, b: 0.81, a: 1}
+  m_AmbientIntensity: 1
+  m_SkyboxMaterial: {fileID: 0}
+--- !u!1 &1000
+GameObject:
+  m_ObjectHideFlags: 0
+  m_Name: ShanhaiUnityApp
+  m_IsActive: 1
+  m_Component:
+  - component: {fileID: 1001}
+--- !u!4 &1001
+Transform:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 1000}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 0}

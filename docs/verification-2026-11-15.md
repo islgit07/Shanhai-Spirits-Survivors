@@ -1953,3 +1953,11 @@ GameRoot 仍是枢纽（HUD / 死亡 / 相机结算都在它的分片里）；Co
 - 构建：`dotnet build ShanhaiSpiritsSurvivors.sln -v minimal --nologo`，0 警告、0 错误。
 - 自检：`python -X utf8 tools/check_project.py`，264/264 PASS，已更新 `docs/self-check.json`。
 - 无头冒烟：`Main.tscn --smoke`、`--pause-smoke`、`--offer-smoke`、`--merchant-smoke`，以及 `ui/Setting.tscn --settings-smoke`、`ui/Library.tscn --library-smoke` 全 PASS。
+
+## 2026-12-28 · v0.0023 Unity 迁移学习版
+
+- 版本口径：`project.godot`、`tools/check_project.py`、`README.md`、`docs/overview-v0.003.md` 已同步为 `0.0023`，`docs/self-check.json` 由自检脚本重生成。
+- Unity 编辑器：`D:\Program Files\Unity\Editor\6000.3.26f1\Editor\Unity.exe`。项目目录：`D:\GameProjects\山海幻灵\UnityProject`。
+- Unity 入口：`Assets/Scenes/Main.unity` + `Assets/Scripts/ShanhaiUnityApp.cs`，使用内置 IMGUI，不引入第三方插件、autoload 或 GDScript。
+- Unity 无头导入与脚本编译：`-batchmode -nographics -noUpm -projectPath UnityProject -quit`，返回码 0，未发现 `error CS` 或 `Scripts have compiler errors`。
+- Godot 原工程保留，继续按本项目既有流程编译与冒烟验证。

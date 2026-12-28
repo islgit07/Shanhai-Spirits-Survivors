@@ -9,4 +9,8 @@
     <RootNamespace>ShanhaiSpiritsSurvivors</RootNamespace>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
   </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="UnityProject\**" />
+    <None Remove="UnityProject\**" />
+  </ItemGroup>
 </Project>
