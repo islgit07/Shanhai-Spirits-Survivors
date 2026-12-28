@@ -252,8 +252,8 @@ public partial class FateInkCanvas : Control
         bool learned = v.State == FateNodeState.Learned;
         float settle = learned ? Mathf.Clamp(v.Settle, 0f, 1f) : 0f;
 
-        // 底：纸色圆盘盖住后面的墨线
-        DrawCircle(c, r, new Color(0.80f, 0.80f, 0.78f, na));
+        // 底：洁白宣纸圆盘盖住后面的墨线
+        DrawCircle(c, r, new Color(0.985f, 0.985f, 0.975f, na));
 
         // 已学：浓墨填充，由中心向外晕开
         if (settle > 0f)
@@ -336,19 +336,20 @@ public partial class FateInkCanvas : Control
         DrawLine(new Vector2(X + 90f, 172f), new Vector2(X + W - 90f, 172f), new Color(InkMid, 0.3f), 1f, true);
         // 说明
         DrawMultilineString(f, new Vector2(X + 6f, 206f), NodeDesc, HorizontalAlignment.Left, W - 12f, 17, 6, new Color(InkMid, 0.95f));
-        // 画框：当前节点的大字意象
+        // 画框：留白极简水墨方框 + 淡墨圆相（不再用压抑黑底块）
         Rect2 box = new(X + 6f, 300f, W - 12f, 190f);
-        DrawRect(box, new Color(0.08f, 0.08f, 0.075f, 0.9f));
-        DrawRect(box.Grow(-6f), new Color(0.20f, 0.20f, 0.19f, 0.75f));
+        DrawRect(box, new Color(0.965f, 0.965f, 0.955f, 0.95f));
+        DrawRect(box, new Color(InkDark, 0.45f), false, 1.8f);
+        DrawRect(box.Grow(-6f), new Color(InkFaint, 0.28f), false, 1.0f);
         Vis v = Nodes[Selected];
         Vector2 bc = box.GetCenter();
         float pulse = 0.5f + 0.5f * Mathf.Sin(Time.GetTicksMsec() / 700f);
-        Color halo = v.State == FateNodeState.Learned ? new Color(Vermilion, 0.28f + 0.08f * pulse) : new Color(PaperLight, 0.09f + 0.04f * pulse);
-        DrawCircle(bc, 62f, halo);
-        Enso(bc, 62f, 2f, 5f, new Color(PaperLight, v.State == FateNodeState.Learned ? 0.9f : 0.35f));
-        DrawString(f, new Vector2(bc.X - 70f, bc.Y + 30f), v.Glyph, HorizontalAlignment.Center, 140f, 88,
-            new Color(PaperLight, v.State == FateNodeState.Learned ? 0.95f : 0.45f));
-        DrawString(f, new Vector2(box.Position.X, box.End.Y - 12f), FateLine, HorizontalAlignment.Center, box.Size.X, 15, new Color(PaperLight, 0.7f));
+        Color halo = v.State == FateNodeState.Learned ? new Color(InkDark, 0.12f + 0.04f * pulse) : new Color(InkFaint, 0.08f + 0.03f * pulse);
+        DrawCircle(bc, 60f, halo);
+        Enso(bc, 60f, 2f, 4.2f, new Color(InkDark, v.State == FateNodeState.Learned ? 0.82f : 0.30f));
+        DrawString(f, new Vector2(bc.X - 70f, bc.Y + 30f), v.Glyph, HorizontalAlignment.Center, 140f, 84,
+            new Color(InkDark, v.State == FateNodeState.Learned ? 0.92f : 0.48f));
+        DrawString(f, new Vector2(box.Position.X, box.End.Y - 12f), FateLine, HorizontalAlignment.Center, box.Size.X, 15, new Color(InkMid, 0.80f));
         // 状态
         DrawString(f, new Vector2(X, 520f), NodeStatus, HorizontalAlignment.Center, W, 19,
             v.State == FateNodeState.Ready ? Vermilion : InkMid);
@@ -360,20 +361,21 @@ public partial class FateInkCanvas : Control
         Rect2 r = new(890f, 618f, 340f, 44f);
         Vis v = Nodes[Selected];
         bool can = v.State == FateNodeState.Ready;
-        float baseA = can ? 0.95f : 0.5f;
-        Color gold = new(0.80f, 0.66f, 0.34f, baseA);
-        Color edge = new(gold, 0f);
+        float baseA = can ? 0.92f : 0.48f;
+        Color wash = new(0.86f, 0.86f, 0.84f, baseA);
+        Color edge = new(wash, 0f);
         float mid = r.Position.X + r.Size.X * 0.5f;
-        // 左右渐隐的金色长条
+        // 左右渐隐的极简淡墨条
         DrawPolygon(new[] { r.Position, new Vector2(mid, r.Position.Y), new Vector2(mid, r.End.Y), new Vector2(r.Position.X, r.End.Y) },
-            new[] { edge, gold, gold, edge });
+            new[] { edge, wash, wash, edge });
         DrawPolygon(new[] { new Vector2(mid, r.Position.Y), new Vector2(r.End.X, r.Position.Y), r.End, new Vector2(mid, r.End.Y) },
-            new[] { gold, edge, edge, gold });
-        // 长按填充：由左向右提亮
+            new[] { wash, edge, edge, wash });
+        DrawLine(new Vector2(r.Position.X + 28f, r.End.Y - 2f), new Vector2(r.End.X - 28f, r.End.Y - 2f), new Color(InkDark, can ? 0.45f : 0.2f), 1.5f, true);
+        // 长按填充：由左向右水墨晕满
         if (HoldNode == Selected && HoldP > 0f && !HoldDenied)
         {
             Rect2 fill = new(r.Position.X + 24f, r.Position.Y + 4f, (r.Size.X - 48f) * HoldP, r.Size.Y - 8f);
-            DrawRect(fill, new Color(0.92f, 0.92f, 0.90f, 0.9f));
+            DrawRect(fill, new Color(0.18f, 0.18f, 0.17f, 0.18f));
         }
         DrawString(f, new Vector2(r.Position.X, r.Position.Y + 29f), HoldText, HorizontalAlignment.Center, r.Size.X, 18,
             new Color(0.08f, 0.08f, 0.075f, can ? 1f : 0.75f));

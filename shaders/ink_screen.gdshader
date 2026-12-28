@@ -2,7 +2,7 @@ shader_type canvas_item;
 // 全屏水墨滤镜：去饱和 → 墨色/宣纸色渐变映射 → 柔和色阶（墨分五彩）→ 描边 → 纸纹 → 墨晕暗角。
 // 强度可由 InkFilter.cs 统一调（ink_strength = 0 即关闭）。
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear, repeat_disable;
-uniform float ink_strength : hint_range(0.0, 1.0) = 0.14;
+uniform float ink_strength : hint_range(0.0, 1.0) = 0.05;
 uniform vec4 ink_dark : source_color = vec4(0.055, 0.055, 0.055, 1.0);
 uniform vec4 paper_lit : source_color = vec4(0.98, 0.98, 0.96, 1.0);
 

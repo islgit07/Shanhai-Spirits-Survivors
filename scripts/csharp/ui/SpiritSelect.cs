@@ -84,17 +84,17 @@ public partial class SpiritSelect : Control
             UiSkin.StyleButton(card, emphasis: 1.045f);
             UiSkin.Reveal(card, 0.06 * i);
             var panel = (StyleBoxFlat)card.GetThemeStylebox("normal").Duplicate();
-            panel.BgColor = UiSkin.CardBg.Lerp(def.Tint, 0.06f);
-            panel.BorderColor = new Color(def.Tint, 0.64f);
+            panel.BgColor = UiSkin.CardBg;
+            panel.BorderColor = UiSkin.InkAlpha(0.42f);
             card.AddThemeStyleboxOverride("normal", panel);
-            card.GetNode<TextureRect>("Halo").Modulate = def.Tint;
+            card.GetNode<TextureRect>("Halo").Modulate = UiSkin.InkAlpha(0.22f);
             var name = card.GetNode<Label>("Name");
             name.Text = Localization.IsEnglish ? Localization.T($"spirit_{def.Id}") : def.DisplayName;
-            name.AddThemeColorOverride("font_color", def.Tint);
+            name.AddThemeColorOverride("font_color", UiSkin.Ink);
             card.GetNode<Label>("Lore").Text = Localization.IsEnglish
                 ? Localization.T($"lore_{def.Id}") : def.Lore;
             card.GetNode<Label>("Confirm").Text = Localization.T("select_card_confirm");
-            card.GetNode<Label>("Confirm").AddThemeColorOverride("font_color", def.Tint);
+            card.GetNode<Label>("Confirm").AddThemeColorOverride("font_color", UiSkin.SubtleText);
 
             // 随从预览：直接实例化 tscn，按 UI 像素高度配置，颜色来自定义卡。
             var preview = petScene.Instantiate<SpiritPet>();
