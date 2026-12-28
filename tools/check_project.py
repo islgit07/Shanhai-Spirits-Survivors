@@ -1381,5 +1381,3 @@ for c in checks:
     print(("PASS " if c["ok"] else "FAIL ") + c["name"] + ("  | " + c["detail"] if c["detail"] else ""))
 print(f"\n{sum(c['ok'] for c in checks)}/{len(checks)} checks passed -> docs/self-check.json")
 sys.exit(0 if ok_all else 1)
-
-\n

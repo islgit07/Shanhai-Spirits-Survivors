@@ -1,6 +1,6 @@
 # 山海幻灵 · 项目现状全景（0.0003 回退后基线 · 现行 0.0023）
 
-> 复核日期 2026-12-28（v0.0023 Unity 6.3.26f1 学习版迁移，Godot 原工程保留）。
+> 复核日期 2026-12-29（v0.0023 为 Godot 版最后版本，Unity 6.3.26f1 学习版已迁至独立仓库）。
 > **文件名沿用历史命名 `overview-v0.003.md`，内容已按现行代码整体重写。**
 > 旧 v0.003 战斗版只保留在 `docs/archive/v0.003/`；横板平台版（tag `v0.0009` 及之前）
 > 只保留在 git 历史，**都不是现行代码**，不要照它们写新功能。
@@ -25,7 +25,7 @@ v0.0012：怪出现前落点先闪红色预警叉；宝箱随机给魂魄或回�
 |---|---|
 | 引擎 | Godot 4.8.0-stable_mono（Steam 版，`F:\SteamLibrary\steamapps\common\Godot Engine`），`gl_compatibility`，1280×720 / `canvas_items` / `expand` |
 | 语言 | 全量 C#，`net10.0`，`Godot.NET.Sdk/4.8.0`，程序集与 namespace `ShanhaiSpiritsSurvivors` |
-| 版本 | `0.0023`（2026-12-28，附注 tag `v0.0023`）新增 `UnityProject/` Unity 6.3.26f1 学习版，保留 Godot 原工程作为回退与对照；上一版 `0.0022`（2026-12-27）局内 UI 与地图黑白水墨、中国风视觉重构 |
+| 版本 | `0.0023`（2026-12-28，附注 tag `v0.0023`）为 Godot 版最后版本，Godot 原工程保留作为对照与回退，Unity 版已迁至独立仓库 https://github.com/islgit07/ShanhaiSurvivors；上一版 `0.0022`（2026-12-27）局内 UI 与地图黑白水墨、中国风视觉重构 |
 | 规模 | 65 个 `scripts/csharp/*.cs`，约 13k 行；26 个 `.tscn`；零 GDScript、零 autoload、零第三方插件 |
 | 主场景 | `res://scenes/StartPage.tscn`；游戏 `res://scenes/Main.tscn` |
 | 架构 | **无静态状态类、无事件总线**：节点间靠 `+=` 信号与直接方法调用；对象池（怪物 / 魂魄 / 障碍）预实例化，游玩中零 Instantiate |
@@ -289,8 +289,8 @@ v0.0012：怪出现前落点先闪红色预警叉；宝箱随机给魂魄或回�
 - `MerchantDialogue.tscn` 改为纸面对白、墨线边框、黑白名牌与徽章，保留立绘、打字机、选项焦点与暂停交互。
 - 地图改为大面积明亮宣纸留白，中央篝火使用太极式水墨锚点，远景河流、竹影、山线和效果区标识统一低饱和黑白，减少堆叠装饰与高饱和色块。
 
-### v0.0023 Unity 迁移学习版
+### v0.0023 Godot 版收尾与 Unity 版拆分
 
-- 新增 UnityProject/，编辑器目标为 Unity 6.3.26f1，主场景为 Assets/Scenes/Main.unity。
-- Assets/Scripts/ShanhaiUnityApp.cs 以单脚本建立可运行学习骨架，包含开始页、明亮黑白水墨 UI、淡入淡出转场、俯视地图、篝火昼夜、怪物追击、魂魄计数、暂停、设置和商人对话。
-- Unity UI 使用内置 IMGUI，避免第三方插件和额外包依赖。Godot 原项目不删除，继续作为玩法基线和回退版本。
+- `v0.0023` 是 Godot 版最后版本，Godot 原工程保留在本仓库，继续作为玩法基线和回退版本。
+- Unity 6.3.26f1 学习版已迁至独立仓库 https://github.com/islgit07/ShanhaiSurvivors ，后续 Unity 版更新在新仓库进行。
+- Unity 学习版的主场景为 Assets/Scenes/Main.unity，入口脚本为 Assets/Scripts/ShanhaiUnityApp.cs，使用内置 IMGUI，不引入第三方插件。

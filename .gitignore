@@ -27,13 +27,3 @@ Thumbs.db
 
 # ===== 运行期日志（验证产物另行决定是否归档） =====
 *.log
-
-# ===== Unity 项目 =====
-UnityProject/Library/
-UnityProject/Temp/
-UnityProject/Logs/
-UnityProject/obj/
-UnityProject/UserSettings/
-UnityProject/MemoryCaptures/
-UnityProject/Builds/
-UnityProject/.vs/

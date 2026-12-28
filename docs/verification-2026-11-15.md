@@ -1954,10 +1954,10 @@ GameRoot 仍是枢纽（HUD / 死亡 / 相机结算都在它的分片里）；Co
 - 自检：`python -X utf8 tools/check_project.py`，264/264 PASS，已更新 `docs/self-check.json`。
 - 无头冒烟：`Main.tscn --smoke`、`--pause-smoke`、`--offer-smoke`、`--merchant-smoke`，以及 `ui/Setting.tscn --settings-smoke`、`ui/Library.tscn --library-smoke` 全 PASS。
 
-## 2026-12-28 · v0.0023 Unity 迁移学习版
+## 2026-12-28 · v0.0023 Godot 版收尾与 Unity 迁移学习版
 
 - 版本口径：`project.godot`、`tools/check_project.py`、`README.md`、`docs/overview-v0.003.md` 已同步为 `0.0023`，`docs/self-check.json` 由自检脚本重生成。
-- Unity 编辑器：`D:\Program Files\Unity\Editor\6000.3.26f1\Editor\Unity.exe`。项目目录：`D:\GameProjects\山海幻灵\UnityProject`。
+- Unity 编辑器：`D:\Program Files\Unity\Editor\6000.3.26f1\Editor\Unity.exe`。迁移前 Unity 学习版位于本仓库的 `UnityProject/`，现已迁至独立仓库 https://github.com/islgit07/ShanhaiSurvivors 。
 - Unity 入口：`Assets/Scenes/Main.unity` + `Assets/Scripts/ShanhaiUnityApp.cs`，使用内置 IMGUI，不引入第三方插件、autoload 或 GDScript。
-- Unity 无头导入与脚本编译：`-batchmode -nographics -noUpm -projectPath UnityProject -quit`，返回码 0，未发现 `error CS` 或 `Scripts have compiler errors`。
-- Godot 原工程保留，继续按本项目既有流程编译与冒烟验证。
+- Unity 无头导入与脚本编译（迁移前记录）：`-batchmode -nographics -noUpm -projectPath UnityProject -quit`，返回码 0，未发现 `error CS` 或 `Scripts have compiler errors`。
+- Godot 原工程保留在本仓库，作为对照与回退版本。Godot 版自 `v0.0023` 后停止更新，Unity 版的后续更新在新仓库进行。

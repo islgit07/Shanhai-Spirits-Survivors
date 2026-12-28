@@ -461,5 +461,3 @@ fate_tree={
 [rendering]
 
 renderer/rendering_method="gl_compatibility"
-
-\n
